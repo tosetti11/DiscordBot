@@ -21,6 +21,7 @@ const { buildBetEmbed } = require('../utils/embeds');
 const { generateBetCardImage } = require('../utils/betCardImage');
 const { generateScoreboardImage } = require('../utils/scoreboardImage');
 const espn = require('../services/espn');
+const { PREDICTION_PROMPT, applyPredictionTicket } = require('../services/predictionTicket');
 const nbaProps = require('../services/nbaProps');
 const nbaGamePicks = require('../services/nbaGamePicks');
 const propPicksDb = require('../database/propPicks');
@@ -2447,6 +2448,7 @@ Rules:
   4. PITCH BY PITCH (mlbLiveType "pitch"): Bets on a specific pitch's velocity. Examples: "Gerrit Cole Pitch #45 Faster than 96 MPH", "Next pitch Over 92 MPH". Set pitcherName, pitchNumber, pitchMph, pitchDirection "Faster"/"Slower".
   - IMPORTANT: Do NOT confuse at-bat bets with regular player props. If the bet mentions a specific at-bat number (1st AB, 2nd AB, etc.), a specific inning for runs/hits/HR, or a specific pitch number/velocity, it is an mlb_live bet. Regular strikeout props, hit props, and HR props for a FULL GAME are still player_prop/prop.
   - ALWAYS set teamA and teamB for mlb_live bets from the matchup visible on the slip.
+${PREDICTION_PROMPT}
 - Return ONLY valid JSON, no markdown or explanation`;
 
       // Process each image through OpenAI Vision
@@ -2581,6 +2583,9 @@ Rules:
           for (const leg of result.legs) fixGolfPropTeams(leg);
         }
       }
+
+      // Kalshi / Robinhood tickets: compute odds and look up the matchup
+      for (const result of results) await applyPredictionTicket(result);
 
       // Return single result or array for multi-image
       res.json({ success: true, data: results.length === 1 ? results[0] : results });
@@ -3531,8 +3536,13 @@ Rules:
 
   const GOLF_CHANNEL_ID = '1484034324217987112'; // Golf channel (primary posting target)
 
+  // AI picks are off unless AI_PICKS_ENABLED=true in .env
+  const requireAiPicks = (req, res, next) => process.env.AI_PICKS_ENABLED === 'true'
+    ? next()
+    : res.status(403).json({ error: 'AI picks are turned off' });
+
   // Analyze screenshots with GPT-4o Vision
-  app.post('/api/golf/analyze', authMiddleware, golfJsonParser, ownerMiddleware, async (req, res) => {
+  app.post('/api/golf/analyze', authMiddleware, requireAiPicks, golfJsonParser, ownerMiddleware, async (req, res) => {
     try {
       if (!OPENAI_API_KEY) {
         return res.status(503).json({ error: 'OPENAI_API_KEY not configured' });
@@ -3632,7 +3642,7 @@ IMPORTANT RULES:
   });
 
   // Post analyzed picks to Discord Golf channel
-  app.post('/api/golf/post', authMiddleware, ownerMiddleware, postLimiter, async (req, res) => {
+  app.post('/api/golf/post', authMiddleware, requireAiPicks, ownerMiddleware, postLimiter, async (req, res) => {
     try {
       const { picks, tournament, round } = req.body;
       if (!picks || !picks.length) return res.status(400).json({ error: 'No picks to post' });

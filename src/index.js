@@ -1469,7 +1469,10 @@ client.once(Events.ClientReady, (c) => {
 
   // ─── AI Pick of the Day Scheduler ───
   const AI_GUILD_ID = process.env.DISCORD_GUILD_ID;
-  if (AI_GUILD_ID) {
+  // AI picks (daily pick, teaser, recap, MLB analysis) are off unless AI_PICKS_ENABLED=true in .env
+  const AI_PICKS_ENABLED = process.env.AI_PICKS_ENABLED === 'true';
+  if (!AI_PICKS_ENABLED) console.log('   🤖 AI picks are turned off (set AI_PICKS_ENABLED=true to re-enable)');
+  if (AI_GUILD_ID && AI_PICKS_ENABLED) {
     // Helper: ms until next occurrence of HH:MM ET
     function msUntilET(hour, minute) {
       const now = new Date();

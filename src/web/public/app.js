@@ -2000,6 +2000,7 @@ function buildScanSummary(data) {
 
   let msg = `Found: ${found.join(', ')}.`;
   if (missed.length) msg += ` Missing: ${missed.join(', ')}.`;
+  if (data.warnings?.length) msg += ` ${data.warnings.join('. ')}.`;
   return msg;
 }
 
