@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 const { renderBetCard, KING_DISCORD_ID, BIGGUMS_DISCORD_ID } = require('../src/utils/betCardLayout');
+const { POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT } = require('../src/utils/streakDesigns');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'previews'));
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'src', 'fonts', 'Inter-Variable.ttf'), 'Inter');
@@ -122,26 +123,26 @@ async function sheet(title, images) {
   });
   return canvas.toBuffer('image/png');
 }
-const clown = (bet) => ({ ...bet, loss_streak: 3 });
-SHEETS['9-clown'] = ['LOSING STREAK · CERTIFIED CLOWN', [
-  card(clown(single({ bet_note: 'This one is different' }))),
-  card(clown(parlay()), parlayLive),
-  card(clown(single({ status: 'win' }))),
-  card(clown(single({ status: 'loss' }))),
-  card(clown(single({ status: 'push' }))),
-  card(clown(whale(single()))),
-  card(clown(king(single())), undefined, KING), // exempt: stays a King slip
-]];
-
-const fire = (bet) => ({ ...bet, win_streak: 5 });
-SHEETS['10-hot-fire'] = ['WIN STREAK \u00B7 I SPIT HOT FIRE', [
-  card(fire(single({ bet_note: 'Cannot miss' }))),
-  card(fire(parlay()), parlayLive),
-  card(fire(single({ status: 'win' }))),
-  card(fire(single({ status: 'loss' }))),
-  card(fire(single({ status: 'push' }))),
-  card(fire(whale(single()))),
-  card(fire(king(single())), undefined, KING),
+// One sheet per streak pool, walking the streak up so every design shows once
+const streakSheet = (file, title, base, field, from, size, name) => {
+  SHEETS[file] = [title, Array.from({ length: size }, (_, i) => card(base({ [field]: from + i }), undefined, name))];
+};
+const plain = (extra) => single({ streak_seed: 'preview', ...extra });
+const kingly = (extra) => king(plain(extra));
+const rocky = (extra) => rock(plain(extra));
+streakSheet('9-clown', 'LOSING STREAK', plain, 'loss_streak', CLOWN_AT, POOLS.clown.length);
+streakSheet('10-heater', 'HEATER', plain, 'win_streak', HEATER_AT, 2);
+streakSheet('11-nuclear', 'NUCLEAR', plain, 'win_streak', NUCLEAR_AT, POOLS.nuclear.length);
+streakSheet('12-king-nuclear', 'KING NUCLEAR', kingly, 'win_streak', NUCLEAR_AT, POOLS.kingNuclear.length, KING);
+streakSheet('13-crack-nuclear', 'CRACKHOUSE NUCLEAR', rocky, 'win_streak', NUCLEAR_AT, POOLS.crackNuclear.length, 'Tbiggums');
+streakSheet('15-king-heater', 'KING HEATER', kingly, 'win_streak', HEATER_AT, 2, KING);
+streakSheet('16-crack-heater', 'CRACKHOUSE HEATER', rocky, 'win_streak', HEATER_AT, 2, 'Tbiggums');
+// States and card types on top of a streak design
+SHEETS['14-streak-states'] = ['STREAK SLIP STATES', [
+  card(plain({ loss_streak: 3, status: 'win' })),
+  card({ ...parlay(), win_streak: 5, streak_seed: 'preview' }, parlayLive),
+  card(whale(plain({ win_streak: 3 }))),
+  card(kingly({ loss_streak: 9 }), undefined, KING), // never clowned
 ]];
 
 (async () => {

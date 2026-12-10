@@ -301,7 +301,7 @@ async function generateBetCardImage(bet, username, avatarUrl) {
     return { wins: 0, losses: 0 };
   });
 
-  return renderBetCard({ ...bet, win_streak: streak.wins, loss_streak: streak.losses }, displayName, {
+  return renderBetCard({ ...bet, win_streak: streak.wins, loss_streak: streak.losses, streak_seed: streak.seed }, displayName, {
     single: {
       score: singleLiveScore,
       golf: golfData,

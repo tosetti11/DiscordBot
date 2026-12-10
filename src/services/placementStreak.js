@@ -22,7 +22,7 @@ async function getStreakAtPlacement(bet) {
 
   const { data, error } = await supabase
     .from('bets')
-    .select('status')
+    .select('id, status')
     .eq('discord_id', bet.discord_id)
     .eq('guild_id', bet.guild_id)
     // Push, void and cash out neither extend nor break a streak
@@ -32,7 +32,10 @@ async function getStreakAtPlacement(bet) {
     .limit(LOOKBACK);
 
   if (error) throw error;
-  return countStreak(data || []);
+  const results = data || [];
+  const { wins, losses } = countStreak(results);
+  // The result that started the streak, so each new streak shuffles the designs afresh
+  return { wins, losses, seed: results[(wins || losses) - 1]?.id || null };
 }
 
 module.exports = { getStreakAtPlacement, countStreak };
