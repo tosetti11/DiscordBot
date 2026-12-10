@@ -122,6 +122,16 @@ async function sheet(title, images) {
   });
   return canvas.toBuffer('image/png');
 }
+const clown = (bet) => ({ ...bet, loss_streak: 3 });
+SHEETS['9-clown'] = ['LOSING STREAK · CERTIFIED CLOWN', [
+  card(clown(single({ bet_note: 'This one is different' }))),
+  card(clown(parlay()), parlayLive),
+  card(clown(single({ status: 'win' }))),
+  card(clown(single({ status: 'loss' }))),
+  card(clown(single({ status: 'push' }))),
+  card(clown(whale(single()))),
+  card(clown(king(single())), undefined, KING),
+]];
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
