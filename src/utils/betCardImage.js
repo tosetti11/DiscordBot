@@ -1,6 +1,6 @@
 const { getGameSummary, getGolfPlayerRound, getGolf2BallLive, parsePropDescription, findPlayer, MLB_API_STATS, findMlbGamePk, getMlbPlayerStats, COMPUTED_STATS } = require('../services/espn');
 const { renderBetCard } = require('./betCardLayout');
-const { getLossStreakAtPlacement } = require('../services/lossStreak');
+const { getStreakAtPlacement } = require('../services/placementStreak');
 
 // Short display labels for espnKeys that have verbose parsed stat names
 const STAT_SHORT_LABELS = {
@@ -296,12 +296,12 @@ async function generateBetCardImage(bet, username, avatarUrl) {
   }
 
   // A streak lookup failure should never stop the slip from posting
-  const lossStreak = await getLossStreakAtPlacement(bet).catch((err) => {
-    console.warn('[BetCard] Loss streak lookup failed:', err.message);
-    return 0;
+  const streak = await getStreakAtPlacement(bet).catch((err) => {
+    console.warn('[BetCard] Streak lookup failed:', err.message);
+    return { wins: 0, losses: 0 };
   });
 
-  return renderBetCard({ ...bet, loss_streak: lossStreak }, displayName, {
+  return renderBetCard({ ...bet, win_streak: streak.wins, loss_streak: streak.losses }, displayName, {
     single: {
       score: singleLiveScore,
       golf: golfData,

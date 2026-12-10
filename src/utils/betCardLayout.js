@@ -7,6 +7,7 @@ const { renderPng, emojiDataUri } = require('./betCardRender');
 const { trackingStatus } = require('./trackingStatus');
 const { ROCK_PILE, SMOKE_BACKDROP } = require('./rockArt');
 const { CLOWN_FACE, POLKA_BACKDROP } = require('./clownArt');
+const { FIRE_BACKDROP, FLAMING_MIC } = require('./fireArt');
 
 const CARD_WIDTH = 500;
 
@@ -23,6 +24,10 @@ const BIGGUMS_WORDS = { open: 'ON THE STOVE', live: 'COOKIN\u2019 NOW', win: 'PU
 // Anyone on a losing streak gets the "Certified Clown" slip, over any custom style
 const CLOWN_STREAK = 3;
 const CLOWN_WORDS = { open: 'HONK HONK', live: 'CIRCUS IS LIVE', win: 'NOT A CLOWN?', loss: 'STILL A CLOWN' };
+
+// Same for a winning streak: the "I Spit Hot Fire" slip
+const FIRE_STREAK = 5;
+const FIRE_WORDS = { open: 'DYLAN DYLAN DYLAN', live: 'SPITTIN\u2019 LIVE', win: 'HOT FIRE!', loss: 'MIC CUT OFF' };
 
 const WHALE_STRIP = '🚨🐋🍆🐋🍆🐋🍆🐋🍆🐋🚨';
 
@@ -85,6 +90,15 @@ const CLOWN_THEME = {
   muted: '#B7A2E0', odds: CLOWN_YELLOW, note: '#E7DCFF',
   idle: '#4A2F7C', slip: '#9C86C9',
   frame: 'linear-gradient(90deg, #E3202E 0%, #FF8C1A 20%, #FFD400 40%, #2BB24C 60%, #1E7FE0 80%, #7B3FC4 100%)',
+};
+
+const FIRE_YELLOW = '#FFC400';
+const FIRE_THEME = {
+  ...BASE_THEME,
+  bg: '#140703', statA: '#1F0C05', statB: '#2A1107', line: '#43200E',
+  muted: '#D69C7E', odds: FIRE_YELLOW, note: '#FFE3D2',
+  idle: '#5A2A12', slip: '#B07A5E',
+  frame: 'linear-gradient(135deg, #B3140A 0%, #FF5A00 35%, #FFD400 50%, #FF5A00 65%, #B3140A 100%)',
 };
 
 // ── Element helpers (Satori needs display:flex on every div) ──
@@ -259,8 +273,24 @@ function statusChip(status, border) {
 const emojiStrip = (background) => d({ justifyContent: 'center', padding: '6px 0', background },
   t(WHALE_STRIP, { fontSize: 22 }));
 
-function header({ king, whale, biggums, clown, status, state, kind }) {
+function header({ king, whale, biggums, clown, fire, status, state, kind }) {
   const ink = '#1B1200';
+
+  if (fire) {
+    const outline = (size) => `${size}px ${size}px 0 #000000`;
+    return col({},
+      whale && emojiStrip('#1F0C05'),
+      d({ backgroundImage: `url(${FIRE_BACKDROP})`, backgroundSize: '500px 150px', height: 150, alignItems: 'center', padding: '0 16px' },
+        col({ flex: 1 },
+          t(whale ? 'WHALE DICK' : 'I SPIT', { fontStyle: 'italic', fontWeight: 800, fontSize: 32, color: '#FFFFFF', lineHeight: 1, textShadow: outline(3) }),
+          t('HOT FIRE', { fontStyle: 'italic', fontWeight: 800, fontSize: 58, color: '#FFD400', lineHeight: 1, textShadow: outline(4) }),
+          t(kind, { alignSelf: 'flex-start', marginTop: 2, borderRadius: 3, padding: '0 6px', background: 'rgba(0,0,0,0.75)', fontWeight: 700, fontSize: 15, letterSpacing: 2, color: '#FFFFFF' }),
+          t(FIRE_WORDS[state] || status.label, {
+            alignSelf: 'flex-start', marginTop: 5, borderRadius: 4, padding: '0 12px', fontWeight: 800, fontSize: 20, letterSpacing: 2,
+            background: '#000000', color: '#FFFFFF',
+          })),
+        { type: 'img', props: { src: FLAMING_MIC, width: 96, height: 134 } }));
+  }
 
   if (clown) {
     return col({},
@@ -397,7 +427,7 @@ function parlayBody(bet, legLive, theme, accent) {
     (bet.status || 'open') === 'open' && parlayTracking(bet.parlay_legs));
 }
 
-function statsRow(bet, status, theme, { king, whale, biggums, clown }) {
+function statsRow(bet, status, theme, { king, whale, biggums, clown, fire }) {
   const units = fmtU(bet.units);
   const odds = bet.odds_american ? formatOdds(bet.odds_american) : '—';
 
@@ -417,21 +447,25 @@ function statsRow(bet, status, theme, { king, whale, biggums, clown }) {
 
   // The payout box is the theme colour, except when the bet didn't pay
   let payout = { fill: { background: status.bg }, color: status.fg };
-  if (king || whale || biggums || clown) {
+  if (king || whale || biggums || clown || fire) {
     payout = clown ? { fill: { background: CLOWN_YELLOW }, color: '#1F103B' }
+      : fire ? { fill: { background: '#FF7A00' }, color: '#1A0600' }
       : king ? { fill: { backgroundImage: GOLD }, color: '#1B1200' }
       : biggums ? { fill: { backgroundImage: ROCK }, color: '#15171C' }
         : { fill: { backgroundImage: OCEAN }, color: '#FFFFFF' };
     if (bet.status === 'loss') payout = { fill: { background: '#3A0D10' }, color: '#FF8A90' };
   }
 
-  return d(theme.frame ? { borderTop: `2px solid ${clown ? CLOWN_YELLOW : king ? '#D9A92E' : biggums ? '#CFCBBB' : '#35D0E8'}` } : {},
+  return d(theme.frame ? { borderTop: `2px solid ${fire ? FIRE_YELLOW : clown ? CLOWN_YELLOW : king ? '#D9A92E' : biggums ? '#CFCBBB' : '#35D0E8'}` } : {},
     stat('ODDS', odds, { background: theme.statA }, '#FFFFFF'),
     stat('WAGER', `${units}u`, { background: theme.statB }, '#FFFFFF'),
     stat(label, value, payout.fill, payout.color));
 }
 
-function footer(bet, name, theme, { king, biggums, clown }) {
+function footer(bet, name, theme, { king, biggums, clown, fire }) {
+  const tagline = clown ? `CLOWNIN\u2019 SINCE ${bet.loss_streak} BETS AGO`
+    : fire ? `${bet.win_streak} STRAIGHT. MAKING THE BANDS.`
+      : king ? KING_TAGLINE : biggums ? BIGGUMS_TAGLINE : null;
   const slip = bet.slip_number ? `#${bet.slip_number}` : (bet.id ? `#${String(bet.id).slice(0, 8)}` : '');
   let placed = '';
   if (bet.created_at) {
@@ -443,9 +477,9 @@ function footer(bet, name, theme, { king, biggums, clown }) {
   return d({ alignItems: 'center', padding: '10px 20px' },
     LOGO && img(LOGO, 30, { borderRadius: 15 }),
     col({ flex: 1, marginLeft: 10 },
-      t(clown ? `CLOWNIN\u2019 SINCE ${bet.loss_streak} BETS AGO` : king ? KING_TAGLINE : biggums ? BIGGUMS_TAGLINE : up(name),
-        { fontSize: 19, fontWeight: 700, letterSpacing: king ? 2 : 1, color: king ? theme.title : (biggums || clown) ? theme.odds : '#FFFFFF' }),
-      placed && t(up(biggums || clown ? `${name} · ${placed}` : placed), { fontSize: 13, fontWeight: 500, letterSpacing: 1, color: theme.slip })),
+      t(tagline || up(name),
+        { fontSize: 19, fontWeight: 700, letterSpacing: king ? 2 : 1, color: king ? theme.title : (biggums || clown || fire) ? theme.odds : '#FFFFFF' }),
+      placed && t(up(biggums || clown || fire ? `${name} · ${placed}` : placed), { fontSize: 13, fontWeight: 500, letterSpacing: 1, color: theme.slip })),
     king && d({ marginRight: 12 }, crown(22, '#D9A92E'), d({ margin: '0 5px' }, crown(22, '#D9A92E')), crown(22, '#D9A92E')),
     t(slip, { fontSize: 17, fontWeight: 600, color: theme.slip, flexShrink: 0 }));
 }
@@ -454,10 +488,12 @@ function footer(bet, name, theme, { king, biggums, clown }) {
 function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
   const isParlay = bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0;
   const clown = (bet.loss_streak || 0) >= CLOWN_STREAK;
-  const king = !clown && bet.discord_id === KING_DISCORD_ID;
+  const fire = (bet.win_streak || 0) >= FIRE_STREAK;
+  const onStreak = clown || fire;
+  const king = !onStreak && bet.discord_id === KING_DISCORD_ID;
   const whale = !!bet.is_whale;
-  const biggums = !clown && bet.discord_id === BIGGUMS_DISCORD_ID;
-  const flags = { king, whale, biggums, clown };
+  const biggums = !onStreak && bet.discord_id === BIGGUMS_DISCORD_ID;
+  const flags = { king, whale, biggums, clown, fire };
 
   const betStatus = bet.status || 'open';
   const liveNow = betStatus === 'open' && (isParlay
@@ -466,8 +502,8 @@ function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
   const state = liveNow ? 'live' : betStatus;
   const status = STATUS[state] || STATUS.open;
 
-  const theme = clown ? CLOWN_THEME : king ? KING_THEME : biggums ? ROCK_THEME : whale ? WHALE_THEME : BASE_THEME;
-  const accent = clown ? CLOWN_YELLOW : king ? '#E5B83B' : biggums ? '#E9E6DA' : whale ? '#35D0E8' : status.bg;
+  const theme = fire ? FIRE_THEME : clown ? CLOWN_THEME : king ? KING_THEME : biggums ? ROCK_THEME : whale ? WHALE_THEME : BASE_THEME;
+  const accent = fire ? FIRE_YELLOW : clown ? CLOWN_YELLOW : king ? '#E5B83B' : biggums ? '#E9E6DA' : whale ? '#35D0E8' : status.bg;
 
   const sport = up(SPORT_NAMES[bet.sport] || bet.sport);
   const kind = isParlay

@@ -133,6 +133,17 @@ SHEETS['9-clown'] = ['LOSING STREAK · CERTIFIED CLOWN', [
   card(clown(king(single())), undefined, KING),
 ]];
 
+const fire = (bet) => ({ ...bet, win_streak: 5 });
+SHEETS['10-hot-fire'] = ['WIN STREAK \u00B7 I SPIT HOT FIRE', [
+  card(fire(single({ bet_note: 'Cannot miss' }))),
+  card(fire(parlay()), parlayLive),
+  card(fire(single({ status: 'win' }))),
+  card(fire(single({ status: 'loss' }))),
+  card(fire(single({ status: 'push' }))),
+  card(fire(whale(single()))),
+  card(fire(king(single())), undefined, KING),
+]];
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const times = [];
