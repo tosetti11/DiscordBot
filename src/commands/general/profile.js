@@ -203,6 +203,7 @@ async function execute(interaction) {
     stats: profileStats,
     badges: badgeList,
     memberSince,
+    discordId: targetUser.id,
   });
 
   const attachment = new AttachmentBuilder(imgBuffer, { name: 'profile-card.png' });

@@ -82,13 +82,22 @@ async function updateAiPickEspnId(pickId, espnGameId) {
   if (error) throw error;
 }
 
+// Parlay leg results live in prop_description; odds change only if a leg is voided
+async function updateAiPickLegs(pickId, legsJson, newOdds) {
+  const { error } = await supabase
+    .from('ai_picks')
+    .update({ prop_description: legsJson, ...(newOdds ? { odds_american: newOdds } : {}) })
+    .eq('id', pickId);
+  if (error) throw error;
+}
+
 async function getAiPickRecord(guildId) {
   const { data, error } = await supabase
     .from('ai_picks')
     .select('status')
     .eq('guild_id', guildId)
     .in('status', ['win', 'loss', 'push'])
-    .not('pick_type', 'in', '("golf_round","golf_matchup")');
+    .eq('pick_type', 'robo_royal');
   if (error) throw error;
   const record = { wins: 0, losses: 0, pushes: 0 };
   for (const p of (data || [])) {
@@ -105,7 +114,7 @@ async function getAiPickFullRecord(guildId) {
     .select('*')
     .eq('guild_id', guildId)
     .in('status', ['win', 'loss', 'push'])
-    .not('pick_type', 'in', '("golf_round","golf_matchup")')
+    .eq('pick_type', 'robo_royal')
     .order('pick_date', { ascending: false });
   if (error) throw error;
   return data || [];
@@ -117,7 +126,7 @@ async function getAiPickStreak(guildId) {
     .select('status')
     .eq('guild_id', guildId)
     .in('status', ['win', 'loss'])
-    .not('pick_type', 'in', '("golf_round","golf_matchup")')
+    .eq('pick_type', 'robo_royal')
     .order('pick_date', { ascending: false })
     .limit(50);
   if (error) throw error;
@@ -165,6 +174,7 @@ async function getTodaysAiPick(guildId) {
     .select('*')
     .eq('guild_id', guildId)
     .eq('pick_date', today)
+    .eq('pick_type', 'robo_royal')
     .limit(1)
     .single();
   if (error && error.code !== 'PGRST116') throw error;
@@ -266,7 +276,7 @@ async function getTailLeaderboard(guildId) {
 }
 
 async function getMonthlyRecap(guildId, year, month) {
-  const picks = await getAiPicksByMonth(guildId, year, month);
+  const picks = (await getAiPicksByMonth(guildId, year, month)).filter(p => p.pick_type === 'robo_royal');
   const record = { wins: 0, losses: 0, pushes: 0, units: 0 };
   let bestPick = null, worstPick = null;
   const sportBreakdown = {};
@@ -405,6 +415,7 @@ module.exports = {
   updateAiPickMirrorMessage,
   updateAiPickTailCount,
   updateAiPickEspnId,
+  updateAiPickLegs,
   getAiPickRecord,
   getAiPickFullRecord,
   getAiPickStreak,

@@ -2709,7 +2709,7 @@ Rules:
 
       // Generate the image
       const { generateContentImage } = require('../utils/contentImage');
-      const imgBuffer = generateContentImage(tableData);
+      const imgBuffer = await generateContentImage(tableData);
 
       res.json({
         success: true,

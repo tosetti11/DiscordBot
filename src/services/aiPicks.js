@@ -1,604 +1,67 @@
 /**
- * AI Pick of the Day Service
- * Generates daily "lock" picks using ESPN game data + GPT-4o analysis.
+ * AI Picks Service
+ * Posts the daily Robo Royal two-leg parlay (see roboRoyal.js).
  * Handles: pick generation, Discord posting, auto-closing, monthly recaps.
  */
 const { getTodaysGames } = require('./espn');
-const { SPORT_NAMES } = require('../config/constants');
 const aiPicksDb = require('../database/aiPicks');
 const { generateAiPickCardImage, generateAiRecordImage, generateMonthlyRecapImage } = require('../utils/aiPickCardImage');
-const nbaGamePicks = require('./nbaGamePicks');
+const { findGolfer, finishedRoundScore } = require('../utils/golfScores');
+const roboRoyal = require('./roboRoyal');
+const { parseLegs, settleParlay } = require('../utils/parlayMath');
 
 const AI_CHANNEL_ID = '1483720217044713674';
 const AI_OPEN_SLIPS_CHANNEL_ID = '1485903920906895370';
-
-// Seasonal sport weighting — prefer sports that are in season
-function getSeasonalSports() {
-  const month = new Date().getMonth() + 1; // 1-12
-  if (month >= 9 && month <= 12) return ['nfl', 'nba', 'nhl', 'ncaa_mbb', 'ncaa_football', 'epl', 'la_liga', 'serie_a', 'bundesliga', 'ucl', 'tennis_atp'];
-  if (month >= 1 && month <= 2) return ['nba', 'nhl', 'ncaa_mbb', 'nfl', 'epl', 'la_liga', 'serie_a', 'bundesliga', 'ucl', 'tennis_atp'];
-  if (month === 3) return ['nba', 'nhl', 'ncaa_mbb', 'mlb', 'epl', 'la_liga', 'serie_a', 'ucl', 'kbo', 'npb', 'tennis_atp'];
-  if (month >= 4 && month <= 5) return ['nhl', 'nba', 'mlb', 'epl', 'la_liga', 'serie_a', 'ucl', 'mls', 'kbo', 'npb', 'tennis_atp'];
-  if (month === 6) return ['mlb', 'wnba', 'mls', 'kbo', 'npb', 'tennis_atp'];
-  if (month >= 7 && month <= 8) return ['mlb', 'wnba', 'mls', 'kbo', 'npb', 'tennis_atp', 'liga_mx'];
-  return ['nba', 'nfl', 'mlb', 'nhl', 'epl', 'tennis_atp'];
-}
-
-function americanToImpliedProbability(odds) {
-  if (typeof odds !== 'number' || Number.isNaN(odds) || odds === 0) return null;
-  if (odds < 0) return Math.abs(odds) / (Math.abs(odds) + 100);
-  return 100 / (odds + 100);
-}
-
-function normalizePercent(value) {
-  if (value === null || value === undefined) return null;
-  const num = Number(value);
-  if (!Number.isFinite(num)) return null;
-  if (num <= 0) return null;
-  if (num <= 1) return num;
-  if (num <= 100) return num / 100;
-  return null;
-}
-
-function extractPredictorProbabilities(summaryJson) {
-  const predictor = summaryJson?.predictor;
-  if (!predictor) return null;
-
-  const candidatePairs = [
-    [predictor.homeTeam?.gameProjection, predictor.awayTeam?.gameProjection],
-    [predictor.homeTeam?.probability, predictor.awayTeam?.probability],
-    [predictor.homeTeam?.winChance, predictor.awayTeam?.winChance],
-    [predictor.home?.gameProjection, predictor.away?.gameProjection],
-    [predictor.home?.probability, predictor.away?.probability],
-    [predictor.homeWinPercentage, predictor.awayWinPercentage],
-    [predictor.homeChance, predictor.awayChance],
-  ];
-
-  for (const [homeRaw, awayRaw] of candidatePairs) {
-    const home = normalizePercent(homeRaw);
-    const away = normalizePercent(awayRaw);
-    if (home !== null && away !== null) {
-      return { home, away };
-    }
-  }
-
-  return null;
-}
-
-function extractMoneylines(summaryJson) {
-  const odds = summaryJson?.header?.competitions?.[0]?.odds?.[0]
-    || summaryJson?.pickcenter?.[0]
-    || null;
-
-  if (!odds) return { home: null, away: null };
-
-  const home = odds.homeTeamOdds?.moneyLine
-    ?? odds.moneyline?.home?.close?.odds
-    ?? odds.moneyline?.home?.current?.odds
-    ?? odds.homeMoneyLine
-    ?? null;
-  const away = odds.awayTeamOdds?.moneyLine
-    ?? odds.moneyline?.away?.close?.odds
-    ?? odds.moneyline?.away?.current?.odds
-    ?? odds.awayMoneyLine
-    ?? null;
-
-  return {
-    home: typeof home === 'number' ? home : Number(home),
-    away: typeof away === 'number' ? away : Number(away),
-  };
-}
-
-async function fetchSummaryJson(sport, gameId) {
-  const pathMap = {
-    nba: 'basketball/nba',
-    nfl: 'football/nfl',
-    mlb: 'baseball/mlb',
-    nhl: 'hockey/nhl',
-    wnba: 'basketball/wnba',
-    ncaa_mbb: 'basketball/mens-college-basketball',
-    ncaa_football: 'football/college-football',
-    epl: 'soccer/eng.1',
-    la_liga: 'soccer/esp.1',
-    serie_a: 'soccer/ita.1',
-    bundesliga: 'soccer/ger.1',
-    ucl: 'soccer/uefa.champions',
-    mls: 'soccer/usa.1',
-    kbo: 'baseball/kbo',
-    npb: 'baseball/npb',
-  };
-
-  const espnPath = pathMap[sport];
-  if (!espnPath) return null;
-
-  try {
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${espnPath}/summary?event=${gameId}`);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
-function toPercentString(value) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 'N/A';
-  const normalized = value <= 1 ? value * 100 : value;
-  return `${normalized.toFixed(1)}%`;
-}
-
-function buildLocalReasoning(candidate) {
-  const factorText = (candidate.analyticsFactors || []).filter(Boolean).slice(0, 2).join(' ');
-  const source = candidate.analyticsSource || 'Model';
-  return `${source} makes this ${candidate.pick} a high-likelihood play with ${toPercentString(candidate.modelWinProbability)} win probability against a market implied ${toPercentString(candidate.marketImpliedProbability)}. ${factorText}`.trim();
-}
-
-async function generateReasoningFromAnalytics(candidate, record, recentPerformance, openAiApiKey) {
-  if (!openAiApiKey) return buildLocalReasoning(candidate);
-
-  const prompt = `You are writing the public explanation for a sports betting pick that has ALREADY been selected by an analytics model.
-
-Current record: ${record.wins}-${record.losses}-${record.pushes}
-Recent results: ${recentPerformance || 'No recent picks'}
-
-Selected pick data:
-- Sport: ${candidate.sportName || candidate.sport}
-- Pick: ${candidate.pick}
-- Odds: ${candidate.oddsAmerican}
-- Model win probability: ${toPercentString(candidate.modelWinProbability)}
-- Market implied probability: ${toPercentString(candidate.marketImpliedProbability)}
-- Model edge: ${toPercentString(candidate.modelEdge)}
-- Analytics source: ${candidate.analyticsSource}
-- Key factors: ${(candidate.analyticsFactors || []).slice(0, 3).join(' | ')}
-
-Write exactly 2 sentences.
-- Focus on why this is more likely than not to hit.
-- Emphasize matchup quality, probability, and market mismatch.
-- Do NOT invent any stats or facts beyond the data above.
-- Do NOT mention OpenAI or say "edge" unless describing the market mismatch clearly.`;
-
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${openAiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.2,
-        max_tokens: 150,
-      }),
-    });
-    const data = await response.json();
-    const text = data.choices?.[0]?.message?.content?.trim();
-    return text || buildLocalReasoning(candidate);
-  } catch {
-    return buildLocalReasoning(candidate);
-  }
-}
-
-function makeAnalyticsCandidate(base) {
-  const implied = americanToImpliedProbability(base.oddsAmerican);
-  if (implied === null || base.modelWinProbability === null) return null;
-
-  const edge = base.modelWinProbability - implied;
-  // Tighter criteria: odds -115 to -160, probability ≥ 60%, edge ≥ 3%
-  if (base.oddsAmerican > -115 || base.oddsAmerican < -160) return null;
-  if (base.modelWinProbability < 0.60) return null;
-  if (edge < 0.03) return null;
-
-  return {
-    ...base,
-    marketImpliedProbability: implied,
-    modelEdge: edge,
-    selectionScore: (base.modelWinProbability * 100) + (edge * 100 * 1.75),
-    confidence: Math.max(60, Math.min(82, Math.round(base.modelWinProbability * 100))),
-  };
-}
-
-async function buildAnalyticsCandidates(allGames) {
-  const candidates = [];
-
-  try {
-    const nbaTopPicks = await nbaGamePicks.generateTopGamePicks();
-    for (const pick of (nbaTopPicks.moneyline || [])) {
-      const odds = pick.pickTeam === 'home' ? pick.game?.odds?.homeML : pick.game?.odds?.awayML;
-      const candidate = makeAnalyticsCandidate({
-        sport: 'nba',
-        sportName: SPORT_NAMES.nba,
-        espnGameId: pick.game?.id,
-        pick: `${pick.pick} ML`,
-        teamA: pick.pickTeam === 'home' ? pick.game?.home?.name : pick.game?.away?.name,
-        teamB: pick.pickTeam === 'home' ? pick.game?.away?.name : pick.game?.home?.name,
-        wagerType: 'moneyline',
-        betCategory: 'team_game',
-        oddsAmerican: odds,
-        eventStartTime: pick.game?.startTime || null,
-        modelWinProbability: typeof pick.probability === 'number' ? pick.probability / 100 : null,
-        analyticsSource: 'NBA team model',
-        analyticsFactors: (pick.factors || []).slice(0, 3).map(f => f.detail),
-      });
-      if (candidate) candidates.push(candidate);
-    }
-  } catch (err) {
-    console.error('[AI Pick] NBA analytics build error:', err.message);
-  }
-
-  // Non-NBA sports excluded from analytics path: ESPN predictor probability is a public model
-  // already priced into betting lines, making edge calculations circular. NBA analytics model
-  // uses real team/form data and is the only trustworthy signal here.
-
-  candidates.sort((a, b) => b.selectionScore - a.selectionScore);
-  return candidates;
-}
+const ROYAL_HEADER = '**ROBO ROYAL** | The King\'s AI Parlay';
 
 /**
- * Fetch today's games across all seasonal sports and build a GPT-4o prompt
+ * Build and post today's Robo Royal. Posts nothing if no pair qualifies.
  */
 async function generateDailyPick(client, guildId) {
-  // Check if we already have a pick for today
   const existing = await aiPicksDb.getTodaysAiPick(guildId);
   if (existing) {
-    // If pick exists but wasn't posted to Discord, post it now
     if (!existing.message_id) {
-      console.log('[AI Pick] Found unposted pick for today, posting now...');
+      console.log('[Robo Royal] Found unposted pick for today, posting now...');
       await postPickToDiscord(client, existing, guildId);
-    } else {
-      console.log('[AI Pick] Already have a pick for today, skipping.');
     }
     return existing;
   }
 
-  const OPENAI_API_KEY = process.env.OPENAI_API_KEY || null;
-
-  // Fetch games from in-season sports
-  const seasonalSports = getSeasonalSports();
-  const allGames = [];
-
-  // Compute win% from a record string like "68-42" or "3-1"
-  const parseWinPct = (record) => {
-    if (!record) return null;
-    const m = record.match(/^(\d+)-(\d+)/);
-    if (!m) return null;
-    const w = parseInt(m[1]), l = parseInt(m[2]);
-    return w + l >= 5 ? Math.round(w / (w + l) * 100) : null;
-  };
-
-  for (const sport of seasonalSports) {
-    const games = await getTodaysGames(sport);
-    const preGames = games.filter(g => g.state === 'pre');
-    for (const g of preGames) {
-      const homeWinPct = parseWinPct(g.home.record);
-      const awayWinPct = parseWinPct(g.away.record);
-      allGames.push({
-        sport,
-        sportName: SPORT_NAMES[sport] || sport,
-        espnGameId: g.id,
-        home: g.home.name,
-        homeAbbr: g.home.abbreviation,
-        homeRecord: g.home.record,
-        homeWinPct: homeWinPct !== null ? `${homeWinPct}%` : null,
-        away: g.away.name,
-        awayAbbr: g.away.abbreviation,
-        awayRecord: g.away.record,
-        awayWinPct: awayWinPct !== null ? `${awayWinPct}%` : null,
-        winPctGap: homeWinPct !== null && awayWinPct !== null ? (homeWinPct - awayWinPct) : null,
-        startTime: g.startTime,
-        spread: g.odds?.spread || 'N/A',
-        overUnder: g.odds?.overUnder || 'N/A',
-      });
-    }
-  }
-
-  if (allGames.length === 0) {
-    console.log('[AI Pick] No games available today.');
+  const { parlay, considered, skipped } = await roboRoyal.findParlay();
+  for (const reason of skipped) console.log(`[Robo Royal] Skipped ${reason}`);
+  if (!parlay) {
+    console.log(`[Robo Royal] No qualifying parlay today (${considered.length} eligible favorites).`);
     return null;
   }
 
-  // Enrich MLB games with probable pitchers
-  for (const game of allGames) {
-    if (game.sport === 'mlb') {
-      try {
-        const rawUrl = `https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=${new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '')}`;
-        const rawRes = await fetch(rawUrl);
-        const rawJson = await rawRes.json();
-        const event = (rawJson.events || []).find(e => e.id === game.espnGameId);
-        if (event) {
-          const comp = event.competitions?.[0];
-          const homeComp = comp?.competitors?.find(c => c.homeAway === 'home');
-          const awayComp = comp?.competitors?.find(c => c.homeAway === 'away');
-          const hp = homeComp?.probables?.[0];
-          const ap = awayComp?.probables?.[0];
-          game.homePitcher = hp ? `${hp.athlete?.displayName} ${hp.record || ''}` : 'TBD';
-          game.awayPitcher = ap ? `${ap.athlete?.displayName} ${ap.record || ''}` : 'TBD';
-        }
-      } catch (e) { /* non-critical */ }
-    }
-  }
-
-  // Get current record for context
   const record = await aiPicksDb.getAiPickRecord(guildId);
   const streak = await aiPicksDb.getAiPickStreak(guildId);
+  const legs = parlay.legs;
 
-  // Get recent performance for better self-awareness
-  const closedPicks = await aiPicksDb.getAiPickFullRecord(guildId);
-  const last10 = (closedPicks || []).slice(0, 10);
-  const recentPerformance = last10.map(p => `${p.sport} ${p.wager_type} ${p.pick}: ${p.status}`).join('; ');
+  const aiPick = await aiPicksDb.createAiPick({
+    guild_id: guildId,
+    channel_id: AI_CHANNEL_ID,
+    pick_type: 'robo_royal',
+    sport: legs[0].sport === legs[1].sport ? legs[0].sport : 'mixed',
+    bet_category: 'parlay',
+    wager_type: 'parlay',
+    pick: legs.map(l => `${l.team} ML`).join(' + '),
+    prop_description: JSON.stringify({ legs }),
+    odds_american: parlay.odds,
+    reasoning: await roboRoyal.writeReasoning(parlay),
+    confidence: Math.round(parlay.chance * 100),
+    market_implied_probability: Math.round(parlay.chance * 1000) / 10,
+    analytics_source: 'DraftKings via ESPN',
+    event_start_time: legs.map(l => l.start).sort()[0],
+    pick_date: new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
+    record_wins: record.wins,
+    record_losses: record.losses,
+    record_pushes: record.pushes,
+    streak,
+  });
 
-
-  const analyticsCandidates = await buildAnalyticsCandidates(allGames);
-  const analyticsShortlist = analyticsCandidates.slice(0, 5).map(candidate => ({
-    sport: candidate.sport,
-    pick: candidate.pick,
-    odds: candidate.oddsAmerican,
-    winProbability: Math.round(candidate.modelWinProbability * 1000) / 10,
-    impliedProbability: Math.round(candidate.marketImpliedProbability * 1000) / 10,
-    edge: Math.round(candidate.modelEdge * 1000) / 10,
-    source: candidate.analyticsSource,
-  }));
-
-  if (analyticsCandidates.length > 0) {
-    const selected = analyticsCandidates[0];
-    const reasoning = await generateReasoningFromAnalytics(selected, record, recentPerformance, OPENAI_API_KEY);
-    const aiPick = await aiPicksDb.createAiPick({
-      guild_id: guildId,
-      channel_id: AI_CHANNEL_ID,
-      sport: selected.sport,
-      bet_category: selected.betCategory,
-      wager_type: selected.wagerType,
-      pick: selected.pick,
-      team_a: selected.teamA || null,
-      team_b: selected.teamB || null,
-      player_name: null,
-      prop_description: null,
-      spread_value: null,
-      over_under: null,
-      odds_american: selected.oddsAmerican,
-      reasoning,
-      confidence: selected.confidence,
-      espn_game_id: selected.espnGameId || null,
-      espn_sport: selected.sport,
-      event_start_time: selected.eventStartTime,
-      record_wins: record.wins,
-      record_losses: record.losses,
-      record_pushes: record.pushes,
-      record_units: calculateUnitsFromRecord(record, selected.oddsAmerican),
-      streak,
-      analytics_source: selected.analyticsSource,
-      model_win_probability: Math.round(selected.modelWinProbability * 1000) / 10,
-      market_implied_probability: Math.round(selected.marketImpliedProbability * 1000) / 10,
-      model_edge: Math.round(selected.modelEdge * 1000) / 10,
-      selection_score: Math.round(selected.selectionScore * 10) / 10,
-      analytics_1: selected.analyticsFactors?.[0] || null,
-      analytics_2: selected.analyticsFactors?.[1] || null,
-      analytics_3: selected.analyticsFactors?.[2] || null,
-    });
-
-    await postPickToDiscord(client, aiPick, guildId);
-    return aiPick;
-  }
-
-  if (!OPENAI_API_KEY) {
-    console.error('[AI Pick] No analytics candidates available and OPENAI_API_KEY not set');
-    return null;
-  }
-
-  const gamesJson = JSON.stringify(allGames.map(g => {
-    const obj = {
-      sport: g.sport,
-      sportName: g.sportName,
-      matchup: `${g.away} @ ${g.home}`,
-      awayRecord: g.awayRecord,
-      awayWinPct: g.awayWinPct,
-      homeRecord: g.homeRecord,
-      homeWinPct: g.homeWinPct,
-      winPctGap: g.winPctGap,
-      spread: g.spread,
-      overUnder: g.overUnder,
-      startTime: g.startTime,
-      espnGameId: g.espnGameId,
-    };
-    if (g.homePitcher) obj.homePitcher = g.homePitcher;
-    if (g.awayPitcher) obj.awayPitcher = g.awayPitcher;
-    return obj;
-  }), null, 2);
-
-  const prompt = `You are a sharp sports handicapper AI. Your ONLY goal is a 75%+ win rate. Current record: ${record.wins}-${record.losses}-${record.pushes}.
-
-Recent results: ${recentPerformance || 'No recent picks'}
-
-=== MANDATORY LOCK CRITERIA — ALL must be true or do not pick ===
-
-WIN% GAP REQUIREMENT (uses winPctGap field — positive means home team leads):
-- Home favorite: winPctGap ≥ +12 (home team wins 12+ percentage points more than visitor)
-- Road favorite: winPctGap ≥ +18 (road team must be significantly better to overcome home field)
-- If winPctGap is null (insufficient sample), use record and context instead
-
-ODDS RANGE: -115 to -175 only. No plus odds. No juice beyond -175.
-
-SPORT-SPECIFIC LOCK STANDARDS:
-
-MLB (highest confidence plays):
-- Ace matchup: starting pitcher ERA ≤ 2.80 AND WHIP ≤ 1.10 vs. lineup below .240 average — moneyline or F5
-- Opponent starter ERA ≥ 5.50 AND WHIP ≥ 1.55 — fade the bad starter
-- Win% gap ≥ 15% (e.g., 62% win team vs 47% win team)
-- Do NOT pick MLB without pitcher data unless win% gap is massive (≥ 20%)
-
-SOCCER (very pickable when clear):
-- Top-half table team (top 8) hosting bottom-half team (bottom 8) at home — strong home advantage
-- A team with 6+ wins in last 10 vs one with 3 or fewer
-- Cite league position or form explicitly
-
-TENNIS (best lock sport when rankings diverge):
-- Top-20 ranked player vs unranked or 50+ ranked in a regular-season match
-- Head-to-head dominance (4-1 or better H2H)
-- Surface specialist on their preferred surface
-
-WNBA / KBO / NPB:
-- Win% gap ≥ 15% AND home game, OR
-- Win% gap ≥ 20% regardless of venue
-
-OTHER SPORTS: Win% gap ≥ 15% + clear situational edge (rest, home court, recent form 7+ wins in last 10)
-
-=== NO-PICK RULE ===
-If no game today meets the full criteria above, return:
-{"noPick": true, "reason": "<one specific sentence about why today's slate has no lock>"}
-A correct no-pick is better than a forced bad pick. Skipping bad days IS how you hit 75%.
-
-=== WHAT IS NOT A LOCK ===
-- "The team is good" — cite numbers
-- Win% gap < 10% — too close
-- Any reasoning that would apply equally to both teams
-- Heavy juice (-180 or worse) pricing in the edge already
-
-Analytics shortlist (NBA model — verified edge picks):
-${analyticsShortlist.length ? JSON.stringify(analyticsShortlist, null, 2) : 'None today'}
-
-Today's games across all sports:
-${gamesJson}
-
-Return ONLY a JSON object:
-
-Pick format:
-{
-  "sport": "<sport key>",
-  "betCategory": "team_game",
-  "wagerType": "moneyline" or "spread" or "total",
-  "pick": "<e.g. Cubs ML, Over 8.5, Real Madrid ML>",
-  "teamA": "<team picked or home team for totals>",
-  "teamB": "<opponent>",
-  "playerName": null,
-  "propDescription": null,
-  "spreadValue": <number or null>,
-  "overUnder": "Over" or "Under" or null,
-  "oddsAmerican": <number, must be -115 to -175>,
-  "espnGameId": "<ESPN game ID from the games list>",
-  "confidence": <68-90>,
-  "reasoning": "<2-3 sentences. Must cite: win% gap or record gap, specific pitcher stats (MLB), league position (soccer), or ranking (tennis). No vague statements.>"
-}
-
-No-pick format:
-{"noPick": true, "reason": "<why>"}
-
-Return ONLY valid JSON. No markdown. No explanation.`;
-
-  try {
-    let pickData = null;
-    const MAX_RETRIES = 3;
-
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-      const oaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o',
-          messages: [{ role: 'user', content: prompt }],
-          temperature: 0.15,
-          max_tokens: 600,
-        }),
-      });
-
-      const oaiData = await oaiRes.json();
-      if (oaiData.error) {
-        console.error('[AI Pick] OpenAI error:', oaiData.error);
-        return null;
-      }
-
-      const content = oaiData.choices?.[0]?.message?.content?.trim();
-      if (!content) {
-        console.error('[AI Pick] Empty OpenAI response');
-        return null;
-      }
-
-      const jsonStr = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-      const candidate = JSON.parse(jsonStr);
-
-      // Model chose no pick today — respect it
-      if (candidate.noPick === true) {
-        console.log(`[AI Pick] Model returned no pick: ${candidate.reason}`);
-        return null;
-      }
-
-      // === HARD VALIDATION ===
-      const odds = candidate.oddsAmerican;
-      const violations = [];
-
-      // Odds range: -115 to -175
-      if (odds > -115 || odds < -175) {
-        violations.push(`odds ${odds} outside -115 to -175`);
-      }
-
-      if (violations.length > 0) {
-        console.log(`[AI Pick] Attempt ${attempt}/${MAX_RETRIES} rejected: ${violations.join(', ')}`);
-        if (attempt === MAX_RETRIES) {
-          console.log('[AI Pick] Max retries reached, accepting last attempt with warnings.');
-          pickData = candidate;
-        }
-        continue;
-      }
-
-      pickData = candidate;
-      console.log(`[AI Pick] Accepted pick on attempt ${attempt}: ${candidate.sport} ${candidate.pick} (${odds})`);
-      break;
-    }
-
-    if (!pickData) {
-      console.error('[AI Pick] Failed to generate valid pick after retries');
-      return null;
-    }
-
-    // Find the matching game for event time
-    const matchedGame = allGames.find(g => g.espnGameId === pickData.espnGameId);
-    const eventStartTime = matchedGame?.startTime || null;
-
-    // Calculate running record for card display
-    const unitsPl = calculateUnitsFromRecord(record, pickData.oddsAmerican);
-
-    // Create the DB record
-    const aiPick = await aiPicksDb.createAiPick({
-      guild_id: guildId,
-      channel_id: AI_CHANNEL_ID,
-      sport: pickData.sport,
-      bet_category: pickData.betCategory || 'team_game',
-      wager_type: pickData.wagerType || 'moneyline',
-      pick: pickData.pick,
-      team_a: pickData.teamA || null,
-      team_b: pickData.teamB || null,
-      player_name: pickData.playerName || null,
-      prop_description: pickData.propDescription || null,
-      spread_value: pickData.spreadValue || null,
-      over_under: pickData.overUnder || null,
-      odds_american: pickData.oddsAmerican,
-      reasoning: pickData.reasoning,
-      confidence: pickData.confidence || 90,
-      espn_game_id: pickData.espnGameId || null,
-      espn_sport: pickData.sport,
-      event_start_time: eventStartTime,
-      record_wins: record.wins,
-      record_losses: record.losses,
-      record_pushes: record.pushes,
-      record_units: unitsPl,
-      streak: streak,
-    });
-
-    // Post to Discord
-    await postPickToDiscord(client, aiPick, guildId);
-
-    return aiPick;
-  } catch (err) {
-    console.error('[AI Pick] Generation error:', err);
-    return null;
-  }
-}
-
-function calculateUnitsFromRecord(record, _currentOdds) {
-  // Just return approximate units P/L based on closed picks
-  // The actual unit tracking happens when picks close
-  return 0; // Will be calculated properly from closed picks
+  await postPickToDiscord(client, aiPick, guildId);
+  return aiPick;
 }
 
 async function calculateTotalUnits(guildId) {
@@ -640,7 +103,7 @@ async function postPickToDiscord(client, aiPick, guildId) {
     const buttonRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`aipick_tail_${aiPick.id}`)
-        .setLabel('🔒 Tail (0)')
+        .setLabel('Tail (0)')
         .setStyle(ButtonStyle.Success),
       new ButtonBuilder()
         .setCustomId(`aipick_fade_${aiPick.id}`)
@@ -671,7 +134,7 @@ async function postPickToDiscord(client, aiPick, guildId) {
 
     // Post to primary AI Picks channel (with role ping)
     const message = await channel.send({
-      content: `${rolePing}🔒 **AI LOCK OF THE DAY** 🔒`,
+      content: `${rolePing}${ROYAL_HEADER}`,
       files: [attachment],
       components: [buttonRow],
     });
@@ -687,7 +150,7 @@ async function postPickToDiscord(client, aiPick, guildId) {
         const mirrorRow = new ActionRowBuilder().addComponents(
           new ButtonBuilder()
             .setCustomId(`aipick_tail_${aiPick.id}`)
-            .setLabel('🔒 Tail (0)')
+            .setLabel('Tail (0)')
             .setStyle(ButtonStyle.Success),
           new ButtonBuilder()
             .setCustomId(`aipick_fade_${aiPick.id}`)
@@ -699,7 +162,7 @@ async function postPickToDiscord(client, aiPick, guildId) {
             .setURL(`https://discord.com/channels/${guildId}/${AI_CHANNEL_ID}/${message.id}`),
         );
         const mirrorMsg = await slipsChannel.send({
-          content: '🔒 **AI LOCK OF THE DAY** 🔒',
+          content: ROYAL_HEADER,
           files: [mirrorImg],
           components: [mirrorRow],
         });
@@ -722,10 +185,10 @@ async function postPickToDiscord(client, aiPick, guildId) {
  */
 function buildTailFadeRow(pickId, counts, isGolf = false) {
   const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-  const emoji = isGolf ? '⛳' : '🔒';
+  const emoji = isGolf ? '⛳ ' : '';
   const tailLabel = counts.totalUnits > 0
-    ? `${emoji} Tail (${counts.tails}) ${counts.totalUnits}u`
-    : `${emoji} Tail (${counts.tails})`;
+    ? `${emoji}Tail (${counts.tails}) ${counts.totalUnits}u`
+    : `${emoji}Tail (${counts.tails})`;
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`aipick_tail_${pickId}`)
@@ -741,7 +204,7 @@ function buildTailFadeRow(pickId, counts, isGolf = false) {
 /**
  * Build message content showing who is tailing/fading
  */
-function buildTailFadeContent(counts, header = '🔒 **AI LOCK OF THE DAY** 🔒') {
+function buildTailFadeContent(counts, header = ROYAL_HEADER) {
   let content = `${header}\n\n`;
   const tailMentions = (counts.tailUsers || []).map(u => `<@${u.discordId}> (${u.units}u)`);
   const fadeMentions = (counts.fadeUsers || []).map(u => `<@${u.discordId}>`);
@@ -805,7 +268,7 @@ async function handleTailFade(interaction) {
     // Fetch pick to determine type (daily vs golf) and mirror info
     const pick = await aiPicksDb.getAiPick(pickId);
     const isGolf = pick?.pick_type === 'golf_round';
-    const header = isGolf ? '⛳ **GOLF ROUND TOTAL** ⛳' : '🔒 **AI LOCK OF THE DAY** 🔒';
+    const header = isGolf ? '⛳ **GOLF ROUND TOTAL** ⛳' : ROYAL_HEADER;
 
     // Check if user already has an action on this pick
     const existing = await aiPicksDb.getUserTailFade(pickId, interaction.user.id);
@@ -884,7 +347,7 @@ async function handleTailUnitsModal(interaction) {
 
     const pick = await aiPicksDb.getAiPick(pickId);
     const isGolf = pick?.pick_type === 'golf_round';
-    const header = isGolf ? '⛳ **GOLF ROUND TOTAL** ⛳' : '🔒 **AI LOCK OF THE DAY** 🔒';
+    const header = isGolf ? '⛳ **GOLF ROUND TOTAL** ⛳' : ROYAL_HEADER;
 
     await interaction.deferUpdate();
     await aiPicksDb.recordTailFade(pickId, interaction.user.id, 'tail', units);
@@ -901,6 +364,30 @@ async function handleTailUnitsModal(interaction) {
 }
 
 /**
+ * Grade a Robo Royal: it loses as soon as one leg does, and wins once all have finished.
+ */
+async function closeRoboRoyal(client, pick) {
+  try {
+    const before = parseLegs(pick);
+    const legs = await roboRoyal.gradeLegs(before);
+    const outcome = settleParlay(legs);
+    const changed = legs.some((l, i) => l.result !== before[i].result);
+    if (changed) {
+      // Save leg results now; a reduced parlay (void leg) also pays at new odds
+      await aiPicksDb.updateAiPickLegs(pick.id, JSON.stringify({ legs }), outcome?.odds);
+    }
+    if (!outcome) return;
+
+    const note = legs.map(l => `${l.team}: ${l.result ? l.result.toUpperCase() : 'PENDING'}${l.score ? ` ${l.score}` : ''}`).join(' | ');
+    const closed = await aiPicksDb.closeAiPick(pick.id, outcome.status, note, null);
+    await postResultToDiscord(client, closed, pick.guild_id);
+    console.log(`[Robo Royal] Closed ${pick.id}: ${outcome.status} (${note})`);
+  } catch (err) {
+    console.error(`[Robo Royal] Grading error for ${pick.id}:`, err.message);
+  }
+}
+
+/**
  * Auto-close pending picks by checking ESPN scores
  */
 async function autoClosePendingPicks(client) {
@@ -910,6 +397,10 @@ async function autoClosePendingPicks(client) {
   // ── Regular team-sport picks ──────────────────────────────────────────────
   for (const pick of pending) {
     if (pick.pick_type === 'golf_round') continue; // handled separately below
+    if (pick.pick_type === 'robo_royal') {
+      await closeRoboRoyal(client, pick);
+      continue;
+    }
     if (!pick.espn_game_id || !pick.espn_sport) continue;
 
     try {
@@ -997,23 +488,7 @@ async function autoClosePendingPicks(client) {
       }
 
       const competitors = event.competitions?.[0]?.competitors || [];
-      const rIdx = roundNum - 1;
-
-      // Check if the round is complete: at least 80% of the field has a score
-      const withScore = competitors.filter(c => {
-        const r = c.linescores?.[rIdx];
-        return r && r.value != null;
-      }).length;
-      const roundComplete = withScore >= Math.max(1, Math.floor(competitors.length * 0.8));
-      if (!roundComplete) continue;
-
-      // Build player → round score map (normalised name → strokes)
-      const scoreMap = new Map();
-      for (const c of competitors) {
-        const name = (c.athlete?.displayName || '').toLowerCase().replace(/[^a-z ]/g, '').trim();
-        const score = c.linescores?.[rIdx]?.value ?? null;
-        if (name && score != null) scoreMap.set(name, score);
-      }
+      const eventStatus = event.competitions?.[0]?.status;
 
       for (const pick of groupPicks) {
         try {
@@ -1024,15 +499,10 @@ async function autoClosePendingPicks(client) {
           const side = m[1].toLowerCase(); // 'over' or 'under'
           const line = parseFloat(m[2]);
 
-          // Find player score (with fuzzy fallback)
-          const normName = (pick.player_name || '').toLowerCase().replace(/[^a-z ]/g, '').trim();
-          let playerScore = scoreMap.get(normName) ?? null;
-          if (playerScore == null) {
-            for (const [k, v] of scoreMap) {
-              if (k.includes(normName) || normName.includes(k)) { playerScore = v; break; }
-            }
-          }
-          if (playerScore == null) continue; // player not found yet — skip
+          // Grade each golfer only once their own round is finished
+          const golfer = findGolfer(competitors, pick.player_name);
+          const playerScore = finishedRoundScore(golfer, roundNum, eventStatus);
+          if (playerScore == null) continue; // not found or still playing
 
           let status, note;
           if (side === 'over') {
@@ -1149,7 +619,7 @@ async function postResultToDiscord(client, closedPick, guildId) {
     const disabledRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`aipick_tail_${closedPick.id}`)
-        .setLabel(`🔒 Tail (${closedPick.tail_count || 0})`)
+        .setLabel(`Tail (${closedPick.tail_count || 0})`)
         .setStyle(ButtonStyle.Success)
         .setDisabled(true),
       new ButtonBuilder()
@@ -1217,9 +687,9 @@ async function postResultToDiscord(client, closedPick, guildId) {
     const imgBuffer = await generateAiRecordImage(closedPick, record, streak, totalUnits);
     const attachment = new AttachmentBuilder(imgBuffer, { name: 'ai-result.png' });
 
-    const emoji = closedPick.status === 'win' ? '✅' : closedPick.status === 'loss' ? '❌' : '🔄';
     const statusText = closedPick.status === 'win' ? 'WIN' : closedPick.status === 'loss' ? 'LOSS' : 'PUSH';
-    const resultContent = `${emoji} **AI PICK RESULT: ${statusText}** ${emoji}\n${closedPick.result_note || ''}\n📊 Record: **${record.wins}-${record.losses}-${record.pushes}** | Units: **${totalUnits >= 0 ? '+' : ''}${totalUnits}u**`;
+    const title = closedPick.pick_type === 'robo_royal' ? 'ROBO ROYAL' : 'AI PICK';
+    const resultContent = `**${title}: ${statusText}**\n${closedPick.result_note || ''}\nRecord: **${record.wins}-${record.losses}-${record.pushes}** | Units: **${totalUnits >= 0 ? '+' : ''}${totalUnits}u**`;
 
     await channel.send({
       content: resultContent,
@@ -1276,7 +746,7 @@ async function postMonthlyRecap(client, guildId, year, month) {
       : '0.0';
 
     await channel.send({
-      content: `📊 **${monthName} ${year} AI PICK RECAP** 📊\n\n🏆 Record: **${recap.record.wins}-${recap.record.losses}-${recap.record.pushes}**\n💰 Units: **${recap.record.units >= 0 ? '+' : ''}${recap.record.units.toFixed(2)}u** (${roi}% ROI)\n🔥 Best Streak: **${recap.maxStreak}W**`,
+      content: `**ROBO ROYAL: ${monthName.toUpperCase()} ${year} RECAP**\nRecord: **${recap.record.wins}-${recap.record.losses}-${recap.record.pushes}** | Units: **${recap.record.units >= 0 ? '+' : ''}${recap.record.units.toFixed(2)}u** (${roi}% ROI) | Best streak: **${recap.maxStreak}W**`,
       files: [attachment],
     });
 
@@ -1293,7 +763,7 @@ async function postTeaser(client) {
   try {
     const channel = await client.channels.fetch(AI_CHANNEL_ID);
     if (!channel) return;
-    await channel.send('⏳ **AI Lock of the Day dropping in 30 minutes...** 🔒');
+    await channel.send("**ROBO ROYAL** is scanning today's board. If a parlay qualifies, it drops at 10 AM ET.");
   } catch (err) {
     console.error('[AI Pick] Teaser error:', err);
   }
@@ -1311,5 +781,4 @@ module.exports = {
   postMonthlyRecap,
   postTeaser,
   calculateTotalUnits,
-  getSeasonalSports,
 };

@@ -634,6 +634,7 @@ client.once(Events.ClientReady, (c) => {
 
         for (const pick of pendingPicks) {
           if (!pick.espn_game_id || !pick.espn_sport || !pick.message_id) continue;
+          if (pick.pick_type?.startsWith('golf')) continue; // golf cards keep their own design
 
           try {
             const dateStr = eventDateStr(pick.event_start_time || pick.pick_date, pick.created_at);

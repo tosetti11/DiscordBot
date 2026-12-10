@@ -6,64 +6,12 @@
  * - Posts daily "Kings Weekly Record" at 8 AM ET
  */
 const { supabase } = require('../config/supabase');
-const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
-const path = require('path');
-const { SPORT_NAMES, STATUS_EMOJI } = require('../config/constants');
-const { formatOdds } = require('../utils/odds');
+const { generateStreakCardImage, generateWeeklyRecordImage } = require('../utils/streakCardImage');
 
 // ── Config ──
 const STREAK_CHANNEL_ID = '1494664726532325507';
 const KINGS_USER_ID = '1246525685749649441';
 const KINGS_RECORD_CHANNEL_ID = '1465192261628330283';
-
-// ── Fonts ──
-const FONT_PATH = path.join(__dirname, '..', 'fonts', 'Inter-Variable.ttf');
-const EMOJI_FONT_PATH = path.join(__dirname, '..', 'fonts', 'NotoColorEmoji.ttf');
-try { GlobalFonts.registerFromPath(FONT_PATH, 'Inter'); } catch (e) {}
-try { GlobalFonts.registerFromPath(EMOJI_FONT_PATH, 'NotoColorEmoji'); } catch (e) {}
-const FF = '"Inter", "NotoColorEmoji", sans-serif';
-
-const C = {
-  bgMain: '#111214',
-  bgCard: '#1a1b1e',
-  bgSection: '#232428',
-  accent: '#FF8732',
-  accentFaint: 'rgba(255, 135, 50, 0.15)',
-  win: '#43b581',
-  loss: '#ff4444',
-  push: '#aaa',
-  gold: '#F5C518',
-  textPrimary: '#ffffff',
-  textSecondary: '#b3b3b3',
-  textMuted: '#72767d',
-};
-
-let brandLogoPromise = null;
-function getBrandLogo() {
-  if (!brandLogoPromise) {
-    const logoPath = path.join(__dirname, '..', 'web', 'public', 'TheGamblingKing.jpg');
-    brandLogoPromise = loadImage(logoPath).catch(() => null);
-  }
-  return brandLogoPromise;
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.arcTo(x + w, y, x + w, y + r, r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-  ctx.lineTo(x + r, y + h);
-  ctx.arcTo(x, y + h, x, y + h - r, r);
-  ctx.lineTo(x, y + r);
-  ctx.arcTo(x, y, x + r, y, r);
-  ctx.closePath();
-}
-
-// ─────────────────────────────────────────────────────────────
-// Streak Detection
-// ─────────────────────────────────────────────────────────────
 
 /**
  * Calculate current win streak for a user.
@@ -117,7 +65,7 @@ async function checkAndNotifyStreak(client, bet, guildId) {
     }
 
     // Build streak image
-    const imgBuffer = await generateStreakCardImage(displayName, streak, streakBets, isHeater);
+    const imgBuffer = await generateStreakCardImage(displayName, streak, streakBets, isHeater, bet.discord_id);
     const { AttachmentBuilder } = require('discord.js');
     const attachment = new AttachmentBuilder(imgBuffer, { name: 'streak-card.png' });
 
@@ -156,132 +104,6 @@ async function checkAndNotifyStreak(client, bet, guildId) {
   } catch (err) {
     console.error('[Streak] Error checking streak:', err.message);
   }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Streak Card Image
-// ─────────────────────────────────────────────────────────────
-
-async function generateStreakCardImage(displayName, streak, streakBets, isHeater) {
-  const W = 500;
-  const headerH = 80;
-  const betRowH = 36;
-  const listPad = 16;
-  const maxBetsShown = Math.min(streakBets.length, 10);
-  const listH = maxBetsShown * betRowH + listPad * 2;
-  const H = headerH + listH + 30;
-
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext('2d');
-
-  // Background
-  ctx.fillStyle = C.bgMain;
-  ctx.fillRect(0, 0, W, H);
-
-  // Header banner
-  const bannerGrad = ctx.createLinearGradient(0, 0, W, 0);
-  if (isHeater) {
-    bannerGrad.addColorStop(0, 'rgba(255, 80, 0, 0.4)');
-    bannerGrad.addColorStop(1, 'rgba(255, 180, 0, 0.15)');
-  } else {
-    bannerGrad.addColorStop(0, 'rgba(67, 181, 129, 0.3)');
-    bannerGrad.addColorStop(1, 'rgba(67, 181, 129, 0.05)');
-  }
-  ctx.fillStyle = bannerGrad;
-  ctx.fillRect(0, 0, W, headerH);
-
-  // Fire emoji area
-  const fireEmoji = isHeater ? '🔥🔥🔥' : '🔥';
-  ctx.font = `800 28px ${FF}`;
-  ctx.fillStyle = isHeater ? '#FF6600' : C.win;
-  ctx.fillText(fireEmoji, 16, 38);
-
-  // Title
-  ctx.font = `800 22px ${FF}`;
-  ctx.fillStyle = C.textPrimary;
-  const title = isHeater ? 'HEATER ALERT' : 'WIN STREAK';
-  ctx.fillText(title, isHeater ? 105 : 50, 36);
-
-  // Subtitle
-  ctx.font = `600 14px ${FF}`;
-  ctx.fillStyle = C.textSecondary;
-  ctx.fillText(`${displayName} — ${streak} wins in a row`, isHeater ? 105 : 50, 58);
-
-  // Brand logo
-  const logo = await getBrandLogo();
-  if (logo) {
-    const logoSize = 40;
-    ctx.save();
-    roundRect(ctx, W - logoSize - 16, 20, logoSize, logoSize, 8);
-    ctx.clip();
-    ctx.drawImage(logo, W - logoSize - 16, 20, logoSize, logoSize);
-    ctx.restore();
-  }
-
-  // Divider
-  ctx.fillStyle = isHeater ? 'rgba(255, 120, 0, 0.3)' : 'rgba(67, 181, 129, 0.2)';
-  ctx.fillRect(16, headerH, W - 32, 2);
-
-  // Bet list
-  const listY = headerH + listPad;
-  for (let i = 0; i < maxBetsShown; i++) {
-    const bet = streakBets[i];
-    const rowY = listY + i * betRowH;
-
-    // Row background (alternating)
-    if (i % 2 === 0) {
-      roundRect(ctx, 16, rowY, W - 32, betRowH - 4, 6);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-      ctx.fill();
-    }
-
-    // Win indicator
-    ctx.fillStyle = C.win;
-    ctx.font = `700 12px ${FF}`;
-    ctx.fillText('✅', 24, rowY + 22);
-
-    // Slip number
-    ctx.fillStyle = C.textMuted;
-    ctx.font = `600 11px ${FF}`;
-    ctx.fillText(bet.slip_number, 48, rowY + 22);
-
-    // Pick
-    ctx.fillStyle = C.textPrimary;
-    ctx.font = `600 12px ${FF}`;
-    let pickText = bet.bet_type === 'parlay'
-      ? `${bet.parlay_legs?.length || '?'}-Leg Parlay`
-      : (bet.pick || 'Unknown');
-    if (pickText.length > 35) pickText = pickText.substring(0, 35) + '...';
-    ctx.fillText(pickText, 120, rowY + 22);
-
-    // Odds + Units
-    const odds = bet.odds_american >= 0 ? `+${bet.odds_american}` : `${bet.odds_american}`;
-    ctx.fillStyle = C.textSecondary;
-    ctx.font = `500 11px ${FF}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`${odds} | ${bet.units}u`, W - 24, rowY + 22);
-    ctx.textAlign = 'left';
-  }
-
-  // Streak count badge
-  const badgeW = 120;
-  const badgeH = 30;
-  const badgeX = W / 2 - badgeW / 2;
-  const badgeY = H - 24;
-  roundRect(ctx, badgeX, badgeY - badgeH, badgeW, badgeH, badgeH / 2);
-  ctx.fillStyle = isHeater ? 'rgba(255, 100, 0, 0.3)' : 'rgba(67, 181, 129, 0.2)';
-  ctx.fill();
-  ctx.strokeStyle = isHeater ? '#FF6600' : C.win;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.font = `800 14px ${FF}`;
-  ctx.fillStyle = isHeater ? '#FF6600' : C.win;
-  ctx.textAlign = 'center';
-  ctx.fillText(`${streak}W STREAK`, W / 2, badgeY - 8);
-  ctx.textAlign = 'left';
-
-  return canvas.toBuffer('image/png');
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -329,131 +151,6 @@ async function getWeeklyRecord(discordId, guildId) {
   const winPct = (wins + losses) > 0 ? Math.round((wins / (wins + losses)) * 1000) / 10 : 0;
 
   return { wins, losses, pushes, netUnits: parseFloat(netUnits.toFixed(2)), winPct, bets, weekStart };
-}
-
-/**
- * Generate weekly record card image.
- */
-async function generateWeeklyRecordImage(displayName, record) {
-  const W = 500;
-  const headerH = 90;
-  const statsH = 80;
-  const betRowH = 32;
-  const maxBets = Math.min(record.bets.length, 15);
-  const listH = maxBets * betRowH + 24;
-  const H = headerH + statsH + listH + 30;
-
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext('2d');
-
-  // Background
-  ctx.fillStyle = C.bgMain;
-  ctx.fillRect(0, 0, W, H);
-
-  // Header
-  const hGrad = ctx.createLinearGradient(0, 0, W, 0);
-  hGrad.addColorStop(0, 'rgba(255, 135, 50, 0.25)');
-  hGrad.addColorStop(1, 'rgba(255, 135, 50, 0.05)');
-  ctx.fillStyle = hGrad;
-  ctx.fillRect(0, 0, W, headerH);
-
-  // Brand logo
-  const logo = await getBrandLogo();
-  if (logo) {
-    const logoSize = 50;
-    ctx.save();
-    roundRect(ctx, 16, 20, logoSize, logoSize, 10);
-    ctx.clip();
-    ctx.drawImage(logo, 16, 20, logoSize, logoSize);
-    ctx.restore();
-  }
-
-  // Title
-  ctx.font = `800 22px ${FF}`;
-  ctx.fillStyle = C.textPrimary;
-  ctx.fillText(`${displayName}'s Weekly Record`, 80, 42);
-
-  // Date range
-  const weekEnd = new Date(record.weekStart);
-  weekEnd.setDate(weekEnd.getDate() + 6);
-  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  ctx.font = `500 13px ${FF}`;
-  ctx.fillStyle = C.textSecondary;
-  ctx.fillText(`${fmt(record.weekStart)} — ${fmt(weekEnd)}`, 80, 62);
-
-  // Divider 
-  ctx.fillStyle = 'rgba(255, 135, 50, 0.2)';
-  ctx.fillRect(16, headerH, W - 32, 2);
-
-  // Stats row
-  const statY = headerH + 16;
-  const statBoxW = (W - 64) / 4;
-  const stats = [
-    { label: 'RECORD', value: `${record.wins}-${record.losses}${record.pushes ? `-${record.pushes}` : ''}`, color: C.textPrimary },
-    { label: 'WIN %', value: `${record.winPct}%`, color: record.winPct >= 50 ? C.win : C.loss },
-    { label: 'NET UNITS', value: `${record.netUnits >= 0 ? '+' : ''}${record.netUnits}u`, color: record.netUnits >= 0 ? C.win : C.loss },
-    { label: 'TOTAL BETS', value: `${record.bets.length}`, color: C.textPrimary },
-  ];
-
-  stats.forEach((s, i) => {
-    const sx = 16 + i * (statBoxW + 8);
-    roundRect(ctx, sx, statY, statBoxW, 52, 8);
-    ctx.fillStyle = C.bgSection;
-    ctx.fill();
-
-    ctx.font = `800 18px ${FF}`;
-    ctx.fillStyle = s.color;
-    ctx.textAlign = 'center';
-    ctx.fillText(s.value, sx + statBoxW / 2, statY + 26);
-
-    ctx.font = `500 9px ${FF}`;
-    ctx.fillStyle = C.textMuted;
-    ctx.fillText(s.label, sx + statBoxW / 2, statY + 42);
-    ctx.textAlign = 'left';
-  });
-
-  // Bet list
-  const listY = headerH + statsH + 8;
-  for (let i = 0; i < maxBets; i++) {
-    const bet = record.bets[i];
-    const rowY = listY + i * betRowH;
-
-    if (i % 2 === 0) {
-      roundRect(ctx, 16, rowY, W - 32, betRowH - 2, 5);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-      ctx.fill();
-    }
-
-    // Status emoji
-    const emoji = bet.status === 'win' ? '✅' : bet.status === 'loss' ? '❌' : '🔄';
-    ctx.font = `600 11px ${FF}`;
-    ctx.fillStyle = C.textPrimary;
-    ctx.fillText(emoji, 24, rowY + 20);
-
-    // Slip
-    ctx.fillStyle = C.textMuted;
-    ctx.font = `600 10px ${FF}`;
-    ctx.fillText(bet.slip_number, 48, rowY + 20);
-
-    // Pick
-    ctx.fillStyle = C.textPrimary;
-    ctx.font = `600 11px ${FF}`;
-    let pick = bet.bet_type === 'parlay'
-      ? `${bet.parlay_legs?.length || '?'}-Leg Parlay`
-      : (bet.pick || 'Unknown');
-    if (pick.length > 32) pick = pick.substring(0, 32) + '...';
-    ctx.fillText(pick, 115, rowY + 20);
-
-    // Result / odds
-    const odds = bet.odds_american >= 0 ? `+${bet.odds_american}` : `${bet.odds_american}`;
-    ctx.fillStyle = C.textSecondary;
-    ctx.font = `500 10px ${FF}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`${odds} | ${bet.units}u`, W - 24, rowY + 20);
-    ctx.textAlign = 'left';
-  }
-
-  return canvas.toBuffer('image/png');
 }
 
 /**

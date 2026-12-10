@@ -18,6 +18,9 @@ const FONTS = [
   load('Barlow', 'barlow-condensed-latin', 800, 'italic'),
   ...[500, 600, 700, 800].map(w => load('BarlowExt', 'barlow-condensed-latin-ext', w)),
   load('BarlowExt', 'barlow-condensed-latin-ext', 800, 'italic'),
+  // AI cards
+  ...[600, 700, 800, 900].map(w => load('Orbitron', 'orbitron-latin', w)),
+  load('Mono', 'share-tech-mono-latin', 400),
   // Fallbacks for names and notes using other alphabets
   load('Inter', 'inter-latin', 600),
   load('InterExt', 'inter-latin-ext', 600),

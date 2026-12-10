@@ -4,6 +4,8 @@
  * Free, no API key required.
  */
 
+const { findGolfer } = require('../utils/golfScores');
+
 // ── Sport-to-ESPN path mapping ──
 const ESPN_PATHS = {
   // Major US
@@ -1495,15 +1497,7 @@ async function getGolfPlayerRound(playerName, roundNum, gameId) {
     if (!event) return null;
 
     const competitors = event.competitions?.[0]?.competitors || [];
-    const nn = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]/g, '').trim();
-    const norm = nn(playerName);
-
-    // Find the player (fuzzy, with NFD normalization)
-    const comp = competitors.find(c => {
-      const dn = nn(c.athlete?.displayName || '');
-      const fn = nn(c.athlete?.fullName || '');
-      return dn === norm || fn === norm || dn.includes(norm) || norm.includes(dn);
-    });
+    const comp = findGolfer(competitors, playerName);
     if (!comp) return null;
 
     const rounds = comp.linescores || [];
