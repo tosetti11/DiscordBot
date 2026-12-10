@@ -378,7 +378,7 @@ client.once(Events.ClientReady, (c) => {
   }, 60_000);
   console.log('   🔔 Game start notification poller started (60s interval)');
 
-  // ── Live Card Update Poller (every 5min) ──
+  // ── Live Card Update Poller (every 30s) ──
   // Refreshes card images for open bets whose games are live
   const cardUpdateTracker = new Map(); // betId → last card hash (to skip no-change edits)
   const cardFinalRendered = new Set(); // betIds that have been rendered in final state — skip forever

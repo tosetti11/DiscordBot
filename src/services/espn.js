@@ -114,8 +114,9 @@ function inferSportFromTeams(teamA, teamB) {
 
 // ── Response cache (avoid hammering ESPN) ──
 const cache = new Map();
-const SCOREBOARD_TTL = 30_000;  // 30s for scoreboard
-const SUMMARY_TTL = 60_000;     // 60s for game summary
+// Kept just under the 30s card refresh so every refresh gets new scores
+const SCOREBOARD_TTL = 25_000;
+const SUMMARY_TTL = 25_000;     // game summary (player stats)
 
 function getCached(key, ttl) {
   const entry = cache.get(key);
@@ -1552,7 +1553,7 @@ async function getGolfPlayerRound(playerName, roundNum, gameId) {
 
 // ── MLB Stats API (free, no auth) ──────────────────────────
 // Used for stats ESPN doesn't provide: totalBases, stolenBases, doubles, triples
-const MLB_API_TTL = 60_000; // 60s cache
+const MLB_API_TTL = 25_000;
 
 /**
  * Find the MLB Stats API gamePk for a game using ESPN game ID or team names.
@@ -1645,7 +1646,7 @@ async function getMlbPlayerStats(gamePk, playerName) {
 async function getMlbPlayByPlay(gamePk) {
   if (!gamePk) return null;
   const cacheKey = `mlb-pbp:${gamePk}`;
-  const cached = getCached(cacheKey, 30_000); // 30s cache — more frequent for live AB tracking
+  const cached = getCached(cacheKey, 25_000); // live at-bat tracking
   if (cached) return cached;
 
   try {
