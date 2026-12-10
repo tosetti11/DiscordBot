@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
-const { renderBetCard, KING_DISCORD_ID } = require('../src/utils/betCardLayout');
+const { renderBetCard, KING_DISCORD_ID, BIGGUMS_DISCORD_ID } = require('../src/utils/betCardLayout');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'previews'));
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'src', 'fonts', 'Inter-Variable.ttf'), 'Inter');
@@ -86,6 +86,16 @@ SHEETS['7-tracking'] = ['TRACKING BADGES', [
     { sport: 'nfl', wager_type: 'moneyline', pick: 'Chiefs ML', team_a: 'Chiefs', team_b: 'Bills', status: 'open', odds_american: -115 },
     { sport: 'tennis_atp', wager_type: 'futures', bet_category: 'futures', pick: 'Australian Open Winner: Sinner', status: 'open', odds_american: 120 },
   ] })),
+]];
+
+const rock = (bet) => ({ ...bet, discord_id: BIGGUMS_DISCORD_ID, slip_number: bet.slip_number.replace('SAM', 'TBI') });
+SHEETS['8-tbiggums'] = ['TBIGGUMS · ROCK SOLID', [
+  card(rock(single({ bet_note: 'Trust me on this one' })), undefined, 'Tbiggums'),
+  card(rock(parlay()), parlayLive, 'Tbiggums'),
+  card(rock(single({ status: 'win' })), undefined, 'Tbiggums'),
+  card(rock(single({ status: 'loss' })), undefined, 'Tbiggums'),
+  card(rock(single({ status: 'push' })), undefined, 'Tbiggums'),
+  card(rock(whale(single())), undefined, 'Tbiggums'),
 ]];
 
 // Two cards per row on a Discord-grey background

@@ -5,6 +5,7 @@ const { SPORT_NAMES, WAGER_TYPES, PERIODS, FIGHT_METHODS } = require('../config/
 const { formatOdds, calculatePayout } = require('./odds');
 const { renderPng, emojiDataUri } = require('./betCardRender');
 const { trackingStatus } = require('./trackingStatus');
+const { ROCK_PILE, SMOKE_BACKDROP } = require('./rockArt');
 
 const CARD_WIDTH = 500;
 
@@ -12,6 +13,11 @@ const CARD_WIDTH = 500;
 const KING_DISCORD_ID = '1246525685749649441';
 const KING_TITLE = 'GAMBLING KING';
 const KING_TAGLINE = 'THE KING HAS SPOKEN';
+
+// Discord ID whose slips get the "Rock Solid" treatment (tbiggums, the crackhouse)
+const BIGGUMS_DISCORD_ID = '1464701160882442271';
+const BIGGUMS_TAGLINE = 'HIGHLY ADDICTIVE ACTION';
+const BIGGUMS_WORDS = { open: 'ON THE STOVE', live: 'COOKIN\u2019 NOW', win: 'PURE', loss: 'STEPPED ON' };
 
 const WHALE_STRIP = '🚨🐋🍆🐋🍆🐋🍆🐋🍆🐋🚨';
 
@@ -57,6 +63,14 @@ const WHALE_THEME = {
   bg: '#04101F', statA: '#071A30', statB: '#0A2240', line: '#12355C',
   title: '#8FF0FF', muted: '#7FA6CC', odds: '#8FF0FF', note: '#D4ECFF',
   idle: '#1F4670', slip: '#5C85AD', frame: OCEAN,
+};
+
+const ROCK = 'linear-gradient(135deg, #8E8A7C 0%, #E9E6DA 30%, #FFFFFF 48%, #CFCBBB 65%, #8E8A7C 100%)';
+const ROCK_THEME = {
+  ...BASE_THEME,
+  bg: '#0B0D12', statA: '#12161F', statB: '#171C27', line: '#232A38',
+  muted: '#8B97AE', odds: '#E9E6DA', note: '#E9E6DA',
+  idle: '#3A4356', slip: '#7C889F', frame: ROCK,
 };
 
 // ── Element helpers (Satori needs display:flex on every div) ──
@@ -231,8 +245,22 @@ function statusChip(status, border) {
 const emojiStrip = (background) => d({ justifyContent: 'center', padding: '6px 0', background },
   t(WHALE_STRIP, { fontSize: 22 }));
 
-function header({ king, whale, status, kind }) {
+function header({ king, whale, biggums, status, state, kind }) {
   const ink = '#1B1200';
+
+  if (biggums) {
+    return col({},
+      whale && emojiStrip('#12161F'),
+      d({ backgroundImage: `url(${SMOKE_BACKDROP})`, backgroundSize: '500px 130px', height: 130, alignItems: 'center', padding: '0 16px' },
+        { type: 'img', props: { src: ROCK_PILE, width: 124, height: 86 } },
+        col({ flex: 1, marginLeft: 14 },
+          t(whale ? 'WHALE DICK ROCK' : 'ROCK SOLID', { fontStyle: 'italic', fontWeight: 800, fontSize: whale ? 36 : 52, color: '#FFFFFF', letterSpacing: whale ? 1 : 2, lineHeight: 1 }),
+          t(kind, { fontWeight: 700, fontSize: 16, letterSpacing: 2, color: '#CFCBBB', marginTop: 3 }),
+          t(BIGGUMS_WORDS[state] || status.label, {
+            alignSelf: 'flex-start', marginTop: 8, borderRadius: 4, padding: '1px 12px', fontWeight: 800, fontSize: 21, letterSpacing: 2,
+            background: state === 'live' ? STATUS.live.bg : '#E9E6DA', color: state === 'live' ? STATUS.live.fg : '#15171C',
+          }))));
+  }
 
   if (king) {
     return col({},
@@ -340,7 +368,7 @@ function parlayBody(bet, legLive, theme, accent) {
     (bet.status || 'open') === 'open' && parlayTracking(bet.parlay_legs));
 }
 
-function statsRow(bet, status, theme, { king, whale }) {
+function statsRow(bet, status, theme, { king, whale, biggums }) {
   const units = fmtU(bet.units);
   const odds = bet.odds_american ? formatOdds(bet.odds_american) : '—';
 
@@ -360,18 +388,20 @@ function statsRow(bet, status, theme, { king, whale }) {
 
   // The payout box is the theme colour, except when the bet didn't pay
   let payout = { fill: { background: status.bg }, color: status.fg };
-  if (king || whale) {
-    payout = king ? { fill: { backgroundImage: GOLD }, color: '#1B1200' } : { fill: { backgroundImage: OCEAN }, color: '#FFFFFF' };
+  if (king || whale || biggums) {
+    payout = king ? { fill: { backgroundImage: GOLD }, color: '#1B1200' }
+      : biggums ? { fill: { backgroundImage: ROCK }, color: '#15171C' }
+        : { fill: { backgroundImage: OCEAN }, color: '#FFFFFF' };
     if (bet.status === 'loss') payout = { fill: { background: '#3A0D10' }, color: '#FF8A90' };
   }
 
-  return d(theme.frame ? { borderTop: `2px solid ${king ? '#D9A92E' : '#35D0E8'}` } : {},
+  return d(theme.frame ? { borderTop: `2px solid ${king ? '#D9A92E' : biggums ? '#CFCBBB' : '#35D0E8'}` } : {},
     stat('ODDS', odds, { background: theme.statA }, '#FFFFFF'),
     stat('WAGER', `${units}u`, { background: theme.statB }, '#FFFFFF'),
     stat(label, value, payout.fill, payout.color));
 }
 
-function footer(bet, name, theme, { king }) {
+function footer(bet, name, theme, { king, biggums }) {
   const slip = bet.slip_number ? `#${bet.slip_number}` : (bet.id ? `#${String(bet.id).slice(0, 8)}` : '');
   let placed = '';
   if (bet.created_at) {
@@ -383,8 +413,8 @@ function footer(bet, name, theme, { king }) {
   return d({ alignItems: 'center', padding: '10px 20px' },
     LOGO && img(LOGO, 30, { borderRadius: 15 }),
     col({ flex: 1, marginLeft: 10 },
-      t(king ? KING_TAGLINE : up(name), { fontSize: 19, fontWeight: 700, letterSpacing: king ? 2 : 1, color: king ? theme.title : '#FFFFFF' }),
-      placed && t(up(placed), { fontSize: 13, fontWeight: 500, letterSpacing: 1, color: theme.slip })),
+      t(king ? KING_TAGLINE : biggums ? BIGGUMS_TAGLINE : up(name), { fontSize: 19, fontWeight: 700, letterSpacing: king ? 2 : 1, color: king ? theme.title : biggums ? theme.odds : '#FFFFFF' }),
+      placed && t(up(biggums ? `${name} · ${placed}` : placed), { fontSize: 13, fontWeight: 500, letterSpacing: 1, color: theme.slip })),
     king && d({ marginRight: 12 }, crown(22, '#D9A92E'), d({ margin: '0 5px' }, crown(22, '#D9A92E')), crown(22, '#D9A92E')),
     t(slip, { fontSize: 17, fontWeight: 600, color: theme.slip, flexShrink: 0 }));
 }
@@ -394,16 +424,18 @@ function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
   const isParlay = bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0;
   const king = bet.discord_id === KING_DISCORD_ID;
   const whale = !!bet.is_whale;
-  const flags = { king, whale };
+  const biggums = bet.discord_id === BIGGUMS_DISCORD_ID;
+  const flags = { king, whale, biggums };
 
   const betStatus = bet.status || 'open';
   const liveNow = betStatus === 'open' && (isParlay
     ? legs.some((live, i) => (bet.parlay_legs[i]?.status || 'open') === 'open' && isInProgress(live))
     : isInProgress(single));
-  const status = STATUS[liveNow ? 'live' : betStatus] || STATUS.open;
+  const state = liveNow ? 'live' : betStatus;
+  const status = STATUS[state] || STATUS.open;
 
-  const theme = king ? KING_THEME : whale ? WHALE_THEME : BASE_THEME;
-  const accent = king ? '#E5B83B' : whale ? '#35D0E8' : status.bg;
+  const theme = king ? KING_THEME : biggums ? ROCK_THEME : whale ? WHALE_THEME : BASE_THEME;
+  const accent = king ? '#E5B83B' : biggums ? '#E9E6DA' : whale ? '#35D0E8' : status.bg;
 
   const sport = up(SPORT_NAMES[bet.sport] || bet.sport);
   const kind = isParlay
@@ -411,7 +443,7 @@ function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
     : [sport, up(WAGER_TYPES[bet.wager_type] || { '2ball': '2-Ball', '3ball': '3-Ball' }[bet.wager_type])].filter(Boolean).join(' / ');
 
   const inner = col({ width: theme.frame ? CARD_WIDTH - 10 : CARD_WIDTH, flexShrink: 0, background: theme.bg, overflow: 'hidden', borderRadius: theme.frame ? 5 : 6 },
-    header({ king, whale, status, kind }),
+    header({ king, whale, biggums, status, state, kind }),
     isParlay ? parlayBody(bet, legs, theme, accent) : singleBody(bet, single, theme, accent, flags),
     statsRow(bet, status, theme, flags),
     bet.bet_note && t(up(bet.bet_note), { fontSize: 16, fontWeight: 600, letterSpacing: 1, color: theme.note, padding: '10px 20px 0' }),
@@ -427,4 +459,4 @@ function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
 
 const renderBetCard = (bet, name, live) => renderPng(buildBetCard(bet, name, live), CARD_WIDTH);
 
-module.exports = { renderBetCard, KING_DISCORD_ID };
+module.exports = { renderBetCard, KING_DISCORD_ID, BIGGUMS_DISCORD_ID };
