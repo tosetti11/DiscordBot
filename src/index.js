@@ -29,7 +29,6 @@ const { startBracketUpdater } = require('./services/bracketUpdater');
 const roleManager = require('./services/roleManager');
 const aiPickService = require('./services/aiPicks');
 const golfService = require('./services/golfRoundTotals');
-const mlbAnalysis = require('./services/mlbAnalysis');
 const streakService = require('./services/streakService');
 
 // ── Scoreboard helpers ──
@@ -634,7 +633,8 @@ client.once(Events.ClientReady, (c) => {
 
         for (const pick of pendingPicks) {
           if (!pick.espn_game_id || !pick.espn_sport || !pick.message_id) continue;
-          if (pick.pick_type?.startsWith('golf')) continue; // golf cards keep their own design
+          // Retired daily picks stay as posted; golf cards keep their own design
+          if (pick.pick_type === 'daily' || pick.pick_type?.startsWith('golf')) continue;
 
           try {
             const dateStr = eventDateStr(pick.event_start_time || pick.pick_date, pick.created_at);
@@ -1479,7 +1479,7 @@ client.once(Events.ClientReady, (c) => {
 
   // ─── AI Pick of the Day Scheduler ───
   const AI_GUILD_ID = process.env.DISCORD_GUILD_ID;
-  // AI picks (daily pick, teaser, recap, MLB analysis) are off unless AI_PICKS_ENABLED=true in .env
+  // Robo Royal (pick, teaser, grading, recap) is the only scheduled AI pick. It is off unless AI_PICKS_ENABLED=true in .env
   const AI_PICKS_ENABLED = process.env.AI_PICKS_ENABLED === 'true';
   if (!AI_PICKS_ENABLED) console.log('   🤖 AI picks are turned off (set AI_PICKS_ENABLED=true to re-enable)');
   if (AI_GUILD_ID && AI_PICKS_ENABLED) {
@@ -1563,38 +1563,6 @@ client.once(Events.ClientReady, (c) => {
     // TODO: Re-enable once we have a working golf odds API
     console.log('   ⛳ Golf H2H Matchup scheduler PAUSED (odds source TBD)');
 
-    // ─── MLB Daily Market Analysis Scheduler ───
-    // 9:00 AM ET — Generate NRFI, Strikeout, and HR analyses for all MLB games
-    setTimeout(function scheduleMLB() {
-      mlbAnalysis.generateAllDailyAnalysis(client, AI_GUILD_ID).catch(e => console.error('[MLB Analysis] Error:', e.message));
-      setInterval(() => {
-        mlbAnalysis.generateAllDailyAnalysis(client, AI_GUILD_ID).catch(e => console.error('[MLB Analysis] Error:', e.message));
-      }, 24 * 60 * 60_000);
-    }, msUntilET(9, 0));
-
-    // Auto-resolve MLB analyses every 5 minutes
-    setInterval(async () => {
-      try {
-        await mlbAnalysis.autoResolveAll(client);
-      } catch (err) {
-        console.error('[MLB Analysis] Auto-resolve error:', err.message);
-      }
-    }, 5 * 60_000);
-
-    console.log('   ⚾ MLB Daily Analysis scheduler started (NRFI/F5/TT)');
-
-    // Fire MLB analysis on startup if none exists yet (only after 9 AM ET, April-October)
-    setTimeout(async () => {
-      try {
-        const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-        const month = nowET.getMonth() + 1;
-        if (nowET.getHours() >= 9 && month >= 3 && month <= 10) {
-          await mlbAnalysis.generateAllDailyAnalysis(client, AI_GUILD_ID);
-        }
-      } catch (e) {
-        console.error('[MLB Analysis] Startup error:', e.message);
-      }
-    }, 20_000);
   }
 
   // ─── Lock Open Slips Channels (view + react + buttons only, no sending) ───

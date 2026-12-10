@@ -241,6 +241,7 @@ async function getTailLeaderboard(guildId) {
     .from('ai_picks')
     .select('id, status')
     .eq('guild_id', guildId)
+    .eq('pick_type', 'robo_royal')
     .in('status', ['win', 'loss', 'push']);
   if (pickErr) throw pickErr;
   if (!picks || picks.length === 0) return [];

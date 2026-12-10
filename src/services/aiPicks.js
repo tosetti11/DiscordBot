@@ -397,6 +397,7 @@ async function autoClosePendingPicks(client) {
   // ── Regular team-sport picks ──────────────────────────────────────────────
   for (const pick of pending) {
     if (pick.pick_type === 'golf_round') continue; // handled separately below
+    if (pick.pick_type === 'daily') continue; // retired picker: never post late results
     if (pick.pick_type === 'robo_royal') {
       await closeRoboRoyal(client, pick);
       continue;

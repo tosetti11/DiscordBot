@@ -8479,8 +8479,8 @@ let aiPicksData = [];
 let aiPicksGuildId = null;
 let aiCurrentMonth = null; // null = show all
 
-const SPORT_LABELS = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL', cfb: 'NCAAF', cbb: 'NCAAB', wnba: 'WNBA', mma: 'MMA' };
-const WAGER_LABELS = { moneyline: 'ML', spread: 'Spread', total: 'O/U', player_prop: 'Prop', team_prop: 'Team Prop' };
+const SPORT_LABELS = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL', cfb: 'NCAAF', cbb: 'NCAAB', wnba: 'WNBA', mma: 'MMA', ncaa_mbb: 'NCAAB', ncaa_football: 'NCAAF', mixed: 'Multi-sport' };
+const WAGER_LABELS = { parlay: 'Parlay', moneyline: 'ML', spread: 'Spread', total: 'O/U', player_prop: 'Prop', team_prop: 'Team Prop' };
 
 function initAiPicksPage() {
   if (!currentUser || !currentUser.guilds || currentUser.guilds.length === 0) return;

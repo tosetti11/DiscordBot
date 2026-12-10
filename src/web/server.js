@@ -4622,7 +4622,7 @@ IMPORTANT RULES:
   app.get('/api/guilds/:guildId/ai-picks', authMiddleware, async (req, res) => {
     try {
       const picks = await aiPicksDb.getAllAiPicks(req.params.guildId);
-      res.json(picks || []);
+      res.json((picks || []).filter(p => p.pick_type === 'robo_royal'));
     } catch (err) {
       console.error('[API] AI picks error:', err.message);
       res.status(500).json({ error: 'Failed to fetch AI picks' });
