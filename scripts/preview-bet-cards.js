@@ -130,7 +130,7 @@ SHEETS['9-clown'] = ['LOSING STREAK · CERTIFIED CLOWN', [
   card(clown(single({ status: 'loss' }))),
   card(clown(single({ status: 'push' }))),
   card(clown(whale(single()))),
-  card(clown(king(single())), undefined, KING),
+  card(clown(king(single())), undefined, KING), // exempt: stays a King slip
 ]];
 
 const fire = (bet) => ({ ...bet, win_streak: 5 });

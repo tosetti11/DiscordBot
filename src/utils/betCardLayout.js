@@ -21,8 +21,9 @@ const BIGGUMS_DISCORD_ID = '1464701160882442271';
 const BIGGUMS_TAGLINE = 'HIGHLY ADDICTIVE ACTION';
 const BIGGUMS_WORDS = { open: 'ON THE STOVE', live: 'COOKIN\u2019 NOW', win: 'PURE', loss: 'STEPPED ON' };
 
-// Anyone on a losing streak gets the "Certified Clown" slip, over any custom style
+// A losing streak gets the "Certified Clown" slip. The King and tbiggums are never clowned.
 const CLOWN_STREAK = 3;
+const NEVER_CLOWN = [KING_DISCORD_ID, BIGGUMS_DISCORD_ID];
 const CLOWN_WORDS = { open: 'HONK HONK', live: 'CIRCUS IS LIVE', win: 'NOT A CLOWN?', loss: 'STILL A CLOWN' };
 
 // Same for a winning streak: the "I Spit Hot Fire" slip
@@ -487,7 +488,7 @@ function footer(bet, name, theme, { king, biggums, clown, fire }) {
 // ── Card ──
 function buildBetCard(bet, name, { single = {}, legs = [] } = {}) {
   const isParlay = bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0;
-  const clown = (bet.loss_streak || 0) >= CLOWN_STREAK;
+  const clown = (bet.loss_streak || 0) >= CLOWN_STREAK && !NEVER_CLOWN.includes(bet.discord_id);
   const fire = (bet.win_streak || 0) >= FIRE_STREAK;
   const onStreak = clown || fire;
   const king = !onStreak && bet.discord_id === KING_DISCORD_ID;
