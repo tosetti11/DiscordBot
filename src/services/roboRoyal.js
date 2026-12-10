@@ -214,8 +214,42 @@ async function gradeLegs(legs) {
   }));
 }
 
+// Where a leg stands right now: pre, ahead, behind, tied, or its final result
+function liveLeg(leg, event) {
+  const comp = event?.competitions?.[0];
+  const mine = comp?.competitors.find(c => String(c.team?.id) === String(leg.teamId));
+  const theirs = comp?.competitors.find(c => c !== mine);
+  const type = comp?.status?.type;
+  const outcome = leg.result ? { result: leg.result } : legResult(leg, event);
+  const started = Boolean(mine && theirs && type && type.state !== 'pre');
+  const score = started ? Number(mine.score) : null;
+  const oppScore = started ? Number(theirs.score) : null;
+
+  let status = outcome?.result || 'pre';
+  if (!outcome && started) status = score > oppScore ? 'ahead' : score < oppScore ? 'behind' : 'tied';
+
+  return {
+    ...leg,
+    status,
+    score,
+    oppScore,
+    abbr: mine?.team?.abbreviation || leg.team,
+    oppAbbr: theirs?.team?.abbreviation || leg.opponent,
+    clock: type?.shortDetail || '',
+    // Nothing more will change for this game
+    over: Boolean(type?.completed) || status === 'void',
+  };
+}
+
+async function liveLegs(legs) {
+  return Promise.all(legs.map(async (leg) => {
+    const events = await getScoreboard(leg.sport, leg.date);
+    return liveLeg(leg, events.find(e => e.id === leg.gameId));
+  }));
+}
+
 module.exports = {
-  RULES, findParlay, writeReasoning, gradeLegs,
+  RULES, findParlay, writeReasoning, gradeLegs, liveLegs,
   // exported for tests
-  legFromEvent, choosePair, injuryWarning, legResult,
+  legFromEvent, choosePair, injuryWarning, legResult, liveLeg,
 };

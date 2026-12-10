@@ -407,7 +407,20 @@ async function getGolfPicksSince(guildId, dateStr) {
   return data || [];
 }
 
+// Posted Robo Royals new enough that their games may still be playing (open or closed)
+async function getRecentRoyalPicks(hours = 36) {
+  const { data, error } = await supabase
+    .from('ai_picks')
+    .select('*')
+    .eq('pick_type', 'robo_royal')
+    .not('message_id', 'is', null)
+    .gte('created_at', new Date(Date.now() - hours * 60 * 60_000).toISOString());
+  if (error) throw error;
+  return data || [];
+}
+
 module.exports = {
+  getRecentRoyalPicks,
   createAiPick,
   getAiPick,
   getPendingAiPicks,

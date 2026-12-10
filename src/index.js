@@ -28,6 +28,7 @@ const { createWebServer, setDiscordClient } = require('./web/server');
 const { startBracketUpdater } = require('./services/bracketUpdater');
 const roleManager = require('./services/roleManager');
 const aiPickService = require('./services/aiPicks');
+const royalLive = require('./services/royalLive');
 const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
 
@@ -623,79 +624,6 @@ client.once(Events.ClientReady, (c) => {
         } catch (e) {
           console.error(`[CardUpdate] Error updating ${bet.slip_number}:`, e.message);
         }
-      }
-
-      // ── AI Pick of the Day live updates ──
-      try {
-        const aiPicksDb = require('./database/aiPicks');
-        const { generateAiPickCardImage } = require('./utils/aiPickCardImage');
-        const pendingPicks = await aiPicksDb.getPendingAiPicks();
-
-        for (const pick of pendingPicks) {
-          if (!pick.espn_game_id || !pick.espn_sport || !pick.message_id) continue;
-          // Retired daily picks stay as posted; golf cards keep their own design
-          if (pick.pick_type === 'daily' || pick.pick_type?.startsWith('golf')) continue;
-
-          try {
-            const dateStr = eventDateStr(pick.event_start_time || pick.pick_date, pick.created_at);
-            const game = await espn.findGameById(pick.espn_sport, pick.espn_game_id, dateStr);
-            if (!game || game.state === 'pre') continue;
-
-            // Build live score data
-            const liveScore = {
-              homeAbbr: game.home?.abbreviation || game.home?.name || '',
-              awayAbbr: game.away?.abbreviation || game.away?.name || '',
-              homeScore: game.home?.score ?? 0,
-              awayScore: game.away?.score ?? 0,
-              state: game.state,
-              detail: game.detail || '',
-            };
-
-            const hash = `ai:${liveScore.awayScore}:${liveScore.homeScore}:${game.state}`;
-            if (cardUpdateTracker.get(pick.id) === hash) continue;
-            cardUpdateTracker.set(pick.id, hash);
-
-            // Get record data for card
-            const record = await aiPicksDb.getAiPickRecord(pick.guild_id);
-            const streak = await aiPicksDb.getAiPickStreak(pick.guild_id);
-            const totalUnits = await aiPickService.calculateTotalUnits(pick.guild_id);
-
-            const imgBuffer = await generateAiPickCardImage(pick, record, streak, totalUnits, liveScore);
-            const { AttachmentBuilder } = require('discord.js');
-            const attachment = new AttachmentBuilder(imgBuffer, { name: 'ai-pick.png' });
-
-            // Update original message
-            const channel = await client.channels.fetch(pick.channel_id).catch(() => null);
-            if (channel && pick.message_id) {
-              const msg = await channel.messages.fetch(pick.message_id).catch(() => null);
-              if (msg) {
-                await msg.edit({ files: [attachment] }).catch((e) => {
-                  console.error(`[CardUpdate] AI pick edit failed:`, e.message);
-                });
-                console.log(`[CardUpdate] ✅ Updated AI pick (${liveScore.awayAbbr} ${liveScore.awayScore}-${liveScore.homeScore} ${liveScore.homeAbbr})`);
-              }
-            }
-
-            // Update mirror message
-            if (pick.mirror_channel_id && pick.mirror_message_id) {
-              try {
-                const mirrorAttachment = new AttachmentBuilder(imgBuffer, { name: 'ai-pick.png' });
-                const mirrorCh = await client.channels.fetch(pick.mirror_channel_id).catch(() => null);
-                if (mirrorCh) {
-                  const mirrorMsg = await mirrorCh.messages.fetch(pick.mirror_message_id).catch(() => null);
-                  if (mirrorMsg) {
-                    await mirrorMsg.edit({ files: [mirrorAttachment] }).catch(() => {});
-                    console.log(`[CardUpdate] ✅ Updated AI pick mirror`);
-                  }
-                }
-              } catch (e) {}
-            }
-          } catch (e) {
-            console.error(`[CardUpdate] AI pick error:`, e.message);
-          }
-        }
-      } catch (e) {
-        console.error('[CardUpdate] AI picks section error:', e.message);
       }
     } catch (err) {
       console.error('[LiveTracker] Card update error:', err.message);
@@ -1509,6 +1437,11 @@ client.once(Events.ClientReady, (c) => {
         aiPickService.generateDailyPick(client, AI_GUILD_ID).catch(e => console.error('[AI Picks] Pick error:', e.message));
       }, 24 * 60 * 60_000);
     }, msUntilET(10, 0));
+
+    // Live scores on the posted Robo Royal card
+    setInterval(() => {
+      royalLive.updateRoyalCards(client).catch(e => console.error('[Robo Royal] Live card error:', e.message));
+    }, 30_000);
 
     // Auto-close pending picks every 5 minutes
     setInterval(async () => {

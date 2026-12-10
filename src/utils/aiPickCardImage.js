@@ -61,9 +61,81 @@ function royalPickCard(pick, record, streak, totalUnits) {
   ]);
 }
 
+const LIVE_STATUS = {
+  ahead: [AI.win, 'AHEAD'], behind: [AI.loss, 'BEHIND'], tied: [AI.gold, 'TIED'], pre: [AI.cyan, 'UP NEXT'],
+  win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'], void: [AI.push, 'VOID'],
+};
+
+const scoreRow = (abbr, score, picked, color) => d({ alignItems: 'center', justifyContent: 'space-between', padding: '3px 10px', background: picked ? '#111C3A' : 'transparent', borderLeft: `3px solid ${picked ? color : 'transparent'}` },
+  orb(abbr, 17, picked ? '#fff' : AI.dim, 800),
+  orb(String(score ?? '—'), 24, picked ? color : AI.dim, 900));
+
+function livePanels(legs) {
+  return legs.map((leg, i) => {
+    const [color, word] = LIVE_STATUS[leg.status];
+    const done = Boolean(LEG_RESULT[leg.status]);
+    const pre = leg.status === 'pre';
+    const playing = !done && !pre;
+    const name = `${leg.team} ML`;
+    const margin = playing ? leg.score - leg.oppScore : 0;
+    const clock = done ? (leg.status === 'void' ? 'OFF' : 'FINAL') : pre ? timeET(leg.start) : `LIVE  ${leg.clock.toUpperCase()}`;
+    return col({},
+      i > 0 && d({ justifyContent: 'center', alignItems: 'center', height: 24 },
+        d({ width: 2, height: 24, background: AI.violet }), mono('LINKED', 11, AI.violet, { marginLeft: 8 })),
+      panel(color, { flexDirection: 'column', padding: '10px 16px 12px' },
+        d({ justifyContent: 'space-between' },
+          mono(`> CORE 0${i + 1} // ${sportLabel(leg.sport)}`, 12, color),
+          d({ alignItems: 'center' },
+            playing && d({ width: 8, height: 8, borderRadius: 4, background: AI.loss, marginRight: 6 }),
+            mono(clock, 12, playing ? '#fff' : AI.dim))),
+        d({ justifyContent: 'space-between', alignItems: 'center', margin: '4px 0 8px' },
+          orb(name, name.length > 18 ? 18 : 22),
+          orb(formatOdds(leg.odds), 20, AI.cyan)),
+        leg.score === null
+          ? t(`vs ${leg.opponent}`, { fontSize: 18, fontWeight: 600, color: AI.text })
+          : d({ alignItems: 'stretch' },
+            col({ flex: 1 }, scoreRow(leg.abbr, leg.score, true, color), scoreRow(leg.oppAbbr, leg.oppScore, false, color)),
+            col({ width: 128, marginLeft: 10, alignItems: 'center', justifyContent: 'center', border: `${done ? 2 : 1}px solid ${color}`, background: done ? color : 'transparent' },
+              orb(word, done ? 24 : 17, done ? AI.bg : color, 900),
+              margin !== 0 && mono(`${margin > 0 ? 'BY' : 'DOWN'} ${Math.abs(margin)}`, 12, color, { marginTop: 3 })))));
+  });
+}
+
+// Where the whole parlay stands
+function liveBanner(legs) {
+  if (legs.some(l => l.status === 'loss')) return ['ROYAL LOSS', AI.loss];
+  const waiting = legs.filter(l => !LEG_RESULT[l.status]);
+  const won = legs.filter(l => l.status === 'win').length;
+  if (!waiting.length) return won ? ['ROYAL WIN', AI.win] : ['ROYAL PUSH', AI.push];
+  if (waiting.length === legs.length) return ['GAME ON', AI.cyan];
+  // College names read wrong with "the" ("need the Duke")
+  const article = waiting[0].sport.startsWith('ncaa') ? '' : 'THE ';
+  const need = `NEED ${article}${waiting[0].team.toUpperCase()}`;
+  return [won ? `${won} OF ${legs.length} IN  //  ${need}` : need, AI.gold];
+}
+
+function royalLiveCard(pick, record, streak, totalUnits, legs) {
+  const [banner, color] = liveBanner(legs);
+  const toWin = pick.odds_american ? toDecimal(pick.odds_american) - 1 : 0;
+  return aiCard([
+    royalHeader('ROBO ROYAL', `${dateLabel(new Date(pick.event_start_time))} // 1U FLAT`),
+    d({ margin: '10px 16px 0', padding: '8px 0', justifyContent: 'center', border: `1px solid ${color}`, background: AI.panel },
+      orb(banner, banner.length > 32 ? 13 : 15, color, 800, { letterSpacing: 1 })),
+    gap(),
+    livePanels(legs),
+    gap(),
+    cells([
+      ['PARLAY ODDS', formatOdds(pick.odds_american), AI.gold],
+      ['TO WIN', `+${toWin.toFixed(2)}u`, AI.win],
+      ['RECORD', `${record.wins}-${record.losses}-${record.pushes}`],
+      ['UNITS', `${signed(totalUnits, 1)}u`, totalUnits >= 0 ? AI.win : AI.loss],
+    ]),
+    aiFooter(legs.every(l => l.over) ? 'FINAL // 1U FLAT' : 'LIVE // UPDATES EVERY 30S'),
+  ]);
+}
+
 // Single-game picks made before Robo Royal
-function singlePickCard(pick, record, streak, totalUnits, live) {
-  const showLive = live && live.state && live.state !== 'pre';
+function singlePickCard(pick, record, streak, totalUnits) {
   const text = pick.pick || '—';
   return aiCard([
     aiHeader({ title: 'AI PICK', sub: 'NEURAL PICK ENGINE', tag: [sportLabel(pick.sport), (WAGER_TYPES[pick.wager_type] || '').toUpperCase()].filter(Boolean).join(' // ') }),
@@ -75,8 +147,6 @@ function singlePickCard(pick, record, streak, totalUnits, live) {
       d({ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8 },
         col({}, mono('ODDS', 11), orb(pick.odds_american ? formatOdds(pick.odds_american) : '—', 28, AI.cyan)),
         mono(timeET(pick.event_start_time), 13, AI.text))),
-    showLive && d({ margin: '8px 16px 0', padding: '6px 12px', border: `1px solid ${AI.win}`, background: '#06251C', justifyContent: 'space-between', alignItems: 'center' },
-      orb(`${live.awayAbbr} ${live.awayScore}  /  ${live.homeAbbr} ${live.homeScore}`, 14, AI.win, 700), mono(live.detail || '', 12, AI.win)),
     pick.reasoning && note(pick.reasoning),
     gap(10),
     recordCells(record, streak, totalUnits),
@@ -84,10 +154,12 @@ function singlePickCard(pick, record, streak, totalUnits, live) {
   ]);
 }
 
-async function generateAiPickCardImage(pick, record, streak, totalUnits, liveScore) {
-  return render(pick.pick_type === 'robo_royal'
-    ? royalPickCard(pick, record, streak, totalUnits)
-    : singlePickCard(pick, record, streak, totalUnits, liveScore));
+// live: legs from roboRoyal.liveLegs. Until a game starts, the original pick card stays.
+async function generateAiPickCardImage(pick, record, streak, totalUnits, live) {
+  if (pick.pick_type !== 'robo_royal') return render(singlePickCard(pick, record, streak, totalUnits));
+  return render(live?.some(l => l.status !== 'pre')
+    ? royalLiveCard(pick, record, streak, totalUnits, live)
+    : royalPickCard(pick, record, streak, totalUnits));
 }
 
 async function generateAiRecordImage(closedPick, record, streak, totalUnits) {
