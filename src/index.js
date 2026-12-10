@@ -1398,6 +1398,11 @@ client.once(Events.ClientReady, (c) => {
   // Re-attempts ESPN game ID resolution for bets that failed at creation time.
   // This handles advance bets placed before a game appears on ESPN's scoreboard.
   const espnRetryAlerted = new Set(); // tracks bets already owner-alerted (in-memory, resets on restart)
+  // Redraw the posted card so its tracking badge updates as soon as a game is matched
+  const { refreshBetCard } = require('./services/betCardRefresh');
+  const redrawCard = (betId) => refreshBetCard({ client, db, render: generateBetCardImage }, betId)
+    .catch((e) => console.error(`[ESPNRetry] Card redraw failed for bet ${betId}:`, e.message));
+
   setInterval(async () => {
     try {
       const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60_000).toISOString();
@@ -1416,6 +1421,7 @@ client.once(Events.ClientReady, (c) => {
           const resolved = await espn.resolveGameId(bet.sport, bet.team_a, bet.team_b, bet.event_start_time);
           if (resolved) {
             await supa.from('bets').update({ espn_game_id: resolved.gameId }).eq('id', bet.id);
+            await redrawCard(bet.id);
             try {
               const user = await client.users.fetch(bet.discord_id).catch(() => null);
               if (user) await user.send(
@@ -1446,18 +1452,21 @@ client.once(Events.ClientReady, (c) => {
         .is('espn_game_id', null)
         .neq('bet_category', 'futures');
 
+      const parlaysToRedraw = new Set(); // one redraw per parlay, however many legs matched
       for (const leg of (untrackedLegs || [])) {
         if (!espn.ESPN_SUPPORTED.has(leg.sport)) continue;
         try {
           const resolved = await espn.resolveGameId(leg.sport, leg.team_a, leg.team_b, leg.event_start_time);
           if (resolved) {
             await supa.from('parlay_legs').update({ espn_game_id: resolved.gameId }).eq('id', leg.id);
+            parlaysToRedraw.add(leg.bet_id);
             console.log(`[ESPNRetry] Resolved parlay leg ${leg.id} → ${resolved.gameId}`);
           }
         } catch (e) {
           console.error(`[ESPNRetry] Parlay leg ${leg.id} error:`, e.message);
         }
       }
+      for (const betId of parlaysToRedraw) await redrawCard(betId);
     } catch (err) {
       console.error('[ESPNRetry] Poller error:', err.message);
     }
