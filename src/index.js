@@ -1439,6 +1439,13 @@ client.once(Events.ClientReady, (c) => {
       }, 24 * 60 * 60_000);
     }, msUntilET(10, 0));
 
+    // No pick at 10? Look again on the hour, 11 AM to 6 PM ET (does nothing once today's pick exists)
+    setInterval(() => {
+      const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+      if (nowET.getMinutes() !== 0 || nowET.getHours() < 11 || nowET.getHours() > 18) return;
+      aiPickService.generateDailyPick(client, AI_GUILD_ID).catch(e => console.error('[AI Picks] Recheck error:', e.message));
+    }, 60_000);
+
     // Live scores on the posted Royal Robot card
     setInterval(() => {
       royalLive.updateRoyalCards(client).catch(e => console.error('[Royal Robot] Live card error:', e.message));

@@ -18,7 +18,14 @@ const ROYAL_HEADER = '**ROYAL ROBOT** | The King\'s AI Parlay';
 /**
  * Build and post today's Royal Robot. Posts nothing if no pair qualifies.
  */
-async function generateDailyPick(client, guildId) {
+// One scan at a time, so a restart on the hour can't post the pick twice
+let scanning = null;
+function generateDailyPick(client, guildId) {
+  scanning ||= findAndPostPick(client, guildId).finally(() => { scanning = null; });
+  return scanning;
+}
+
+async function findAndPostPick(client, guildId) {
   const existing = await aiPicksDb.getTodaysAiPick(guildId);
   if (existing) {
     if (!existing.message_id) {
@@ -787,7 +794,7 @@ async function postTeaser(client) {
   try {
     const channel = await client.channels.fetch(AI_CHANNEL_ID);
     if (!channel) return;
-    await channel.send("**ROYAL ROBOT** is scanning today's board. If a parlay qualifies, it drops at 10 AM ET.");
+    await channel.send("**ROYAL ROBOT** is scanning today's board. If a parlay qualifies, it drops at 10 AM ET, or later in the day once the odds line up.");
   } catch (err) {
     console.error('[AI Pick] Teaser error:', err);
   }
