@@ -24,9 +24,9 @@ async function setupRoles(guild) {
   for (const def of defs) {
     try {
       let role = roles.find(r => r.name === def.role) || roles.find(r => r.name === RENAMED[def.key]);
-      const wanted = { name: def.role, color: hex(def.color), hoist: def.hoist };
+      const wanted = { name: def.role, colors: { primaryColor: hex(def.color) }, hoist: def.hoist };
       if (!role) role = await guild.roles.create({ ...wanted, mentionable: false, reason: 'Royal Court setup' });
-      else if (role.name !== wanted.name || role.color !== wanted.color || role.hoist !== wanted.hoist) role = await role.edit(wanted);
+      else if (role.name !== def.role || role.color !== hex(def.color) || role.hoist !== def.hoist) role = await role.edit(wanted);
       const icon = path.join(ICON_DIR, `${def.key}.png`);
       if (canIcon && !role.icon && fs.existsSync(icon)) await role.setIcon(fs.readFileSync(icon));
       roleCache.set(def.key, role.id);
@@ -42,8 +42,9 @@ async function setupRoles(guild) {
 async function orderRanks(guild) {
   await guild.roles.fetch();
   const roles = RANK_ORDER.map(key => guild.roles.cache.get(roleCache.get(key))).filter(Boolean);
-  const top = roles[0]?.position;
-  if (!top || roles.every((role, i) => role.position === top - i)) return;
+  // rawPosition is Discord's own number; role.position drifts from it when roles tie
+  const top = roles[0]?.rawPosition;
+  if (!top || roles.every((role, i) => i === 0 || roles[i - 1].comparePositionTo(role) > 0)) return;
   try {
     await guild.roles.setPositions(roles.map((role, i) => ({ role: role.id, position: Math.max(1, top - i) })));
   } catch (err) {
