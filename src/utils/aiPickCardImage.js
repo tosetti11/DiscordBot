@@ -6,6 +6,7 @@ const { formatOdds } = require('./odds');
 const { d, col, t, dateLabel, timeET, signed, render } = require('./cardKit');
 const { AI, mono, orb, gap, aiHeader, panel, cells, note, aiFooter, aiCard } = require('./aiTheme');
 const { parseLegs, toDecimal } = require('./parlayMath');
+const { powerMeter } = require('./royalStreak');
 
 const RESULT = { win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'] };
 const LEG_RESULT = { win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'], void: [AI.push, 'VOID'] };
@@ -56,6 +57,7 @@ function royalPickCard(pick, record, streak, totalUnits) {
     ]),
     pick.reasoning && note(pick.reasoning),
     gap(10),
+    powerMeter(streak, pick.id),
     recordCells(record, streak, totalUnits),
     aiFooter('ODDS: DRAFTKINGS VIA ESPN'),
   ]);
@@ -124,6 +126,7 @@ function royalLiveCard(pick, record, streak, totalUnits, legs) {
     gap(),
     livePanels(legs),
     gap(),
+    powerMeter(streak, pick.id),
     cells([
       ['PARLAY ODDS', formatOdds(pick.odds_american), AI.gold],
       ['TO WIN', `+${toWin.toFixed(2)}u`, AI.win],
@@ -179,6 +182,7 @@ async function generateAiRecordImage(closedPick, record, streak, totalUnits) {
         closedPick.final_score && orb(`FINAL: ${closedPick.final_score}`, 14, accent, 700, { marginTop: 8 }),
         closedPick.result_note && t(closedPick.result_note, { fontSize: 17, color: AI.dim, marginTop: 4 })),
     gap(),
+    isRoyal && powerMeter(streak, closedPick.id),
     recordCells(record, streak, totalUnits),
     aiFooter('1U FLAT'),
   ]));

@@ -235,6 +235,15 @@ async function getTailFadeCounts(pickId) {
   return { tails, fades, totalUnits, tailUsers, fadeUsers };
 }
 
+async function getTailsForPicks(pickIds) {
+  const { data, error } = await supabase
+    .from('ai_pick_tails')
+    .select('discord_id, pick_id, action, units')
+    .in('pick_id', pickIds);
+  if (error) throw error;
+  return data || [];
+}
+
 async function getTailLeaderboard(guildId) {
   // Get all picks for this guild that are closed
   const { data: picks, error: pickErr } = await supabase
@@ -420,6 +429,7 @@ async function getRecentRoyalPicks(hours = 36) {
 }
 
 module.exports = {
+  getTailsForPicks,
   getRecentRoyalPicks,
   createAiPick,
   getAiPick,

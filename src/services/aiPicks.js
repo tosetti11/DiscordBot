@@ -8,6 +8,7 @@ const aiPicksDb = require('../database/aiPicks');
 const { generateAiPickCardImage, generateAiRecordImage, generateMonthlyRecapImage } = require('../utils/aiPickCardImage');
 const { findGolfer, finishedRoundScore } = require('../utils/golfScores');
 const roboRoyal = require('./roboRoyal');
+const { MILESTONES, winningRun, announcement } = require('../utils/royalStreak');
 const { parseLegs, settleParlay } = require('../utils/parlayMath');
 
 const AI_CHANNEL_ID = '1483720217044713674';
@@ -364,6 +365,27 @@ async function handleTailUnitsModal(interaction) {
 }
 
 /**
+ * Hype post when a win brings the streak to a milestone, with who rode it.
+ */
+async function announceStreak(client, guildId) {
+  try {
+    const run = winningRun(await aiPicksDb.getAiPickFullRecord(guildId));
+    if (!MILESTONES[run.length]) return;
+    const text = announcement(run, await aiPicksDb.getTailsForPicks(run.map(p => p.id)));
+    const channel = await client.channels.fetch(AI_CHANNEL_ID);
+    const role = channel.guild.roles.cache.find(r => r.name === 'AI Picks');
+    await channel.send({
+      content: role ? `${role}\n${text}` : text,
+      // Ping the role only; riders are named without a ping
+      allowedMentions: { roles: role ? [role.id] : [], users: [] },
+    });
+    console.log(`[Royal Robot] Announced ${run.length}-win streak`);
+  } catch (err) {
+    console.error('[Royal Robot] Streak announcement error:', err.message);
+  }
+}
+
+/**
  * Grade a Royal Robot: it loses as soon as one leg does, and wins once all have finished.
  */
 async function closeRoboRoyal(client, pick) {
@@ -381,6 +403,7 @@ async function closeRoboRoyal(client, pick) {
     const note = legs.map(l => `${l.team}: ${l.result ? l.result.toUpperCase() : 'PENDING'}${l.score ? ` ${l.score}` : ''}`).join(' | ');
     const closed = await aiPicksDb.closeAiPick(pick.id, outcome.status, note, null);
     await postResultToDiscord(client, closed, pick.guild_id);
+    if (outcome.status === 'win') await announceStreak(client, pick.guild_id);
     console.log(`[Royal Robot] Closed ${pick.id}: ${outcome.status} (${note})`);
   } catch (err) {
     console.error(`[Royal Robot] Grading error for ${pick.id}:`, err.message);
