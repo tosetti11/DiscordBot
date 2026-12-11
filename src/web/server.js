@@ -42,6 +42,7 @@ const DISCORD_REDIRECT_URI = `${BASE_URL}/auth/callback`;
 let discordClient = null; // Will be set from index.js
 
 const { canWhale, WHALE_DENIED } = require('../utils/whaleAccess');
+const suggest = require('../services/suggest');
 const { WELCOME_FIELDS } = require('../utils/welcomeMessage');
 const ADMIN_ROLES = ['admin', 'the king'];
 const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view analytics
@@ -4383,6 +4384,34 @@ IMPORTANT RULES:
     } catch (err) {
       console.error('[API] Scoreboard games error:', err);
       res.status(500).json({ error: 'Failed to fetch games' });
+    }
+  });
+
+  // ─── Bet slip autofill ───
+  // Upcoming games for the game picker: /api/suggest/games?sport=ncaa_mbb
+  app.get('/api/suggest/games', authMiddleware, async (req, res) => {
+    try {
+      const sport = String(req.query.sport || '');
+      if (!suggest.validSport(sport)) return res.status(400).json({ error: 'Bad sport' });
+      res.json({ kind: suggest.kindOf(sport), games: await suggest.upcomingGames(sport) });
+    } catch (err) {
+      console.error('[API] Suggest games error:', err.message);
+      res.json({ kind: 'none', games: [] });
+    }
+  });
+
+  // Typing suggestions: /api/suggest?sport=nba&q=lak&role=team|player&guildId=...
+  app.get('/api/suggest', authMiddleware, async (req, res) => {
+    try {
+      const sport = String(req.query.sport || '');
+      if (!suggest.validSport(sport)) return res.status(400).json({ error: 'Bad sport' });
+      const role = req.query.role === 'player' ? 'player' : 'team';
+      const guildId = String(req.query.guildId || '');
+      const member = req.user.guilds.some(g => g.id === guildId); // only read a server's history for its members
+      res.json({ items: await suggest.suggest({ sport, q: req.query.q, role, guildId: member ? guildId : null }) });
+    } catch (err) {
+      console.error('[API] Suggest error:', err.message);
+      res.json({ items: [] });
     }
   });
 
