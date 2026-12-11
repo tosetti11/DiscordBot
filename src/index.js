@@ -30,6 +30,8 @@ const roleManager = require('./services/roleManager');
 const aiPickService = require('./services/aiPicks');
 const royalLive = require('./services/royalLive');
 const notifyButton = require('./services/notifyButton');
+const courtPosts = require('./services/courtPosts');
+const rank = require('./commands/general/rank');
 const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
 
@@ -74,7 +76,7 @@ const client = new Client({
 
 // Register commands in a collection
 client.commands = new Collection();
-const commandModules = [enterbet, closebet, mybets, mystats, leaderboard, viewbets, deletebet, editbet, advancedstats, whaledick, retrobet, mlblive, help, convertodds, reminder, announce, follow, profile];
+const commandModules = [enterbet, closebet, mybets, mystats, leaderboard, viewbets, deletebet, editbet, advancedstats, whaledick, retrobet, mlblive, help, convertodds, reminder, announce, follow, profile, rank];
 for (const mod of commandModules) {
   client.commands.set(mod.command.name, mod);
 }
@@ -172,7 +174,6 @@ client.once(Events.ClientReady, (c) => {
       try {
         const guild = await client.guilds.fetch(guildId);
         await roleManager.setupRoles(guild);
-        await roleManager.assignManualRoles(guild);
         await roleManager.recalculateRoles(guild);
         console.log('   🏅 Role manager initialized');
       } catch (err) {
@@ -188,6 +189,15 @@ client.once(Events.ClientReady, (c) => {
         console.error('[RoleManager] Recalculation error:', err.message);
       }
     }, 30 * 60_000); // 30 minutes
+
+    // Royal Court month-end crowning (checks hourly, posts once on the 1st)
+    setInterval(async () => {
+      try {
+        await courtPosts.postCrowningIfDue(await client.guilds.fetch(guildId));
+      } catch (err) {
+        console.error('[Court] Crowning error:', err.message);
+      }
+    }, 60 * 60_000);
   }
 
   // ─── Live Bet Tracker & Auto-Close System ───

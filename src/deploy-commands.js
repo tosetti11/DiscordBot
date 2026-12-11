@@ -21,6 +21,7 @@ const reminder = require('./commands/general/reminder');
 const announce = require('./commands/general/announce');
 const follow = require('./commands/general/follow');
 const profile = require('./commands/general/profile');
+const rank = require('./commands/general/rank');
 
 
 const commandObjs = [
@@ -42,6 +43,7 @@ const commandObjs = [
   announce.command,
   follow.command,
   profile.command,
+  rank.command,
 ];
 console.log('Registering the following commands:');
 for (const c of commandObjs) {
