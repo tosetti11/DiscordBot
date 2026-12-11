@@ -38,9 +38,14 @@ const ESPN_PATHS = {
   // Tennis
   tennis_atp: 'tennis',
   tennis_wta: 'tennis',
-  // International Baseball
-  kbo: 'baseball/kbo',
-  npb: 'baseball/npb',
+  // Obscure leagues (ESPN has no KBO/NPB feed, so those stay manual)
+  nbl: 'basketball/nbl',
+  fiba: 'basketball/fiba',
+  gleague: 'basketball/nba-development',
+  mex_baseball: 'baseball/mexican-winter-league',
+  dr_baseball: 'baseball/dominican-winter-league',
+  pr_baseball: 'baseball/puerto-rican-winter-league',
+  ven_baseball: 'baseball/venezuelan-winter-league',
   // Golf
   golf_pga: 'golf/pga',
   // Motorsport
@@ -61,7 +66,7 @@ const ESPN_SUPPORTED = new Set([
   'ucl', 'liga_mx', 'eredivisie', 'primeira_liga', 'europa_league',
   'mma', 'ufc',
   'tennis_atp', 'tennis_wta',
-  'kbo', 'npb',
+  'nbl', 'fiba', 'gleague', 'mex_baseball', 'dr_baseball', 'pr_baseball', 'ven_baseball',
   'golf_pga',
   'nascar', 'f1',
   'rugby', 'cricket', 'cfl', 'afl',

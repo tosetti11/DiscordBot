@@ -2271,7 +2271,7 @@ function createWebServer() {
       const images = imageDatas || (imageData ? [imageData] : []);
       if (!images.length) return res.status(400).json({ error: 'No image data provided' });
 
-      const validSports = ['nfl','nba','mlb','nhl','ncaa_football','ncaa_mbb','ncaa_wbb','mls','epl','la_liga','serie_a','bundesliga','ligue_1','ucl','liga_mx','eredivisie','primeira_liga','world_cup','europa_league','ufc','boxing','tennis_atp','tennis_wta','tennis_gs','golf_pga','golf_liv','golf_dp','golf_lpga','golf_champions','kbo','npb','cpbl','nascar','f1','wnba','rugby','cricket','olympics','cfl','xfl','afl','darts','table_tennis','esports','other'];
+      const validSports = ['nfl','nba','mlb','nhl','ncaa_football','ncaa_mbb','ncaa_wbb','mls','epl','la_liga','serie_a','bundesliga','ligue_1','ucl','liga_mx','eredivisie','primeira_liga','world_cup','europa_league','ufc','boxing','tennis_atp','tennis_wta','tennis_gs','golf_pga','golf_liv','golf_dp','golf_lpga','golf_champions','kbo','npb','cpbl','nbl','fiba','gleague','saudi_bball','japan_bball','korea_bball','mex_baseball','dr_baseball','pr_baseball','ven_baseball','nascar','f1','wnba','rugby','cricket','olympics','cfl','xfl','afl','darts','table_tennis','esports','other'];
 
       const prompt = `You are an expert at reading sports betting slips/screenshots from sportsbooks like DraftKings, FanDuel, BetMGM, Caesars, Kalshi, ESPN Bet, etc.
 

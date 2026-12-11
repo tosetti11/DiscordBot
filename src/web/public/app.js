@@ -98,7 +98,17 @@ const SPORTS = [
   { name: 'Golf - DP World Tour', value: 'golf_dp' },
   { name: 'Golf - LPGA', value: 'golf_lpga' },
   { name: 'Golf - PGA Champions', value: 'golf_champions' },
-  // International Baseball
+  // International Basketball / Baseball
+  { name: 'Basketball - NBL (Australia)', value: 'nbl' },
+  { name: 'Basketball - FIBA', value: 'fiba' },
+  { name: 'Basketball - NBA G League', value: 'gleague' },
+  { name: 'Basketball - Saudi League', value: 'saudi_bball' },
+  { name: 'Basketball - B.League (Japan)', value: 'japan_bball' },
+  { name: 'Basketball - KBL (Korea)', value: 'korea_bball' },
+  { name: 'Baseball - Mexican Winter League', value: 'mex_baseball' },
+  { name: 'Baseball - Dominican Winter League', value: 'dr_baseball' },
+  { name: 'Baseball - Puerto Rican Winter League', value: 'pr_baseball' },
+  { name: 'Baseball - Venezuelan Winter League', value: 'ven_baseball' },
   { name: 'Baseball - KBO (Korea)', value: 'kbo' },
   { name: 'Baseball - NPB (Japan)', value: 'npb' },
   { name: 'Baseball - CPBL (Taiwan)', value: 'cpbl' },

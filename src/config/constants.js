@@ -37,7 +37,17 @@ module.exports = {
   // Page 2 sports (shown when user clicks "More Sports")
   SPORTS_PAGE_2: [
     { name: 'Esports', value: 'esports' },
-    // International Baseball
+    // International Basketball / Baseball
+    { name: 'Basketball - NBL (Australia)', value: 'nbl' },
+    { name: 'Basketball - FIBA', value: 'fiba' },
+    { name: 'Basketball - NBA G League', value: 'gleague' },
+    { name: 'Basketball - Saudi League', value: 'saudi_bball' },
+    { name: 'Basketball - B.League (Japan)', value: 'japan_bball' },
+    { name: 'Basketball - KBL (Korea)', value: 'korea_bball' },
+    { name: 'Baseball - Mexican Winter League', value: 'mex_baseball' },
+    { name: 'Baseball - Dominican Winter League', value: 'dr_baseball' },
+    { name: 'Baseball - Puerto Rican Winter League', value: 'pr_baseball' },
+    { name: 'Baseball - Venezuelan Winter League', value: 'ven_baseball' },
     { name: 'Baseball - KBO (Korea)', value: 'kbo' },
     { name: 'Baseball - NPB (Japan)', value: 'npb' },
     { name: 'Baseball - CPBL (Taiwan)', value: 'cpbl' },
@@ -87,6 +97,17 @@ module.exports = {
     golf_dp: 'DP World Tour', golf_lpga: 'LPGA', golf_champions: 'PGA Champions',
     // International Baseball
     kbo: 'KBO (Korea)', npb: 'NPB (Japan)', cpbl: 'CPBL (Taiwan)',
+    // Obscure leagues
+    nbl: 'NBL (Australia)',
+    fiba: 'FIBA',
+    gleague: 'NBA G League',
+    saudi_bball: 'Saudi League',
+    japan_bball: 'B.League (Japan)',
+    korea_bball: 'KBL (Korea)',
+    mex_baseball: 'Mexican Winter League',
+    dr_baseball: 'Dominican Winter League',
+    pr_baseball: 'Puerto Rican Winter League',
+    ven_baseball: 'Venezuelan Winter League',
     // Motorsport
     nascar: 'NASCAR', f1: 'Formula 1',
     // Other
