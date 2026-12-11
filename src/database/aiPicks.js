@@ -407,7 +407,7 @@ async function getGolfPicksSince(guildId, dateStr) {
   return data || [];
 }
 
-// Posted Robo Royals new enough that their games may still be playing (open or closed)
+// Posted Royal Robots new enough that their games may still be playing (open or closed)
 async function getRecentRoyalPicks(hours = 36) {
   const { data, error } = await supabase
     .from('ai_picks')

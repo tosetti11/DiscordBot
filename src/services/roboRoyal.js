@@ -1,5 +1,5 @@
 /**
- * Robo Royal: two solid favorites parlayed to about even money.
+ * Royal Robot: two solid favorites parlayed to about even money.
  * Code chooses the legs from DraftKings moneylines (via ESPN); AI only writes the blurb.
  */
 const { toDecimal, toAmerican } = require('../utils/parlayMath');
@@ -143,7 +143,7 @@ async function findParlay(now = new Date()) {
         else candidates.push(leg);
       }
     } catch (err) {
-      console.warn(`[Robo Royal] ${sport} scan failed: ${err.message}`);
+      console.warn(`[Royal Robot] ${sport} scan failed: ${err.message}`);
     }
   }
 
@@ -161,7 +161,7 @@ async function writeReasoning(parlay, apiKey = process.env.OPENAI_API_KEY) {
 
   const facts = parlay.legs.map((l, i) =>
     `Leg ${i + 1}: ${l.teamFull} moneyline ${l.odds}, ${l.side} game against ${l.opponent}, market win chance ${Math.round(l.fair * 100)}%`).join('\n');
-  const prompt = `Write exactly 2 short sentences presenting a two-leg parlay called Robo Royal.
+  const prompt = `Write exactly 2 short sentences presenting a two-leg parlay called Royal Robot.
 Use ONLY these facts. Do not add stats, records, injuries, history or news. Do not call it a lock or guaranteed.
 
 ${facts}
@@ -179,10 +179,10 @@ Parlay odds: ${parlay.odds}. Chance both hit: ${Math.round(parlay.chance * 100)}
       signal: AbortSignal.timeout(60_000),
     });
     const data = await res.json();
-    if (data.error) console.warn(`[Robo Royal] Write-up model error: ${data.error.message}`);
+    if (data.error) console.warn(`[Royal Robot] Write-up model error: ${data.error.message}`);
     return data.choices?.[0]?.message?.content?.trim() || plainWriteup(parlay);
   } catch (err) {
-    console.warn(`[Robo Royal] Write-up failed: ${err.message}`);
+    console.warn(`[Royal Robot] Write-up failed: ${err.message}`);
     return plainWriteup(parlay);
   }
 }

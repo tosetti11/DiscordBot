@@ -1407,7 +1407,7 @@ client.once(Events.ClientReady, (c) => {
 
   // ─── AI Pick of the Day Scheduler ───
   const AI_GUILD_ID = process.env.DISCORD_GUILD_ID;
-  // Robo Royal (pick, teaser, grading, recap) is the only scheduled AI pick. It is off unless AI_PICKS_ENABLED=true in .env
+  // Royal Robot (pick, teaser, grading, recap) is the only scheduled AI pick. It is off unless AI_PICKS_ENABLED=true in .env
   const AI_PICKS_ENABLED = process.env.AI_PICKS_ENABLED === 'true';
   if (!AI_PICKS_ENABLED) console.log('   🤖 AI picks are turned off (set AI_PICKS_ENABLED=true to re-enable)');
   if (AI_GUILD_ID && AI_PICKS_ENABLED) {
@@ -1438,9 +1438,9 @@ client.once(Events.ClientReady, (c) => {
       }, 24 * 60 * 60_000);
     }, msUntilET(10, 0));
 
-    // Live scores on the posted Robo Royal card
+    // Live scores on the posted Royal Robot card
     setInterval(() => {
-      royalLive.updateRoyalCards(client).catch(e => console.error('[Robo Royal] Live card error:', e.message));
+      royalLive.updateRoyalCards(client).catch(e => console.error('[Royal Robot] Live card error:', e.message));
     }, 30_000);
 
     // Auto-close pending picks every 5 minutes

@@ -1,6 +1,6 @@
 /**
  * AI Picks Service
- * Posts the daily Robo Royal two-leg parlay (see roboRoyal.js).
+ * Posts the daily Royal Robot two-leg parlay (see roboRoyal.js).
  * Handles: pick generation, Discord posting, auto-closing, monthly recaps.
  */
 const { getTodaysGames } = require('./espn');
@@ -12,25 +12,25 @@ const { parseLegs, settleParlay } = require('../utils/parlayMath');
 
 const AI_CHANNEL_ID = '1483720217044713674';
 const AI_OPEN_SLIPS_CHANNEL_ID = '1485903920906895370';
-const ROYAL_HEADER = '**ROBO ROYAL** | The King\'s AI Parlay';
+const ROYAL_HEADER = '**ROYAL ROBOT** | The King\'s AI Parlay';
 
 /**
- * Build and post today's Robo Royal. Posts nothing if no pair qualifies.
+ * Build and post today's Royal Robot. Posts nothing if no pair qualifies.
  */
 async function generateDailyPick(client, guildId) {
   const existing = await aiPicksDb.getTodaysAiPick(guildId);
   if (existing) {
     if (!existing.message_id) {
-      console.log('[Robo Royal] Found unposted pick for today, posting now...');
+      console.log('[Royal Robot] Found unposted pick for today, posting now...');
       await postPickToDiscord(client, existing, guildId);
     }
     return existing;
   }
 
   const { parlay, considered, skipped } = await roboRoyal.findParlay();
-  for (const reason of skipped) console.log(`[Robo Royal] Skipped ${reason}`);
+  for (const reason of skipped) console.log(`[Royal Robot] Skipped ${reason}`);
   if (!parlay) {
-    console.log(`[Robo Royal] No qualifying parlay today (${considered.length} eligible favorites).`);
+    console.log(`[Royal Robot] No qualifying parlay today (${considered.length} eligible favorites).`);
     return null;
   }
 
@@ -364,7 +364,7 @@ async function handleTailUnitsModal(interaction) {
 }
 
 /**
- * Grade a Robo Royal: it loses as soon as one leg does, and wins once all have finished.
+ * Grade a Royal Robot: it loses as soon as one leg does, and wins once all have finished.
  */
 async function closeRoboRoyal(client, pick) {
   try {
@@ -381,9 +381,9 @@ async function closeRoboRoyal(client, pick) {
     const note = legs.map(l => `${l.team}: ${l.result ? l.result.toUpperCase() : 'PENDING'}${l.score ? ` ${l.score}` : ''}`).join(' | ');
     const closed = await aiPicksDb.closeAiPick(pick.id, outcome.status, note, null);
     await postResultToDiscord(client, closed, pick.guild_id);
-    console.log(`[Robo Royal] Closed ${pick.id}: ${outcome.status} (${note})`);
+    console.log(`[Royal Robot] Closed ${pick.id}: ${outcome.status} (${note})`);
   } catch (err) {
-    console.error(`[Robo Royal] Grading error for ${pick.id}:`, err.message);
+    console.error(`[Royal Robot] Grading error for ${pick.id}:`, err.message);
   }
 }
 
@@ -689,7 +689,7 @@ async function postResultToDiscord(client, closedPick, guildId) {
     const attachment = new AttachmentBuilder(imgBuffer, { name: 'ai-result.png' });
 
     const statusText = closedPick.status === 'win' ? 'WIN' : closedPick.status === 'loss' ? 'LOSS' : 'PUSH';
-    const title = closedPick.pick_type === 'robo_royal' ? 'ROBO ROYAL' : 'AI PICK';
+    const title = closedPick.pick_type === 'robo_royal' ? 'ROYAL ROBOT' : 'AI PICK';
     const resultContent = `**${title}: ${statusText}**\n${closedPick.result_note || ''}\nRecord: **${record.wins}-${record.losses}-${record.pushes}** | Units: **${totalUnits >= 0 ? '+' : ''}${totalUnits}u**`;
 
     await channel.send({
@@ -747,7 +747,7 @@ async function postMonthlyRecap(client, guildId, year, month) {
       : '0.0';
 
     await channel.send({
-      content: `**ROBO ROYAL: ${monthName.toUpperCase()} ${year} RECAP**\nRecord: **${recap.record.wins}-${recap.record.losses}-${recap.record.pushes}** | Units: **${recap.record.units >= 0 ? '+' : ''}${recap.record.units.toFixed(2)}u** (${roi}% ROI) | Best streak: **${recap.maxStreak}W**`,
+      content: `**ROYAL ROBOT: ${monthName.toUpperCase()} ${year} RECAP**\nRecord: **${recap.record.wins}-${recap.record.losses}-${recap.record.pushes}** | Units: **${recap.record.units >= 0 ? '+' : ''}${recap.record.units.toFixed(2)}u** (${roi}% ROI) | Best streak: **${recap.maxStreak}W**`,
       files: [attachment],
     });
 
@@ -764,7 +764,7 @@ async function postTeaser(client) {
   try {
     const channel = await client.channels.fetch(AI_CHANNEL_ID);
     if (!channel) return;
-    await channel.send("**ROBO ROYAL** is scanning today's board. If a parlay qualifies, it drops at 10 AM ET.");
+    await channel.send("**ROYAL ROBOT** is scanning today's board. If a parlay qualifies, it drops at 10 AM ET.");
   } catch (err) {
     console.error('[AI Pick] Teaser error:', err);
   }

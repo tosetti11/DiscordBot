@@ -1,5 +1,5 @@
 /**
- * AI pick cards: the Robo Royal parlay, results and the monthly recap.
+ * AI pick cards: the Royal Robot parlay, results and the monthly recap.
  */
 const { SPORT_NAMES, WAGER_TYPES } = require('../config/constants');
 const { formatOdds } = require('./odds');
@@ -45,7 +45,7 @@ const royalHeader = (title, tag, accent = AI.gold) => aiHeader({ accent, title, 
 function royalPickCard(pick, record, streak, totalUnits) {
   const toWin = pick.odds_american ? toDecimal(pick.odds_american) - 1 : 0;
   return aiCard([
-    royalHeader('ROBO ROYAL', `${dateLabel(pick.event_start_time ? new Date(pick.event_start_time) : new Date())} // 1U FLAT`),
+    royalHeader('ROYAL ROBOT', `${dateLabel(pick.event_start_time ? new Date(pick.event_start_time) : new Date())} // 1U FLAT`),
     gap(),
     legPanels(parseLegs(pick)),
     gap(),
@@ -118,7 +118,7 @@ function royalLiveCard(pick, record, streak, totalUnits, legs) {
   const [banner, color] = liveBanner(legs);
   const toWin = pick.odds_american ? toDecimal(pick.odds_american) - 1 : 0;
   return aiCard([
-    royalHeader('ROBO ROYAL', `${dateLabel(new Date(pick.event_start_time))} // 1U FLAT`),
+    royalHeader('ROYAL ROBOT', `${dateLabel(new Date(pick.event_start_time))} // 1U FLAT`),
     d({ margin: '10px 16px 0', padding: '8px 0', justifyContent: 'center', border: `1px solid ${color}`, background: AI.panel },
       orb(banner, banner.length > 32 ? 13 : 15, color, 800, { letterSpacing: 1 })),
     gap(),
@@ -134,7 +134,7 @@ function royalLiveCard(pick, record, streak, totalUnits, legs) {
   ]);
 }
 
-// Single-game picks made before Robo Royal
+// Single-game picks made before Royal Robot
 function singlePickCard(pick, record, streak, totalUnits) {
   const text = pick.pick || '—';
   return aiCard([
@@ -189,7 +189,7 @@ async function generateMonthlyRecapImage(recap, year, month) {
   const decided = r.wins + r.losses;
   const monthName = new Date(year, month - 1).toLocaleString('en-US', { month: 'long' }).toUpperCase();
   return render(aiCard([
-    royalHeader(`${monthName} ${year}`, 'ROBO ROYAL // MONTHLY REPORT'),
+    royalHeader(`${monthName} ${year}`, 'ROYAL ROBOT // MONTHLY REPORT'),
     col({ alignItems: 'center', padding: '12px 0' }, orb(`${r.wins}-${r.losses}-${r.pushes}`, 52, '#fff', 900), mono('MONTH RECORD', 12)),
     cells([
       ['UNITS', `${signed(r.units)}u`, r.units >= 0 ? AI.win : AI.loss],

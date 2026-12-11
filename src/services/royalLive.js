@@ -1,4 +1,4 @@
-// Keeps the posted Robo Royal card showing live scores.
+// Keeps the posted Royal Robot card showing live scores.
 const { AttachmentBuilder } = require('discord.js');
 const aiPicksDb = require('../database/aiPicks');
 const { calculateTotalUnits } = require('./aiPicks');
@@ -19,7 +19,7 @@ async function editCard(client, channelId, messageId, image) {
     return true;
   } catch (err) {
     // The open-slips copy is deleted once the pick closes
-    if (err.code !== 10008) console.error(`[Robo Royal] Card edit failed in ${channelId}:`, err.message);
+    if (err.code !== 10008) console.error(`[Royal Robot] Card edit failed in ${channelId}:`, err.message);
     return false;
   }
 }
@@ -40,7 +40,7 @@ async function updatePick(client, pick) {
     await editCard(client, pick.mirror_channel_id, pick.mirror_message_id, image);
     if (!updated) return; // try again next time
     drawn.set(pick.id, shows);
-    console.log(`[Robo Royal] Live card updated (${legs.map(l => `${l.abbr} ${l.status}`).join(', ')})`);
+    console.log(`[Royal Robot] Live card updated (${legs.map(l => `${l.abbr} ${l.status}`).join(', ')})`);
   }
   if (closed && legs.every(l => l.over)) finished.add(pick.id);
 }
@@ -51,7 +51,7 @@ async function updateRoyalCards(client) {
   try {
     for (const pick of await aiPicksDb.getRecentRoyalPicks()) {
       if (finished.has(pick.id)) continue;
-      await updatePick(client, pick).catch(e => console.error(`[Robo Royal] Live card error for ${pick.id}:`, e.message));
+      await updatePick(client, pick).catch(e => console.error(`[Royal Robot] Live card error for ${pick.id}:`, e.message));
     }
   } finally {
     busy = false;

@@ -3,7 +3,7 @@
 const toDecimal = (american) => (american > 0 ? 1 + american / 100 : 1 + 100 / Math.abs(american));
 const toAmerican = (decimal) => (decimal >= 2 ? Math.round((decimal - 1) * 100) : Math.round(-100 / (decimal - 1)));
 
-// Robo Royal legs are stored as JSON in ai_picks.prop_description
+// Royal Robot legs are stored as JSON in ai_picks.prop_description
 function parseLegs(pick) {
   try {
     return JSON.parse(pick.prop_description).legs || [];
