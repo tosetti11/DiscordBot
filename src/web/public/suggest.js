@@ -162,6 +162,7 @@
   document.addEventListener('input', (e) => {
     const input = e.target;
     if (!(input instanceof HTMLInputElement) || !input.matches(`${TEAM}, ${PLAYER}`)) return;
+    strips.forEach(s => s.syncSwap());
     if (e.isTrusted) {
       delete input.dataset.ssAuto;               // the user took over this box
       strips.forEach(s => s.onUserEdit(input));
@@ -224,6 +225,14 @@
     chosen.hidden = true;
     root.append(openBtn, panel, chosen);
     row.parentNode.insertBefore(root, row);
+
+    // Swap button under the two team boxes, however they were filled (picker, suggestions or typing)
+    const swapBar = make('div', 'ss-swapbar');
+    const swapBtn = make('button', 'ss-swapbtn', '⇄ Swap teams');
+    swapBtn.type = 'button';
+    swapBar.appendChild(swapBtn);
+    swapBar.hidden = true;
+    row.parentNode.insertBefore(swapBar, row.nextSibling);
 
     const state = { sport: '', games: [], game: null, side: null, spreadAuto: false };
     const isFighter = () => state.game && state.game.sport && ['ufc', 'mma'].includes(state.game.sport);
@@ -358,12 +367,27 @@
     const wagerSel = (legCard(aInput) || document).querySelector(legCard(aInput) ? '.leg-wager-type' : '#wager-type');
     wagerSel?.addEventListener('change', writeSpread);
 
+    function swapValues() {
+      if (state.game && state.side && !stale()) {   // picked from the list: flips the side and the spread line too
+        state.side = state.side === 'away' ? 'home' : 'away';
+        writeSides();
+        drawChosen();
+        return;
+      }
+      const a = aInput.value;
+      const b = bInput.value;
+      setValue(aInput, b, false);
+      setValue(bInput, a, false);
+    }
+    const syncSwap = () => { swapBar.hidden = !(aInput.value.trim() && bInput.value.trim()); };
+    swapBtn.addEventListener('click', () => { swapValues(); syncSwap(); });
+
     const api = {
-      root, aInput, bInput, refresh,
+      root, aInput, bInput, refresh, syncSwap,
       onUserEdit(input) {
         if ((input === aInput || input === bInput) && state.side) { state.side = null; state.spreadAuto = false; drawChosen(); }
       },
-      checkStale() { if (stale()) { state.game = null; state.side = null; drawChosen(); } },
+      checkStale() { if (stale()) { state.game = null; state.side = null; drawChosen(); } syncSwap(); },
     };
     strips.push(api);
     refresh();

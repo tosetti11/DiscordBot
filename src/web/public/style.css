@@ -7429,3 +7429,6 @@ textarea {
 .ss-swap { flex: 0 0 40px; background: var(--bg-elevated); border: 0; border-radius: var(--radius-sm); color: var(--text-primary); font-size: 16px; cursor: pointer; }
 .ss-swap:disabled { opacity: .35; cursor: default; }
 .ss-odds { color: var(--text-secondary); font-size: 12px; margin-top: 8px; }
+.ss-swapbar { margin: -2px 0 12px; }
+.ss-swapbtn { background: var(--bg-input); color: var(--text-primary); border: 0; border-radius: var(--radius-sm); padding: 8px 14px; font-size: 13px; cursor: pointer; }
+.ss-swapbtn:hover { background: var(--bg-hover); }
