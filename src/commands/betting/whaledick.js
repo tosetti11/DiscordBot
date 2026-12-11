@@ -6,8 +6,8 @@ const {
 const { PermissionFlagsBits } = require('discord.js');
 const enterbet = require('./enterbet');
 
-// Allowed roles (case-insensitive check)
-const WHALE_ROLES = ['sharp', 'admin', 'the king'];
+// Access is by account: see utils/whaleAccess
+const { canWhale, WHALE_DENIED } = require('../../utils/whaleAccess');
 
 const command = new SlashCommandBuilder()
   .setName('whaledick')
@@ -19,15 +19,8 @@ const command = new SlashCommandBuilder()
   );
 
 async function execute(interaction) {
-  // Check roles
-  const memberRoles = interaction.member.roles.cache.map(r => r.name.toLowerCase());
-  const hasWhaleRole = WHALE_ROLES.some(wr => memberRoles.includes(wr));
-
-  if (!hasWhaleRole) {
-    return interaction.reply({
-      content: '❌ Only **Sharps**, **Admins**, and **The King** can place Whale Dick bets!',
-      ephemeral: true,
-    });
+  if (!canWhale(interaction.user.id)) {
+    return interaction.reply({ content: `❌ ${WHALE_DENIED}`, ephemeral: true });
   }
 
   // Check if admin is entering for someone else

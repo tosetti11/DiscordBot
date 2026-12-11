@@ -41,7 +41,7 @@ const DISCORD_REDIRECT_URI = `${BASE_URL}/auth/callback`;
 
 let discordClient = null; // Will be set from index.js
 
-const WHALE_ROLES = ['sharp', 'admin', 'the king'];
+const { canWhale, WHALE_DENIED } = require('../utils/whaleAccess');
 const ADMIN_ROLES = ['admin', 'the king'];
 const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view analytics
 
@@ -92,23 +92,6 @@ async function isAdminInGuild(guildId, discordId) {
     if (member.permissions.has('Administrator')) return true;
     const roleNames = member.roles.cache.map(r => r.name.toLowerCase());
     return ADMIN_ROLES.some(r => roleNames.includes(r));
-  } catch (e) {
-    return false;
-  }
-}
-
-/**
- * Check if a member can place whale bets
- */
-async function canPlaceWhale(guildId, discordId) {
-  // Only admin or specific user ID can place whale bets
-  if (discordId === '1246525685749649441') return true;
-  try {
-    const guild = discordClient?.guilds.cache.get(guildId);
-    if (!guild) return false;
-    const member = await fetchMember(guild, discordId);
-    if (member.permissions.has('Administrator')) return true;
-    return false;
   } catch (e) {
     return false;
   }
@@ -437,7 +420,7 @@ function createWebServer() {
           .map(r => r.name);
         const roleNamesLower = roleNames.map(r => r.toLowerCase());
         const hasAdmin = member.permissions.has('Administrator') || ADMIN_ROLES.some(r => roleNamesLower.includes(r));
-        const hasWhale = member.permissions.has('Administrator') || req.user.discordId === '1246525685749649441';
+        const hasWhale = canWhale(req.user.discordId);
 
         res.json({ roles: roleNames, isAdmin: hasAdmin, canWhale: hasWhale });
       } catch (e) {
@@ -3840,12 +3823,9 @@ IMPORTANT RULES:
         return res.status(400).json({ error: 'Maximum 25 parlay legs allowed' });
       }
 
-      // Whale role check
-      if (isWhale) {
-        const whaleAllowed = await canPlaceWhale(guildId, req.user.discordId);
-        if (!whaleAllowed) {
-          return res.status(403).json({ error: 'Only Sharp, Admin, or The King roles can place whale bets' });
-        }
+      // Whale access check
+      if (isWhale && !canWhale(req.user.discordId)) {
+        return res.status(403).json({ error: WHALE_DENIED });
       }
 
       // Determine target user (admin placing for someone else)
