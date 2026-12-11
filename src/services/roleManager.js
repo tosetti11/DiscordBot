@@ -44,7 +44,11 @@ async function orderRanks(guild) {
   const roles = RANK_ORDER.map(key => guild.roles.cache.get(roleCache.get(key))).filter(Boolean);
   // rawPosition is Discord's own number; role.position drifts from it when roles tie
   const top = roles[0]?.rawPosition;
-  if (!top || roles.every((role, i) => i === 0 || roles[i - 1].comparePositionTo(role) > 0)) return;
+  if (!top) return;
+  // They must also outrank the coloured ping roles, or those would take over the name colour
+  const pings = [...guild.roles.cache.filter(r => r.name === 'AI Picks' || r.name.endsWith(' Alerts')).values()];
+  const inOrder = roles.every((role, i) => i === 0 || roles[i - 1].comparePositionTo(role) > 0);
+  if (inOrder && pings.every(ping => roles[roles.length - 1].comparePositionTo(ping) > 0)) return;
   try {
     await guild.roles.setPositions(roles.map((role, i) => ({ role: role.id, position: Math.max(1, top - i) })));
   } catch (err) {
