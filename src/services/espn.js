@@ -797,21 +797,35 @@ async function resolveGameId(sport, teamA, teamB, eventStartTime) {
     if (!datesToTry.includes(d)) datesToTry.push(d);
   }
 
-  // Search each candidate date until we find a match
-  let game = null;
+  // Search each candidate date and keep the best match. A game with BOTH teams beats one
+  // that only matches a single team (so "Purdue" can't grab Purdue Fort Wayne), and a live
+  // or finished game beats one that hasn't started. Later dates never overwrite a better match.
+  // A single-team match is accepted only for a game that hasn't finished.
+  const bothTeams = (g) => !!teamB && !!matchTeamToGame(teamA, [g]) && !!matchTeamToGame(teamB, [g]);
+  let best = null;
+  const gamesForA = new Set(), gamesForB = new Set(); // every game each name matched, on any day
   for (const d of datesToTry) {
     try {
       const games = await getTodaysGames(sport, d);
       if (!games.length) continue;
-      game = matchTeamToGame(teamA, games);
-      if (!game && teamB) game = matchTeamToGame(teamB, games);
-      if (game) {
-        // Prefer a game that's live or finished over a 'pre' game on a different date
-        if (game.state !== 'pre' || d === dateStr) break;
-        // Keep searching — a later date may have the actual game in progress
-      }
+      const exact = games.find(bothTeams) || null;
+      const forA = matchTeamToGame(teamA, games), forB = teamB ? matchTeamToGame(teamB, games) : null;
+      if (forA) gamesForA.add(forA.id);
+      if (forB) gamesForB.add(forB.id);
+      const found = exact || matchTeamToGame(teamA, games) || (teamB && matchTeamToGame(teamB, games)) || null;
+      if (!found) continue;
+      // Only one team matched: too weak to trust a finished game, or a different day than the user gave
+      if (!exact && (found.state === 'post' || (dateStr && d !== dateStr))) continue;
+      const score = (exact ? 10 : 0) + (found.state !== 'pre' ? 1 : 0);
+      if (!best || score > best.score) best = { game: found, score };
+      // Right game, and either under way or on the date the user gave: no need to look further
+      if (exact && (found.state !== 'pre' || d === dateStr)) break;
     } catch {}
   }
+  // Each team matched a different game and none has both: the bet's real game isn't on the
+  // schedule yet, so match nothing and let the retry try again later
+  if (best && best.score < 10 && gamesForA.size && gamesForB.size) best = null;
+  const game = best?.game || null;
 
   if (game) return { gameId: game.id, game };
   return null;
