@@ -71,6 +71,7 @@ module.exports = {
     // College
     cfb: 'College Football', cbb: 'College Basketball',
     ncaa_football: 'NCAA Football', ncaa_mbb: 'NCAA MBB', ncaa_wbb: 'NCAA WBB',
+    soccer_epl: 'Premier League', soccer_laliga: 'La Liga', soccer_ucl: 'Champions League', soccer_mls: 'MLS',
     // Soccer
     mls: 'MLS', epl: 'Premier League', la_liga: 'La Liga',
     serie_a: 'Serie A', bundesliga: 'Bundesliga', ligue_1: 'Ligue 1',

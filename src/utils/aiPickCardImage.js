@@ -68,7 +68,7 @@ function royalPickCard(pick, record, streak, totalUnits) {
 }
 
 const LIVE_STATUS = {
-  ahead: [AI.win, 'AHEAD'], behind: [AI.loss, 'BEHIND'], tied: [AI.gold, 'TIED'], pre: [AI.cyan, 'UP NEXT'],
+  ahead: [AI.win, 'AHEAD'], behind: [AI.loss, 'BEHIND'], tied: [AI.gold, 'TIED'], live: [AI.gold, 'LIVE'], pre: [AI.cyan, 'UP NEXT'],
   win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'], void: [AI.push, 'VOID'],
 };
 
@@ -98,7 +98,10 @@ function livePanels(legs) {
           orb(name, name.length > 18 ? 18 : 22),
           orb(formatOdds(leg.odds), 20, AI.cyan)),
         leg.score === null
-          ? t(`vs ${leg.opponent}`, { fontSize: 18, fontWeight: 600, color: AI.text })
+          // Fights have no score, so a finished one gets its stamp beside the opponent
+          ? d({ justifyContent: 'space-between', alignItems: 'center' },
+            t(`vs ${leg.opponent}`, { fontSize: 18, fontWeight: 600, color: AI.text }),
+            done && d({ padding: '6px 22px', background: color }, orb(word, 20, AI.bg, 900)))
           : d({ alignItems: 'stretch' },
             col({ flex: 1 }, scoreRow(leg.abbr, leg.score, true, color), scoreRow(leg.oppAbbr, leg.oppScore, false, color)),
             col({ width: 128, marginLeft: 10, alignItems: 'center', justifyContent: 'center', border: `${done ? 2 : 1}px solid ${color}`, background: done ? color : 'transparent' },
@@ -114,8 +117,8 @@ function liveBanner(legs) {
   const won = legs.filter(l => l.status === 'win').length;
   if (!waiting.length) return won ? ['ROYAL WIN', AI.win] : ['ROYAL PUSH', AI.push];
   if (waiting.length === legs.length) return ['GAME ON', AI.cyan];
-  // College names read wrong with "the" ("need the Duke")
-  const article = waiting[0].sport.startsWith('ncaa') ? '' : 'THE ';
+  // "The" only suits pro team nicknames, not colleges, clubs or fighters
+  const article = ['nba', 'wnba', 'nhl', 'nfl', 'mlb'].includes(waiting[0].sport) ? 'THE ' : '';
   const need = `NEED ${article}${waiting[0].team.toUpperCase()}`;
   return [won ? `${won} OF ${legs.length} IN  //  ${need}` : need, AI.gold];
 }

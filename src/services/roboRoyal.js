@@ -5,16 +5,24 @@
 const { toDecimal, toAmerican } = require('../utils/parlayMath');
 
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports';
+const UFC_ODDS = 'https://sports.core.api.espn.com/v2/sports/mma/leagues/ufc';
 
 // leader: the team stat leader whose absence disqualifies a favorite
+// query: without it ESPN only lists a few featured college games
+// soccer: a draw loses the leg. fights: one event holds many bouts, with no scores.
 const SPORTS = {
   nba: { path: 'basketball/nba', leader: 'pointsPerGame', checkB2B: true },
   wnba: { path: 'basketball/wnba', leader: 'pointsPerGame', checkB2B: true },
   nhl: { path: 'hockey/nhl', leader: 'points', checkB2B: true },
   nfl: { path: 'football/nfl', leader: 'passingYards' },
   mlb: { path: 'baseball/mlb' },
-  ncaa_mbb: { path: 'basketball/mens-college-basketball', leader: 'pointsPerGame', checkB2B: true },
-  ncaa_football: { path: 'football/college-football', leader: 'passingYards' },
+  ncaa_mbb: { path: 'basketball/mens-college-basketball', query: 'groups=50&limit=400', leader: 'pointsPerGame', checkB2B: true },
+  ncaa_football: { path: 'football/college-football', query: 'groups=80&limit=300', leader: 'passingYards' },
+  soccer_epl: { path: 'soccer/eng.1', soccer: true },
+  soccer_laliga: { path: 'soccer/esp.1', soccer: true },
+  soccer_ucl: { path: 'soccer/uefa.champions', soccer: true },
+  soccer_mls: { path: 'soccer/usa.1', soccer: true },
+  ufc: { path: 'mma/ufc', fights: true },
 };
 
 const RULES = {
@@ -26,7 +34,8 @@ const RULES = {
 };
 
 const OUT_STATUS = /^(out|doubtful|injured reserve|suspension|.*-day il)$/i;
-const VOID_STATUS = ['STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_FORFEIT'];
+const VOID_STATUS = ['STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_FORFEIT', 'STATUS_ABANDONED'];
+const EXTRA_TIME = ['STATUS_FINAL_AET', 'STATUS_FINAL_PEN'];
 
 const dayKey = (date) => date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
 
@@ -36,7 +45,42 @@ async function getJson(url) {
   return res.json();
 }
 
-const getScoreboard = async (sport, day) => (await getJson(`${ESPN}/${SPORTS[sport].path}/scoreboard?dates=${day}`)).events || [];
+// One UFC bout, shaped like a team game so the rest of the code can read it
+function fightEvent(card, fight) {
+  return {
+    id: fight.id,
+    cardId: card.id,
+    date: fight.date || card.date,
+    day: dayKey(new Date(card.date)), // late bouts run past midnight but stay on the card's day
+    competitions: [{
+      status: fight.status,
+      competitors: fight.competitors.map((c, i) => ({
+        homeAway: i ? 'away' : 'home',
+        winner: c.winner,
+        team: { id: c.id, displayName: c.athlete?.displayName, shortDisplayName: c.athlete?.shortName, abbreviation: c.athlete?.shortName },
+      })),
+    }],
+  };
+}
+
+async function getScoreboard(sport, day) {
+  const { path, query, fights } = SPORTS[sport];
+  const events = (await getJson(`${ESPN}/${path}/scoreboard?dates=${day}${query ? `&${query}` : ''}`)).events || [];
+  return fights ? events.flatMap(card => card.competitions.map(fight => fightEvent(card, fight))) : events;
+}
+
+// UFC prices are not on the scoreboard, so fetch them bout by bout
+async function addFightOdds(event) {
+  const comp = event.competitions[0];
+  if (comp.status?.type?.state !== 'pre') return;
+  try {
+    const item = (await getJson(`${UFC_ODDS}/events/${event.cardId}/competitions/${event.id}/odds`)).items?.[0];
+    const priceFor = (athlete) => [item?.homeAthleteOdds, item?.awayAthleteOdds]
+      .find(o => o?.athlete?.$ref?.match(/athletes\/(\d+)/)?.[1] === String(athlete.team.id))?.moneyLine;
+    const [home, away] = comp.competitors;
+    comp.odds = [{ moneyline: { home: { close: { odds: priceFor(home) } }, away: { close: { odds: priceFor(away) } } } }];
+  } catch { /* no price means the bout is not considered */ }
+}
 
 function parsePrice(value) {
   if (String(value).toUpperCase() === 'EVEN') return 100;
@@ -62,14 +106,15 @@ function legFromEvent(sport, event, now = new Date()) {
   const opponent = comp.competitors.find(c => c.homeAway !== side)?.team;
   if (!team || !opponent) return null;
 
-  // Remove the sportsbook's cut to estimate the real chance
+  // Remove the sportsbook's cut to estimate the real chance (soccer also prices the draw)
   const implied = (price) => 1 / toDecimal(price);
-  const fair = implied(odds) / (implied(prices.home) + implied(prices.away));
+  const draw = parsePrice(moneyline.draw?.close?.odds);
+  const fair = implied(odds) / (implied(prices.home) + implied(prices.away) + (draw === null ? 0 : implied(draw)));
 
   return {
     sport,
     gameId: event.id,
-    date: dayKey(new Date(event.date)),
+    date: event.day || dayKey(new Date(event.date)),
     start: event.date,
     teamId: team.id,
     team: team.shortDisplayName || team.displayName,
@@ -125,13 +170,15 @@ async function findParlay(now = new Date()) {
 
   for (const sport of Object.keys(SPORTS)) {
     try {
-      const legs = (await getScoreboard(sport, dayKey(now))).map(e => legFromEvent(sport, e, now)).filter(Boolean);
+      const events = await getScoreboard(sport, dayKey(now));
+      if (SPORTS[sport].fights) await Promise.all(events.map(addFightOdds));
+      const legs = events.map(e => legFromEvent(sport, e, now)).filter(Boolean);
       if (!legs.length) continue;
       const tired = SPORTS[sport].checkB2B ? await playedYesterday(sport, now) : new Set();
 
       for (const leg of legs) {
         let warning = tired.has(String(leg.teamId)) ? 'played yesterday' : null;
-        if (!warning) {
+        if (!warning && SPORTS[sport].leader) {
           try {
             const summary = await getJson(`${ESPN}/${SPORTS[sport].path}/summary?event=${leg.gameId}`);
             warning = injuryWarning(leg, summary);
@@ -159,8 +206,9 @@ function plainWriteup({ legs, odds, chance }) {
 async function writeReasoning(parlay, apiKey = process.env.OPENAI_API_KEY) {
   if (!apiKey) return plainWriteup(parlay);
 
+  const matchup = (l) => (SPORTS[l.sport]?.fights ? `fight against ${l.opponent}` : `${l.side} game against ${l.opponent}`);
   const facts = parlay.legs.map((l, i) =>
-    `Leg ${i + 1}: ${l.teamFull} moneyline ${l.odds}, ${l.side} game against ${l.opponent}, market win chance ${Math.round(l.fair * 100)}%`).join('\n');
+    `Leg ${i + 1}: ${l.teamFull} moneyline ${l.odds}, ${matchup(l)}, market win chance ${Math.round(l.fair * 100)}%`).join('\n');
   const prompt = `Write exactly 2 short sentences presenting a two-leg parlay called Royal Robot.
 Use ONLY these facts. Do not add stats, records, injuries, history or news. Do not call it a lock or guaranteed.
 
@@ -198,10 +246,20 @@ function legResult(leg, event) {
   const mine = comp.competitors.find(c => String(c.team?.id) === String(leg.teamId));
   const theirs = comp.competitors.find(c => c !== mine);
   if (!mine || !theirs) return null;
-  const a = Number(mine.score);
-  const b = Number(theirs.score);
+  const { soccer, fights } = SPORTS[leg.sport] || {};
+  // A draw or no contest in a fight returns the stake
+  if (fights) return { result: mine.winner ? 'win' : theirs.winner ? 'loss' : 'push' };
+
+  // Soccer moneylines settle on 90 minutes, so ignore extra time and shootouts
+  const goals = (side) => comp.details.filter(g => g.scoringPlay && !g.shootout
+    && parseInt(g.clock?.displayValue, 10) <= 90 && String(g.team?.id) === String(side.team.id)).length;
+  const regulation = soccer && EXTRA_TIME.includes(status.name);
+  if (regulation && !comp.details) return null;
+  const a = regulation ? goals(mine) : Number(mine.score);
+  const b = regulation ? goals(theirs) : Number(theirs.score);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-  return { result: a > b ? 'win' : a < b ? 'loss' : 'push', score: `${a}-${b}` };
+  const level = soccer ? 'loss' : 'push';
+  return { result: a > b ? 'win' : a < b ? 'loss' : level, score: `${a}-${b}` };
 }
 
 /** Fill in results for any finished legs. */
@@ -209,7 +267,11 @@ async function gradeLegs(legs) {
   return Promise.all(legs.map(async (leg) => {
     if (leg.result) return leg;
     const events = await getScoreboard(leg.sport, leg.date);
-    const outcome = legResult(leg, events.find(e => e.id === leg.gameId));
+    const event = events.find(e => e.id === leg.gameId);
+    // A scrapped bout vanishes from the card: void it once the rest of the card is over
+    const scrapped = !event && SPORTS[leg.sport].fights && events.length > 0
+      && events.every(e => e.competitions[0].status?.type?.completed);
+    const outcome = scrapped ? { result: 'void' } : legResult(leg, event);
     return outcome ? { ...leg, ...outcome } : leg;
   }));
 }
@@ -222,11 +284,12 @@ function liveLeg(leg, event) {
   const type = comp?.status?.type;
   const outcome = leg.result ? { result: leg.result } : legResult(leg, event);
   const started = Boolean(mine && theirs && type && type.state !== 'pre');
-  const score = started ? Number(mine.score) : null;
-  const oppScore = started ? Number(theirs.score) : null;
+  const scored = started && !SPORTS[leg.sport]?.fights;
+  const score = scored ? Number(mine.score) : null;
+  const oppScore = scored ? Number(theirs.score) : null;
 
   let status = outcome?.result || 'pre';
-  if (!outcome && started) status = score > oppScore ? 'ahead' : score < oppScore ? 'behind' : 'tied';
+  if (!outcome && started) status = !scored ? 'live' : score > oppScore ? 'ahead' : score < oppScore ? 'behind' : 'tied';
 
   return {
     ...leg,
