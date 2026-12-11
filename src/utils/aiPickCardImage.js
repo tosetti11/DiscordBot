@@ -7,6 +7,7 @@ const { d, col, t, dateLabel, timeET, signed, render } = require('./cardKit');
 const { AI, mono, orb, gap, aiHeader, panel, cells, note, aiFooter, aiCard } = require('./aiTheme');
 const { parseLegs, toDecimal } = require('./parlayMath');
 const { powerMeter } = require('./royalStreak');
+const { themeFor, streakHeader, framed } = require('./royalStreakArt');
 
 const RESULT = { win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'] };
 const LEG_RESULT = { win: [AI.win, 'WIN'], loss: [AI.loss, 'LOSS'], push: [AI.push, 'PUSH'], void: [AI.push, 'VOID'] };
@@ -22,10 +23,10 @@ function recordCells(record, streak, totalUnits) {
   ]);
 }
 
-function legPanels(legs) {
+function legPanels(legs, openAccent = AI.cyan) {
   return legs.map((leg, i) => {
     const result = LEG_RESULT[leg.result];
-    const accent = result ? result[0] : AI.cyan;
+    const accent = result ? result[0] : openAccent;
     const name = `${leg.team} ML`;
     return col({},
       i > 0 && d({ justifyContent: 'center', alignItems: 'center', height: 24 },
@@ -45,10 +46,12 @@ const royalHeader = (title, tag, accent = AI.gold) => aiHeader({ accent, title, 
 
 function royalPickCard(pick, record, streak, totalUnits) {
   const toWin = pick.odds_american ? toDecimal(pick.odds_american) - 1 : 0;
-  return aiCard([
-    royalHeader('ROYAL ROBOT', `${dateLabel(pick.event_start_time ? new Date(pick.event_start_time) : new Date())} // 1U FLAT`),
+  const theme = themeFor(pick.streak || 0);
+  const tag = `${dateLabel(pick.event_start_time ? new Date(pick.event_start_time) : new Date())} // 1U FLAT`;
+  const kids = [
+    theme ? streakHeader(theme, pick.streak, tag) : royalHeader('ROYAL ROBOT', tag),
     gap(),
-    legPanels(parseLegs(pick)),
+    legPanels(parseLegs(pick), theme?.accent),
     gap(),
     cells([
       ['PARLAY ODDS', formatOdds(pick.odds_american), AI.gold],
@@ -60,7 +63,8 @@ function royalPickCard(pick, record, streak, totalUnits) {
     powerMeter(streak, pick.id),
     recordCells(record, streak, totalUnits),
     aiFooter('ODDS: DRAFTKINGS VIA ESPN'),
-  ]);
+  ];
+  return theme ? framed(theme, kids) : aiCard(kids);
 }
 
 const LIVE_STATUS = {
@@ -119,8 +123,10 @@ function liveBanner(legs) {
 function royalLiveCard(pick, record, streak, totalUnits, legs) {
   const [banner, color] = liveBanner(legs);
   const toWin = pick.odds_american ? toDecimal(pick.odds_american) - 1 : 0;
-  return aiCard([
-    royalHeader('ROYAL ROBOT', `${dateLabel(new Date(pick.event_start_time))} // 1U FLAT`),
+  const theme = themeFor(pick.streak || 0);
+  const tag = `${dateLabel(new Date(pick.event_start_time))} // 1U FLAT`;
+  const kids = [
+    theme ? streakHeader(theme, pick.streak, tag) : royalHeader('ROYAL ROBOT', tag),
     d({ margin: '10px 16px 0', padding: '8px 0', justifyContent: 'center', border: `1px solid ${color}`, background: AI.panel },
       orb(banner, banner.length > 32 ? 13 : 15, color, 800, { letterSpacing: 1 })),
     gap(),
@@ -134,7 +140,8 @@ function royalLiveCard(pick, record, streak, totalUnits, legs) {
       ['UNITS', `${signed(totalUnits, 1)}u`, totalUnits >= 0 ? AI.win : AI.loss],
     ]),
     aiFooter(legs.every(l => l.over) ? 'FINAL // 1U FLAT' : 'LIVE // UPDATES EVERY 30S'),
-  ]);
+  ];
+  return theme ? framed(theme, kids) : aiCard(kids);
 }
 
 // Single-game picks made before Royal Robot
