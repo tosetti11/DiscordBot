@@ -29,6 +29,7 @@ const { startBracketUpdater } = require('./services/bracketUpdater');
 const roleManager = require('./services/roleManager');
 const aiPickService = require('./services/aiPicks');
 const royalLive = require('./services/royalLive');
+const notifyButton = require('./services/notifyButton');
 const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
 
@@ -1721,6 +1722,9 @@ async function handleButton(interaction) {
   }
   if (id.startsWith('tailbet_')) {
     return enterbet.handleTailPoll(interaction);
+  }
+  if (id === notifyButton.BUTTON_ID) {
+    return notifyButton.handleNotifyButton(interaction);
   }
   if (id.startsWith('aipick_tail_') || id.startsWith('aipick_fade_')) {
     return aiPickService.handleTailFade(interaction);
