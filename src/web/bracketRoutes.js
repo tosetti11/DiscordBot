@@ -47,7 +47,7 @@ module.exports = function mountBracketRoutes(app, { jwt, JWT_SECRET, discordClie
           `**$${ENTRY_FEE} buy-in** \u2022 The more people, the bigger the bag \u{1F4B8}`,
           '',
           '\u{1F517} **[Fill Out Your Bracket](https://thegamblingkingapp.com/bracket)**',
-          '\u{1F4E8} **[Invite Friends to the Server](https://discord.gg/VKmkdSrk)**',
+          '\u{1F4E8} **[Invite Friends to the Server](https://discord.gg/juzbMpg33k)**',
           '',
           '**#JMM** \u{1F3C0}\u{1F525}',
         ].join('\n'))

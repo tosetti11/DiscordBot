@@ -42,6 +42,7 @@ const DISCORD_REDIRECT_URI = `${BASE_URL}/auth/callback`;
 let discordClient = null; // Will be set from index.js
 
 const { canWhale, WHALE_DENIED } = require('../utils/whaleAccess');
+const { WELCOME_FIELDS } = require('../utils/welcomeMessage');
 const ADMIN_ROLES = ['admin', 'the king'];
 const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view analytics
 
@@ -504,12 +505,11 @@ function createWebServer() {
       const guild = discordClient?.guilds.cache.get(req.params.guildId);
       if (!guild) return res.json({ channelId: null });
 
-      // Look for the preferred chat channel
-      const preferred = ["the-king\u2019s-money-printer", "the-king's-money-printer", 'the-kings-money-printer', 'the-crackhouse', 'daily-action-chat', 'general'];
+      // Preferred chat channels, by ID so renaming them changes nothing: money printer, then crackhouse
       const textChannels = guild.channels.cache.filter(c => c.isTextBased() && !c.isThread() && !c.isVoiceBased());
 
-      for (const name of preferred) {
-        const ch = textChannels.find(c => c.name === name);
+      for (const id of ['1465192261628330283', '1469162172461613237']) {
+        const ch = textChannels.get(id);
         if (ch) return res.json({ channelId: ch.id, channelName: ch.name });
       }
 
@@ -3041,14 +3041,7 @@ Rules:
         welcome_message: {
           title: '👑 Welcome to TheGamblingKing!',
           description: 'Hey **{user}**, welcome to the server! Here\'s everything you need to get started:',
-          fields: [
-            { name: '🎰 Place Bets', value: 'Use `/enterbet` in any channel or visit the web app to submit your picks with our sleek bet slip.' },
-            { name: '🔗 Tail Bets', value: 'When someone posts a pick, hit **Yes** or **No** on the poll to tail or fade their bet.' },
-            { name: '🏆 Leaderboards', value: 'Use `/leaderboard` to see who\'s on top, or check the web dashboard for full stats.' },
-            { name: '📊 Your Stats', value: 'Use `/mystats` to see your record, ROI, streaks, and more.' },
-            { name: '🌐 Web Dashboard', value: '**[thegamblingkingapp.com](https://thegamblingkingapp.com)**\\nLog in with Discord to place bets, view stats, set reminders, and more — all from your browser or phone.' },
-            { name: '📱 Get the App', value: 'Visit the web dashboard and tap **📱 App** in the nav to install it on your phone for instant access.' },
-          ],
+          fields: WELCOME_FIELDS,
         },
       };
 
