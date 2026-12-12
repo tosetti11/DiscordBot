@@ -1427,6 +1427,7 @@ async function handleSubmit(e) {
 
       if (category === 'team_game') {
         const wager = document.getElementById('wager-type').value;
+        if (!wager) throw new Error('Pick a wager type (Moneyline, Spread, Over/Under...)');
         body.wagerType = wager;
 
         if (wager === '2ball' || wager === '3ball') {

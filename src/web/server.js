@@ -43,14 +43,16 @@ let discordClient = null; // Will be set from index.js
 
 const { canWhale, WHALE_DENIED } = require('../utils/whaleAccess');
 const suggest = require('../services/suggest');
+const manualEvents = require('../services/manualEvents');
 const { WELCOME_FIELDS } = require('../utils/welcomeMessage');
 const ADMIN_ROLES = ['admin', 'the king'];
 const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view analytics
 
 // Open bets mirror channels
 const KING_DISCORD_ID = '1246525685749649441';
-const KING_OPEN_CHANNEL = '1477318450618695692';
-const COMMUNITY_OPEN_CHANNEL = '1477318238273802480';
+const slipChannels = require('../config/slipChannels');
+// A bet's chat post never goes into an open-slips board (those hold open cards only)
+const DEFAULT_CHAT_CHANNEL = '1465192261628330283';
 
 // Helper: build message content with optional share link
 function buildContentWithLink(baseContent, shareLink) {
@@ -383,8 +385,9 @@ function createWebServer() {
       const userGuild = req.user.guilds.find(g => g.id === req.params.guildId);
       if (!userGuild) return res.status(403).json({ error: 'Not in this guild' });
 
+      const boards = slipChannels.allSlipChannels();
       const channels = guild.channels.cache
-        .filter(c => c.isTextBased() && !c.isThread() && !c.isVoiceBased())
+        .filter(c => c.isTextBased() && !c.isThread() && !c.isVoiceBased() && !boards.includes(c.id))
         .map(c => ({ id: c.id, name: c.name, category: c.parent?.name || null }))
         .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -3769,7 +3772,7 @@ IMPORTANT RULES:
   app.post('/api/bets', authMiddleware, postLimiter, async (req, res) => {
     try {
       const {
-        guildId, channelId, betType, sport, betCategory, wagerType,
+        guildId, channelId: requestedChannelId, betType, sport, betCategory, wagerType,
         teamA, teamB, pick, playerName, propDescription,
         futuresMarket, futuresSelection,
         spreadValue, oddsAmerican, units, betNote, shareLink,
@@ -3785,6 +3788,7 @@ IMPORTANT RULES:
         // Parlay fields
         legs,
       } = req.body;
+      const channelId = slipChannels.allSlipChannels().includes(requestedChannelId) ? DEFAULT_CHAT_CHANNEL : requestedChannelId;
 
       if (!guildId || !channelId || !betType || !sport) {
         return res.status(400).json({ error: 'Missing required fields' });
@@ -4084,7 +4088,7 @@ IMPORTANT RULES:
 
             // Mirror to open bets channel
             try {
-              const mirrorChannelId = targetDiscordId === KING_DISCORD_ID ? KING_OPEN_CHANNEL : COMMUNITY_OPEN_CHANNEL;
+              const mirrorChannelId = slipChannels.boardFor(targetDiscordId, false);
               const mirrorChannel = await discordClient.channels.fetch(mirrorChannelId);
               const mirrorImgBuffer = await generateBetCardImage(fullBet, displayName, req.user.avatar);
               const { AttachmentBuilder: ABMirror } = require('discord.js');
@@ -4125,6 +4129,10 @@ IMPORTANT RULES:
         const PERIOD_LABELS = { '1st_half': '1H', '2nd_half': '2H', '1st_quarter': '1Q', '2nd_quarter': '2Q', '3rd_quarter': '3Q', '4th_quarter': '4Q', '1st_period': '1P', '2nd_period': '2P', '3rd_period': '3P', '1st_set': '1S', 'first_3': 'F3', 'first_5': 'F5', '1st_inning': '1st Inn', '2nd_inning': '2nd Inn', '3rd_inning': '3rd Inn', '4th_inning': '4th Inn', '5th_inning': '5th Inn' };
         const FIGHT_METHOD_LABELS = { ko_tko: 'KO/TKO', submission: 'Sub', decision: 'Dec', unanimous_decision: 'UD', split_decision: 'SD', dq: 'DQ', points: 'Pts' };
         const periodTag = period && period !== 'full_game' ? ` (${PERIOD_LABELS[period] || period})` : '';
+
+        if (betCategory === 'team_game' && !wagerType) {
+          return res.status(400).json({ error: 'Pick a wager type (Moneyline, Spread, Over/Under...)' });
+        }
 
         let finalPick = safePick;
         if (betCategory === 'futures') {
@@ -4333,7 +4341,7 @@ IMPORTANT RULES:
 
             // Mirror to open bets channel
             try {
-              const mirrorChannelId = targetDiscordId === KING_DISCORD_ID ? KING_OPEN_CHANNEL : COMMUNITY_OPEN_CHANNEL;
+              const mirrorChannelId = slipChannels.boardFor(targetDiscordId, betCategory === 'futures' || wagerType === 'futures');
               const mirrorChannel = await discordClient.channels.fetch(mirrorChannelId);
               const mirrorImgBuffer = await generateBetCardImage(bet, displayName, req.user.avatar);
               const { AttachmentBuilder: ABMirror2 } = require('discord.js');
@@ -4393,10 +4401,33 @@ IMPORTANT RULES:
     try {
       const sport = String(req.query.sport || '');
       if (!suggest.validSport(sport)) return res.status(400).json({ error: 'Bad sport' });
-      res.json({ kind: suggest.kindOf(sport), games: await suggest.upcomingGames(sport) });
+      res.json({ kind: suggest.kindOf(sport), games: await suggest.upcomingGames(sport, undefined, req.user.discordId) });
     } catch (err) {
       console.error('[API] Suggest games error:', err.message);
       res.json({ kind: 'none', games: [] });
+    }
+  });
+
+  // Games added by hand for sports with no data feed (boxing, table tennis, Saudi basketball, ...)
+  app.post('/api/events', authMiddleware, postLimiter, async (req, res) => {
+    try {
+      const { sport, a, b, start } = req.body || {};
+      if (!suggest.validSport(String(sport || ''))) return res.status(400).json({ error: 'Pick a sport first' });
+      const ev = manualEvents.add({ sport, a, b, start, by: req.user.discordId });
+      suggest.clearCache?.(sport);
+      res.json({ game: manualEvents.asGame(ev, req.user.discordId) });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/events/:id', authMiddleware, async (req, res) => {
+    try {
+      const id = String(req.params.id || '').replace(/^m:/, '');
+      const ok = manualEvents.remove(id, req.user.discordId, req.user.discordId === SITE_OWNER_ID);
+      res.json({ success: ok });
+    } catch (err) {
+      res.status(403).json({ error: err.message });
     }
   });
 

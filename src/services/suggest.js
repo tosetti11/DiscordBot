@@ -1,6 +1,7 @@
 // Autofill for the bet slip: upcoming games, team / player / fighter suggestions.
 // Sources: ESPN team lists, ESPN scoreboard, ESPN search, and names already used in this server.
 const espn = require('./espn');
+const manualEvents = require('./manualEvents');
 const { supabase } = require('../config/supabase');
 
 const WINDOW_DAYS = 4;          // today plus the next three days
@@ -63,9 +64,17 @@ function slimGame(g, dateEt) {
   };
 }
 
+/** ESPN games plus any added by hand, soonest first. */
+async function upcomingGames(sport, days = WINDOW_DAYS, userId = null) {
+  if (!validSport(sport)) return [];
+  const feed = await espnGames(sport, days);
+  const manual = manualEvents.listFor(sport).map(e => manualEvents.asGame(e, userId));
+  return [...feed, ...manual].sort((a, b) => new Date(a.start) - new Date(b.start));
+}
+
 /** Games that haven't finished, over the next few days, soonest first. */
-async function upcomingGames(sport, days = WINDOW_DAYS) {
-  if (!validSport(sport) || kindOf(sport) === 'none' || kindOf(sport) === 'athlete') return [];
+async function espnGames(sport, days = WINDOW_DAYS) {
+  if (kindOf(sport) === 'none' || kindOf(sport) === 'athlete') return [];
   return cached(`games:${sport}:${etDate(0)}`, GAMES_TTL, async () => {
     const dates = Array.from({ length: days }, (_, i) => etDate(i));
     const perDay = await Promise.all(dates.map(async d => {

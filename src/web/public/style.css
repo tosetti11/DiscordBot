@@ -7432,3 +7432,10 @@ textarea {
 .ss-swapbar { margin: -2px 0 12px; }
 .ss-swapbtn { background: var(--bg-input); color: var(--text-primary); border: 0; border-radius: var(--radius-sm); padding: 8px 14px; font-size: 13px; cursor: pointer; }
 .ss-swapbtn:hover { background: var(--bg-hover); }
+.ss-addtoggle { display: block; margin: 10px 2px 0; }
+.ss-addform { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ss-addform .ss-filter { margin-bottom: 0; }
+.ss-addgo { text-align: center; border-style: solid; }
+.ss-addmsg { color: var(--danger, #ff6b6b); font-size: 12px; min-height: 0; }
+.ss-del { margin-left: 4px; color: var(--text-muted); font-size: 13px; padding: 2px 6px; border-radius: 6px; flex: none; }
+.ss-del:hover { background: var(--bg-hover); color: var(--text-primary); }

@@ -63,6 +63,16 @@
     return res.json();
   }
 
+  async function sendJson(method, url, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = localStorage.getItem('token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(url, { method, headers, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
   // ── partner / context lookups ──
   const isA = (input) => input.matches(A_TEAM);
   function partnerOf(input) {
@@ -220,7 +230,19 @@
     filter.placeholder = 'Filter games…';
     filter.autocomplete = 'off';
     const list = make('div', 'ss-list');
-    panel.append(filter, list);
+    const addToggle = make('button', 'ss-link ss-addtoggle', "＋ Game not listed? Add it");
+    addToggle.type = 'button';
+    const addForm = make('div', 'ss-addform');
+    addForm.hidden = true;
+    const addA = make('input', 'ss-filter'); addA.placeholder = 'Side 1 (e.g. Tyson Fury)'; addA.maxLength = 40;
+    const addB = make('input', 'ss-filter'); addB.placeholder = 'Side 2 (e.g. Oleksandr Usyk)'; addB.maxLength = 40;
+    const addWhen = make('input', 'ss-filter'); addWhen.type = 'datetime-local';
+    const addGo = make('button', 'ss-open ss-addgo', 'Add to the list');
+    addGo.type = 'button';
+    const addMsg = make('div', 'ss-addmsg');
+    for (const el of [addA, addB, addWhen]) el.autocomplete = 'off';
+    addForm.append(make('div', 'ss-ask', 'Shared with everyone placing bets on this sport. Time is your local time.'), addA, addB, addWhen, addGo, addMsg);
+    panel.append(filter, list, addToggle, addForm);
     const chosen = make('div', 'ss-chosen');
     chosen.hidden = true;
     root.append(openBtn, panel, chosen);
@@ -271,7 +293,7 @@
       if (!state.game) { chosen.hidden = true; return; }
       const g = state.game;
       const head = make('div', 'ss-chosen-head');
-      head.appendChild(make('div', 'ss-chosen-title', `${g.away.short} ${isFighter() ? 'vs' : '@'} ${g.home.short}`));
+      head.appendChild(make('div', 'ss-chosen-title', `${g.away.short} ${isFighter() || g.manual ? 'vs' : '@'} ${g.home.short}`));
       head.appendChild(make('div', 'ss-chosen-when', `${dayLabel(g.start)} · ${clock(g.start)} ET`));
       const change = make('button', 'ss-link', 'Change');
       change.type = 'button';
@@ -287,7 +309,7 @@
         const logo = safeLogo(s.logo);
         if (logo) { const img = make('img', 'ss-side-logo'); img.src = logo; img.alt = ''; btn.appendChild(img); }
         btn.appendChild(make('span', 'ss-side-name', nameOf(s)));
-        btn.appendChild(make('span', 'ss-side-sub', isFighter() ? (s.record || '') : (key === 'away' ? 'Visitor' : 'Home')));
+        btn.appendChild(make('span', 'ss-side-sub', g.manual ? '' : isFighter() ? (s.record || '') : (key === 'away' ? 'Visitor' : 'Home')));
         btn.addEventListener('click', () => { state.side = key; writeSides(); drawChosen(); });
         sides.appendChild(btn);
       }
@@ -311,7 +333,7 @@
       const q = norm(filter.value);
       const shown = state.games.filter(g => !q || [g.away.name, g.away.short, g.away.abbr, g.home.name, g.home.short, g.home.abbr].some(n => norm(n).includes(q)));
       list.replaceChildren();
-      if (!shown.length) { list.appendChild(make('div', 'ss-empty', 'No games found. Type the teams yourself below.')); return; }
+      if (!shown.length) { list.appendChild(make('div', 'ss-empty', 'No games found. Add it below, or type the teams yourself.')); return; }
       let lastDay = '';
       for (const g of shown.slice(0, 80)) {
         const label = dayLabel(g.start);
@@ -324,12 +346,26 @@
           if (logo) { const img = make('img', 'ss-logo'); img.src = logo; img.alt = ''; img.loading = 'lazy'; logos.appendChild(img); }
         }
         const text = make('span', 'ss-text');
-        text.appendChild(make('span', 'ss-label', `${g.away.short} ${['ufc', 'mma'].includes(g.sport) ? 'vs' : '@'} ${g.home.short}`));
+        text.appendChild(make('span', 'ss-label', `${g.away.short} ${['ufc', 'mma'].includes(g.sport) || g.manual ? 'vs' : '@'} ${g.home.short}`));
+        if (g.manual) text.appendChild(make('span', 'ss-detail', 'Added by hand · you grade this bet'));
         const meta = [];
         if (g.spread) meta.push(`${g.spread.team} ${g.spread.line > 0 ? '+' : ''}${g.spread.line}`);
         if (g.total != null) meta.push(`O/U ${g.total}`);
         if (meta.length) text.appendChild(make('span', 'ss-detail', meta.join(' · ')));
         item.append(logos, text, make('span', 'ss-time', g.state === 'in' ? 'Live' : clock(g.start)));
+        if (g.mine) {
+          const del = make('span', 'ss-del', '✕');
+          del.title = 'Remove this game';
+          del.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            try { await sendJson('DELETE', `/api/events/${encodeURIComponent(g.id)}`); } catch { return; }
+            state.games = state.games.filter(x => x.id !== g.id);
+            const cached = gamesCache.get(state.sport); if (cached) cached.games = state.games;
+            if (state.game?.id === g.id) { state.game = null; state.side = null; drawChosen(); }
+            drawList();
+          });
+          item.appendChild(del);
+        }
         item.addEventListener('click', () => {
           state.game = g; state.side = null; state.spreadAuto = false;
           panel.hidden = true; filter.value = '';
@@ -346,7 +382,7 @@
       try {
         const { games, kind } = await loadGames(sport);
         state.games = games;
-        root.hidden = !(games.length && (kind === 'team' || kind === 'fighter'));
+        root.hidden = false; // always there: games not on the list can be added by hand
         if (!panel.hidden) drawList();
       } catch { root.hidden = true; }
     }
@@ -363,6 +399,23 @@
       if (!panel.hidden) { drawList(); filter.focus(); }
     });
     filter.addEventListener('input', drawList);
+    addToggle.addEventListener('click', () => { addForm.hidden = !addForm.hidden; if (!addForm.hidden) addA.focus(); });
+    addGo.addEventListener('click', async () => {
+      addMsg.textContent = '';
+      if (!addWhen.value) { addMsg.textContent = 'Pick the date and time.'; return; }
+      addGo.disabled = true;
+      try {
+        const { game } = await sendJson('POST', '/api/events', { sport: state.sport, a: addA.value, b: addB.value, start: new Date(addWhen.value).toISOString() });
+        if (!state.games.some(g => g.id === game.id)) state.games = [...state.games, game].sort((x, y) => new Date(x.start) - new Date(y.start));
+        const cached = gamesCache.get(state.sport); if (cached) cached.games = state.games;
+        addA.value = addB.value = addWhen.value = '';
+        addForm.hidden = true;
+        state.game = game; state.side = null; state.spreadAuto = false;
+        panel.hidden = true;
+        drawChosen();
+      } catch (err) { addMsg.textContent = err.message; }
+      addGo.disabled = false;
+    });
     // The slip's wager box switched to "spread": fill the line for the side already chosen
     const wagerSel = (legCard(aInput) || document).querySelector(legCard(aInput) ? '.leg-wager-type' : '#wager-type');
     wagerSel?.addEventListener('change', writeSpread);
