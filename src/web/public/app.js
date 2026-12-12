@@ -478,6 +478,8 @@ function setupEventListeners() {
     const template = opt.dataset.template || '';
     const isGameProp = opt.dataset.gameprop === 'true';
     const noLine = opt.dataset.noline === 'true';
+    const teamARaceLabel = document.querySelector('label[for="prop-team-a"]');
+    if (teamARaceLabel) teamARaceLabel.textContent = (isGameProp && /^(first team|race to)/i.test(opt.value)) ? 'Team A (the team you are backing)' : 'Team A';
     const propDesc = document.getElementById('prop-desc');
     const playerRow = document.getElementById('prop-player-row');
     if (template) {
@@ -921,6 +923,8 @@ function buildParlayLegs() {
             <select class="leg-prop-type" data-leg="${i}">
               <option value="" selected>Custom / Type Your Own</option>
               <optgroup label="⚾ Baseball">
+                <option value="First Home Run Hitter" data-template="First Home Run Hitter" data-noline="true">First Home Run Hitter</option>
+                <option value="Last Home Run Hitter" data-template="Last Home Run Hitter" data-noline="true">Last Home Run Hitter</option>
                 <option value="Strikeouts" data-template="Over __ Strikeouts">Strikeouts (K)</option>
                 <option value="Home Runs" data-template="Over __ Home Runs">Home Runs</option>
                 <option value="To Hit a Home Run" data-template="To Hit a Home Run" data-noline="true">To Hit a Home Run</option>
@@ -935,6 +939,7 @@ function buildParlayLegs() {
                 <option value="Race to Runs" data-template="Race to __ Runs" data-gameprop="true">Race to X Runs</option>
               </optgroup>
               <optgroup label="🏀 Basketball (NBA)">
+                <option value="Last Basket" data-template="Last Basket" data-noline="true">Last Basket</option>
                 <option value="First Basket" data-template="First Basket" data-noline="true">First Basket</option>
                 <option value="Points" data-template="Over __ Points">Points</option>
                 <option value="Rebounds" data-template="Over __ Rebounds">Rebounds</option>
@@ -951,6 +956,7 @@ function buildParlayLegs() {
                 <option value="First Team to Score" data-template="First Team to Score" data-gameprop="true" data-noline="true">First Team to Score</option>
               </optgroup>
               <optgroup label="🏒 Hockey">
+                <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                 <option value="Goals" data-template="Over __ Goals">Goals</option>
                 <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
                 <option value="First Goal Scorer" data-template="First Goal Scorer" data-noline="true">First Goal Scorer</option>
@@ -961,6 +967,7 @@ function buildParlayLegs() {
                 <option value="Saves" data-template="Over __ Saves">Saves (Goalie)</option>
               </optgroup>
               <optgroup label="⚽ Soccer">
+                <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                 <option value="First Goal Scorer" data-template="First Goal Scorer" data-noline="true">First Goal Scorer</option>
                 <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
                 <option value="Shots on Target" data-template="Over __ Shots on Target">Shots on Target</option>
@@ -968,6 +975,7 @@ function buildParlayLegs() {
                 <option value="Assists" data-template="Over __ Assists">Assists</option>
               </optgroup>
               <optgroup label="🏈 Football">
+                <option value="Last TD Scorer" data-template="Last TD Scorer" data-noline="true">Last TD Scorer</option>
                 <option value="First TD Scorer" data-template="First TD Scorer" data-noline="true">First TD Scorer</option>
                 <option value="Passing Yards" data-template="Over __ Passing Yards">Passing Yards</option>
                 <option value="Rushing Yards" data-template="Over __ Rushing Yards">Rushing Yards</option>
@@ -1222,6 +1230,8 @@ function buildParlayLegs() {
         const template = opt.dataset.template || '';
         const isGameProp = opt.dataset.gameprop === 'true';
         const noLine = opt.dataset.noline === 'true';
+        const legTeamALabel = card.querySelector(`.leg-prop-team-a[data-leg="${i}"]`)?.closest('.form-group')?.querySelector('label');
+        if (legTeamALabel) legTeamALabel.textContent = (isGameProp && /^(first team|race to)/i.test(opt.value)) ? 'Team A (the team you are backing)' : 'Team A';
         const legDesc = card.querySelector(`.leg-prop-desc[data-leg="${i}"]`);
         const playerRow = card.querySelector(`.leg-player-row-${i}`);
         if (template) {
@@ -1348,6 +1358,10 @@ async function handleSubmit(e) {
           const propTeamB = document.querySelector(`.leg-prop-team-b[data-leg="${i}"]`)?.value || document.querySelector(`.leg-team-b[data-leg="${i}"]`)?.value;
           if (propTeamA) leg.teamA = propTeamA;
           if (propTeamB) leg.teamB = propTeamB;
+          if (isLegGameProp && /^(first team to score|race to)/i.test(leg.propDescription) && !leg.propDescription.includes(':')) {
+            if (!propTeamA) throw new Error(`Leg ${i}: Enter the team you are backing in Team A`);
+            leg.propDescription = `${leg.propDescription}: ${propTeamA}`;
+          }
         } else if (category === 'futures') {
           leg.wagerType = 'futures';
           leg.futuresMarket = document.querySelector(`.leg-futures-market[data-leg="${i}"]`)?.value;
@@ -1497,6 +1511,11 @@ async function handleSubmit(e) {
         const propTeamB = document.getElementById('prop-team-b')?.value || document.getElementById('team-b')?.value;
         if (propTeamA) body.teamA = propTeamA;
         if (propTeamB) body.teamB = propTeamB;
+        // First Team to Score / Race to N: the backed team rides in the description so it shows on the card and can be graded
+        if (isGameProp && /^(first team to score|race to)/i.test(body.propDescription) && !body.propDescription.includes(':')) {
+          if (!propTeamA) throw new Error('Enter the team you are backing in Team A');
+          body.propDescription = `${body.propDescription}: ${propTeamA}`;
+        }
       } else if (category === 'futures') {
         body.wagerType = 'futures';
         body.futuresMarket = document.getElementById('futures-market').value;
