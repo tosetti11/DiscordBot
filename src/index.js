@@ -1518,6 +1518,7 @@ client.once(Events.ClientReady, (c) => {
 
   // ─── Open-slips boards: lock them, delete closed cards, keep futures on their own board ───
   require('./services/slipSweeper').start(client);
+  require('./services/inviteSplashService').start(client);
 
   // ─── Web Server ───
   setDiscordClient(client);
