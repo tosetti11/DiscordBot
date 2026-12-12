@@ -2261,7 +2261,7 @@ function applySingleData(data) {
 
 function applyParlayData(data) {
   const legs = data.legs || [];
-  const legCount = Math.min(Math.max(legs.length, 2), 10);
+  const legCount = Math.min(Math.max(legs.length, 2), 20);
 
   // Set leg count and build legs
   const legCountEl = document.getElementById('parlay-legs-count');
