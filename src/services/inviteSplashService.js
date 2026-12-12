@@ -7,7 +7,7 @@ const { supabase } = require('../config/supabase');
 const { render } = require('../utils/inviteSplash');
 
 const KINGS_USER_ID = '1246525685749649441';
-const GUILD_ID = process.env.GUILD_ID || '1465176016828895456';
+const GUILD_ID = process.env.DISCORD_GUILD_ID || '1465176016828895456';
 
 const unitsOf = (b) => {
   const u = parseFloat(b.units) || 0;

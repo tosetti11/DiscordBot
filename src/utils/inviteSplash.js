@@ -65,7 +65,7 @@ function render(data = {}, sim = false) {
   }));
 
   // right: ledger
-  panel(ctx, 1390, 305, 460, 300, 'THE KING'S LEDGER');
+  panel(ctx, 1390, 305, 460, 300, "THE KING'S LEDGER");
   txt(ctx, 'NET UNITS', 1418, 408, 17, DIM, 'left', 'BarlowM', 5);
   ctx.font = 'italic 800 74px BarlowI'; ctx.fillStyle = gg(ctx, 420, 490); ctx.textAlign = 'left'; ctx.fillText(D.net, 1418, 485);
   const x0 = 1418, y0 = 505, w0 = 404, h0 = 78, pts = [];
