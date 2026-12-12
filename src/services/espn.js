@@ -153,6 +153,8 @@ async function getTodaysGames(sport, dateStr) {
   else if (sport === 'ncaa_wbb') extraParams = '&groups=50&limit=200';
   
   const url = `https://site.api.espn.com/apis/site/v2/sports/${espnPath}/scoreboard?dates=${today}${extraParams}`;
+  // Group 80 is FBS only; FCS games (playoffs, Celebration Bowl, etc.) live in group 81
+  const fcsUrl = (sport === 'cfb' || sport === 'ncaa_football') ? url.replace('groups=80', 'groups=81') : null;
 
   const cacheKey = `scoreboard:${sport}:${today}`;
   const cached = getCached(cacheKey, SCOREBOARD_TTL);
@@ -162,6 +164,12 @@ async function getTodaysGames(sport, dateStr) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`ESPN API ${res.status}`);
     const json = await res.json();
+    if (fcsUrl) {
+      try {
+        const r2 = await fetch(fcsUrl);
+        if (r2.ok) { const j2 = await r2.json(); json.events = [...(json.events || []), ...(j2.events || [])]; }
+      } catch (e) { /* FCS is best effort */ }
+    }
 
     const games = (json.events || []).map(event => {
       const comp = event.competitions?.[0];
