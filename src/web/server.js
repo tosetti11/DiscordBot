@@ -2436,7 +2436,8 @@ Rules:
   - IMPORTANT: Do NOT confuse at-bat bets with regular player props. If the bet mentions a specific at-bat number (1st AB, 2nd AB, etc.), a specific inning for runs/hits/HR, or a specific pitch number/velocity, it is an mlb_live bet. Regular strikeout props, hit props, and HR props for a FULL GAME are still player_prop/prop.
   - ALWAYS set teamA and teamB for mlb_live bets from the matchup visible on the slip.
 ${PREDICTION_PROMPT}
-- Return ONLY valid JSON, no markdown or explanation`;
+- Return ONLY valid JSON, no markdown or explanation
+- KEEP THE JSON SHORT: leave out every field whose value is null (do not write "field": null). Only include fields that have a real value. This matters most for parlays with many legs.`;
 
       // Process each image through OpenAI Vision
       const results = [];
@@ -2458,7 +2459,7 @@ ${PREDICTION_PROMPT}
                 ],
               },
             ],
-            max_tokens: 4000,
+            max_tokens: 12000,
             temperature: 0.1,
           }),
         });
@@ -2473,6 +2474,9 @@ ${PREDICTION_PROMPT}
         const content = oaiData.choices?.[0]?.message?.content;
         if (!content) {
           return res.status(500).json({ error: 'No response from AI' });
+        }
+        if (oaiData.choices?.[0]?.finish_reason === 'length') {
+          console.error('[API] OCR response was cut off (too many legs for the token limit)');
         }
 
         // Parse JSON from response (strip markdown code fences if present)
