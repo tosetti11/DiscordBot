@@ -298,6 +298,77 @@ async function getGolfEventStatus(gameId, dateStr) {
   return null;
 }
 
+// ── First scorer support ──
+// Pulls the scoring plays out of an ESPN summary: [{ kind, scorer, teamId, special }] in the order they happened.
+//   kind: 'td' (football) | 'basket' (made field goal, no free throws) | 'goal' (hockey / soccer, no own goals or shootouts)
+// Returns null when ESPN has no usable scoring data for this sport.
+function extractScoring(espnPath, json) {
+  const events = [];
+  if (/^football\/(nfl|college-football)$/.test(espnPath)) {
+    for (const p of json.scoringPlays || []) {
+      const type = p.type?.text || '';
+      if (!/touchdown/i.test(type)) continue;
+      const m = String(p.text || '').match(/^(.+?)\s+\d+\s*Yd/i);
+      events.push({ kind: 'td', scorer: m ? m[1].trim() : null, teamId: p.team?.id || null, special: /return|recovery/i.test(type) || /return|recovery/i.test(p.text || '') });
+    }
+    return { events };
+  }
+  if (/^basketball\//.test(espnPath)) {
+    for (const p of json.plays || []) {
+      if (!p.scoringPlay || !/ makes /i.test(p.text || '') || /free throw/i.test(p.text || '')) continue;
+      const m = String(p.text).match(/^(.+?) makes /i);
+      events.push({ kind: 'basket', scorer: m ? m[1].trim() : null, teamId: p.team?.id || null });
+    }
+    return json.plays?.length ? { events } : null;
+  }
+  if (/^hockey\//.test(espnPath)) {
+    for (const p of json.plays || []) {
+      if (!p.scoringPlay || /shootout/i.test((p.text || '') + (p.type?.text || ''))) continue;
+      const scorer = (p.participants || []).find(x => x.type === 'scorer')?.athlete?.displayName
+        || String(p.text || '').match(/^(.+?) Goal/i)?.[1] || null;
+      events.push({ kind: 'goal', scorer, teamId: p.team?.id || null });
+    }
+    return json.plays?.length ? { events } : null;
+  }
+  if (/^soccer\//.test(espnPath)) {
+    const goals = (json.keyEvents || []).filter(k => k.scoringPlay && !/own[- ]?goal/i.test((k.type?.type || '') + (k.type?.text || '')) && !/shootout/i.test(k.type?.text || ''));
+    goals.sort((a, b) => (a.period?.number || 0) - (b.period?.number || 0) || (a.clock?.value || 0) - (b.clock?.value || 0));
+    for (const k of goals) {
+      events.push({ kind: 'goal', scorer: k.participants?.[0]?.athlete?.displayName || null, teamId: k.team?.id || null });
+    }
+    return json.keyEvents ? { events } : null;
+  }
+  return null;
+}
+
+const SCORER_SUFFIX = /\b(jr|sr|ii|iii|iv|v)\b/g;
+const scorerNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(SCORER_SUFFIX, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Same person? Full name, or same surname with a matching first initial ("D. Prescott"). */
+function sameScorer(a, b) {
+  const x = scorerNorm(a), y = scorerNorm(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const xs = x.split(' '), ys = y.split(' ');
+  return xs[xs.length - 1] === ys[ys.length - 1] && xs[0][0] === ys[0][0] && (xs[0].length === 1 || ys[0].length === 1);
+}
+
+/**
+ * Grade a "first TD / goal / basket" bet. Returns 'win' | 'loss' | 'push' | null (not decidable yet / leave for a person).
+ */
+function resolveFirstScorer({ eventKind, playerName, game, summary }) {
+  const scoring = summary?.scoring;
+  if (!scoring || !playerName) return null;
+  const events = scoring.events.filter(e => e.kind === eventKind);
+  const done = game.state === 'post';
+  if (!events.length) return done ? 'push' : null;  // nobody scored: bet is refunded
+  const first = events[0];
+  if (!first.scorer || first.special) return null;  // defensive / return TD or unreadable name: a person decides
+  if (sameScorer(first.scorer, playerName)) return 'win';
+  const dressed = findPlayer(summary.players || {}, playerName);
+  if (done && !dressed && Object.keys(summary.players || {}).length) return 'push'; // didn't play: refunded
+  return done || dressed ? 'loss' : null;
+}
+
 /**
  * Get detailed game summary with box score + player stats
  * @param {string} sport - Our internal sport value
@@ -416,6 +487,9 @@ async function getGameSummary(sport, gameId) {
         }
       }
     }
+
+    // Who scored, in order (first TD / goal / basket bets)
+    game.scoring = extractScoring(espnPath, json);
 
     // Capture linescores for period-based resolution
     const headerHome = header?.competitors?.find(c => c.homeAway === 'home');
@@ -659,6 +733,14 @@ const MLB_API_STATS = new Set(['totalBases', 'stolenBases', 'doubles', 'triples'
 function parsePropDescription(propDesc, sport) {
   if (!propDesc) return null;
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
+
+  // First scorer: "First TD Scorer", "First Goal Scorer", "First Basket"
+  const firstMatch = propDesc.trim().match(/^(?:first|1st)\s+(td|touchdown|goal|goalscorer|basket|field goal|fg)(?:\s+scorer)?$/i);
+  if (firstMatch) {
+    const word = firstMatch[1].toLowerCase();
+    const eventKind = /^(td|touchdown)$/.test(word) ? 'td' : /goal/.test(word) && word !== 'field goal' ? 'goal' : 'basket';
+    return { first: true, eventKind, stat: 'first scorer', espnKey: 'first_scorer' };
+  }
 
   // Standard: "Over 2.5 Hits", "Under 4.5 Strikeouts"
   const match = propDesc.match(/^(over|under)\s+([\d.]+)\s+(.+)$/i);
@@ -1056,6 +1138,7 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
       if (!summary || !playerName || !propDescription) return null;
       const parsed = parsePropDescription(propDescription, sport);
       if (!parsed) return null;
+      if (parsed.first) return resolveFirstScorer({ eventKind: parsed.eventKind, playerName, game, summary });
 
       // Golf round score — resolved from golf scoreboard, not box score
       if (GOLF_STATS.has(parsed.espnKey) && sport === 'golf_pga') {
@@ -2188,6 +2271,8 @@ module.exports = {
   getUFCFights,
   findGameById,
   getGameSummary,
+  extractScoring,
+  resolveFirstScorer,
   getAllTodaysGames,
   matchTeamToGame,
   parsePropDescription,

@@ -935,6 +935,7 @@ function buildParlayLegs() {
                 <option value="Race to Runs" data-template="Race to __ Runs" data-gameprop="true">Race to X Runs</option>
               </optgroup>
               <optgroup label="🏀 Basketball (NBA)">
+                <option value="First Basket" data-template="First Basket" data-noline="true">First Basket</option>
                 <option value="Points" data-template="Over __ Points">Points</option>
                 <option value="Rebounds" data-template="Over __ Rebounds">Rebounds</option>
                 <option value="Assists" data-template="Over __ Assists">Assists</option>
@@ -960,12 +961,14 @@ function buildParlayLegs() {
                 <option value="Saves" data-template="Over __ Saves">Saves (Goalie)</option>
               </optgroup>
               <optgroup label="⚽ Soccer">
+                <option value="First Goal Scorer" data-template="First Goal Scorer" data-noline="true">First Goal Scorer</option>
                 <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
                 <option value="Shots on Target" data-template="Over __ Shots on Target">Shots on Target</option>
                 <option value="Goals" data-template="Over __ Goals">Goals</option>
                 <option value="Assists" data-template="Over __ Assists">Assists</option>
               </optgroup>
               <optgroup label="🏈 Football">
+                <option value="First TD Scorer" data-template="First TD Scorer" data-noline="true">First TD Scorer</option>
                 <option value="Passing Yards" data-template="Over __ Passing Yards">Passing Yards</option>
                 <option value="Rushing Yards" data-template="Over __ Rushing Yards">Rushing Yards</option>
                 <option value="Receiving Yards" data-template="Over __ Receiving Yards">Receiving Yards</option>
