@@ -625,6 +625,15 @@ function matchTeamToGame(teamName, games) {
     return new RegExp(`\\b${escaped}\\b`).test(text);
   };
 
+  // "South Dakota St." must mean South Dakota State, not South Dakota: spell a trailing "st" out,
+  // and prefer a game where a team's full name equals the needle before any partial match
+  const needles = [needle];
+  if (/ st$/.test(needle)) needles.push(needle.replace(/ st$/, ' state'));
+  const namesOf = (g) => [g.home, g.away].flatMap(t => [t.abbreviation, t.shortName, t.name].map(n => n.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim()));
+  for (const game of games) {
+    if (namesOf(game).some(n => needles.includes(n))) return game;
+  }
+
   for (const game of games) {
     const homeNames = [
       game.home.abbreviation.toLowerCase(),
@@ -637,8 +646,8 @@ function matchTeamToGame(teamName, games) {
       game.away.name.toLowerCase(),
     ];
 
-    if (homeNames.some(n => n === needle || wordMatch(n, needle) || wordMatch(needle, n))) return game;
-    if (awayNames.some(n => n === needle || wordMatch(n, needle) || wordMatch(needle, n))) return game;
+    if (needles.some(nd => homeNames.some(n => n === nd || wordMatch(n, nd) || wordMatch(nd, n)))) return game;
+    if (needles.some(nd => awayNames.some(n => n === nd || wordMatch(n, nd) || wordMatch(nd, n)))) return game;
   }
 
   return null;
