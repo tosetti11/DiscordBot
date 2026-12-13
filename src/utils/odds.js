@@ -1,13 +1,15 @@
 /**
  * Convert American odds to Decimal odds
  * @param {number} american - American odds (e.g., -110, +150)
+ * @param {boolean} [raw] - true skips the database cap below (for display and the converter)
  * @returns {number} Decimal odds (e.g., 1.909, 2.500)
+ *
+ * The odds_decimal column is DECIMAL(6,3) (max 999.999, about +99,899), so stored values are capped
+ * unless supabase/migrations/028_wide_odds_decimal.sql has been applied. The real odds live in odds_american.
  */
-function americanToDecimal(american) {
-  if (american >= 0) {
-    return +(american / 100 + 1).toFixed(3);
-  }
-  return +(100 / Math.abs(american) + 1).toFixed(3);
+function americanToDecimal(american, raw = false) {
+  const d = american >= 0 ? +(american / 100 + 1).toFixed(3) : +(100 / Math.abs(american) + 1).toFixed(3);
+  return raw ? d : Math.min(d, 999.999);
 }
 
 /**

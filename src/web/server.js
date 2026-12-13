@@ -2437,57 +2437,79 @@ Rules:
   - ALWAYS set teamA and teamB for mlb_live bets from the matchup visible on the slip.
 ${PREDICTION_PROMPT}
 - Return ONLY valid JSON, no markdown or explanation
+- COUNT THE LEGS FIRST: put a top-level "legCount" (integer) in the JSON = the number of picks/legs on the slip. Read it from a header such as "13 Pick Parlay" if shown, otherwise count every row from top to bottom. Then list EVERY one of them in "legs" (the legs array must have exactly legCount entries). Never stop early or skip rows, even on long slips.
 - KEEP THE JSON SHORT: leave out every field whose value is null (do not write "field": null). Only include fields that have a real value. This matters most for parlays with many legs.`;
 
       // Process each image through OpenAI Vision
       const results = [];
       for (const imgData of images) {
-        const oaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${OPENAI_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o',
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: prompt },
-                  { type: 'image_url', image_url: { url: imgData, detail: 'high' } },
-                ],
-              },
-            ],
-            max_tokens: 12000,
-            temperature: 0.1,
-          }),
-        });
+        // Ask up to 3 times: retry when the answer is cut off, or when a parlay comes back with fewer legs than the slip shows
+        let parsed = null, extra = '', shortBy = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const oaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${OPENAI_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o',
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: prompt + extra },
+                    { type: 'image_url', image_url: { url: imgData, detail: 'high' } },
+                  ],
+                },
+              ],
+              max_tokens: 12000,
+              temperature: 0.1,
+            }),
+          });
 
-        const oaiData = await oaiRes.json();
+          const oaiData = await oaiRes.json();
 
-        if (oaiData.error) {
-          console.error('[API] OpenAI error:', oaiData.error);
-          return res.status(500).json({ error: 'AI analysis failed: ' + (oaiData.error.message || 'Unknown error') });
-        }
+          if (oaiData.error) {
+            console.error('[API] OpenAI error:', oaiData.error);
+            return res.status(500).json({ error: 'AI analysis failed: ' + (oaiData.error.message || 'Unknown error') });
+          }
 
-        const content = oaiData.choices?.[0]?.message?.content;
-        if (!content) {
-          return res.status(500).json({ error: 'No response from AI' });
-        }
-        if (oaiData.choices?.[0]?.finish_reason === 'length') {
-          console.error('[API] OCR response was cut off (too many legs for the token limit)');
-        }
+          const content = oaiData.choices?.[0]?.message?.content;
+          if (!content) {
+            return res.status(500).json({ error: 'No response from AI' });
+          }
+          if (oaiData.choices?.[0]?.finish_reason === 'length') {
+            console.error('[API] OCR response was cut off (too many legs for the token limit)');
+          }
 
-        // Parse JSON from response (strip markdown code fences if present)
-        let parsed;
-        try {
-          const jsonStr = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-          parsed = JSON.parse(jsonStr);
-        } catch (e) {
-          console.error('[API] Failed to parse OCR response:', content);
-          return res.status(500).json({ error: 'Could not parse bet details from image. Try a clearer screenshot.' });
+          // Parse JSON from response (strip markdown code fences if present)
+          let p;
+          try {
+            const jsonStr = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+            p = JSON.parse(jsonStr);
+          } catch (e) {
+            console.error('[API] Failed to parse OCR response:', content);
+            if (attempt < 2) { extra = '\n\nYour last answer was not valid JSON (it may have been cut off). Answer again, keeping every leg as short as possible.'; continue; }
+            if (parsed) break;
+            return res.status(500).json({ error: 'Could not parse bet details from image. Try a clearer screenshot.' });
+          }
+
+          const want = parseInt(p.legCount), got = Array.isArray(p.legs) ? p.legs.length : 0;
+          if (!parsed || got > (Array.isArray(parsed.legs) ? parsed.legs.length : 0)) parsed = p;
+          if (p.betType === 'parlay' && want > got) {
+            console.error(`[API] OCR read ${got} of ${want} legs (attempt ${attempt + 1})`);
+            extra = `\n\nIMPORTANT: your last answer listed ${got} legs but the slip has ${want}. List all ${want} legs, one per row on the slip, in order from top to bottom.`;
+            continue;
+          }
+          shortBy = null;
+          break;
         }
+        {
+          const want = parseInt(parsed.legCount), got = Array.isArray(parsed.legs) ? parsed.legs.length : 0;
+          if (parsed.betType === 'parlay' && want > got) shortBy = { want, got };
+        }
+        if (shortBy) parsed.warnings = [...(parsed.warnings || []), `The slip shows ${shortBy.want} legs but only ${shortBy.got} were read. Check the legs and add the missing ones before submitting.`];
 
         results.push(parsed);
       }
@@ -3272,7 +3294,7 @@ Rules:
     if (isNaN(val)) return res.status(400).json({ error: 'Invalid odds value' });
 
     if (format === 'american') {
-      const decimal = americanToDecimal(val);
+      const decimal = americanToDecimal(val, true);
       const impliedProb = val < 0
         ? Math.round((Math.abs(val) / (Math.abs(val) + 100)) * 1000) / 10
         : Math.round((100 / (val + 100)) * 1000) / 10;
@@ -3817,7 +3839,7 @@ IMPORTANT RULES:
       if (isNaN(parsedUnits) || parsedUnits <= 0 || parsedUnits > 10000) {
         return res.status(400).json({ error: 'Units must be between 0 and 10,000' });
       }
-      if (isNaN(parsedOdds) || parsedOdds < -100000 || parsedOdds > 100000 || (parsedOdds > -100 && parsedOdds < 100 && parsedOdds !== 0)) {
+      if (isNaN(parsedOdds) || Math.abs(parsedOdds) > 1000000000 || (parsedOdds > -100 && parsedOdds < 100 && parsedOdds !== 0)) {
         return res.status(400).json({ error: 'Invalid odds value' });
       }
 

@@ -1,6 +1,6 @@
 const { EmbedBuilder } = require('discord.js');
 const { SPORT_NAMES, STATUS_EMOJI, WAGER_TYPES, COLORS } = require('../config/constants');
-const { formatOdds, formatSpread, calculatePayout } = require('./odds');
+const { formatOdds, formatSpread, calculatePayout, americanToDecimal } = require('./odds');
 
 /** Format a unit value to at most 2 decimal places for display */
 function fmtU(v) {
@@ -114,7 +114,7 @@ function buildBetEmbed(bet, username, avatarUrl) {
   }
 
   // ── Stats row ──
-  const oddsStr = bet.odds_american ? `${formatOdds(bet.odds_american)} (${bet.odds_decimal})` : '—';
+  const oddsStr = bet.odds_american ? `${formatOdds(bet.odds_american)} (${americanToDecimal(bet.odds_american, true)})` : '—';
   const unitsStr = `${fmtU(bet.units)}u`;
   let toWinStr = '—';
   if (bet.odds_american) {
@@ -332,7 +332,7 @@ function buildWhaleBetEmbed(bet, username, avatarUrl) {
   }
 
   // Stats row
-  const oddsStr = bet.odds_american ? `${formatOdds(bet.odds_american)} (${bet.odds_decimal})` : '—';
+  const oddsStr = bet.odds_american ? `${formatOdds(bet.odds_american)} (${americanToDecimal(bet.odds_american, true)})` : '—';
   const unitsStr = `${fmtU(bet.units)}u`;
   let toWinStr = '—';
   if (bet.odds_american) {
