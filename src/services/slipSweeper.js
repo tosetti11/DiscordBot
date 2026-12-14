@@ -51,13 +51,24 @@ async function lookup(ids) {
   const picks = new Map();
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
-    const cols = 'id,discord_id,status,wager_type,message_id,channel_id,mirror_message_id,mirror_channel_id,mirror_scoreboard_msg_id';
+    const cols = 'id,discord_id,status,bet_type,wager_type,message_id,channel_id,mirror_message_id,mirror_channel_id,mirror_scoreboard_msg_id';
     const [a, b, c] = await Promise.all([
       supabase.from('bets').select(cols).in('mirror_message_id', chunk),
       supabase.from('bets').select(cols).in('message_id', chunk),
       supabase.from('ai_picks').select('id,status,mirror_message_id').in('mirror_message_id', chunk),
     ]);
     for (const r of [a, b, c]) if (r.error) throw new Error(r.error.message);
+    // A parlay made only of futures legs belongs on the futures board too
+    const parlayIds = a.data.filter(x => x.bet_type === 'parlay' && x.status === 'open').map(x => x.id);
+    if (parlayIds.length) {
+      const { data: legs, error: legErr } = await supabase.from('parlay_legs').select('bet_id,bet_category').in('bet_id', parlayIds);
+      if (legErr) throw new Error(legErr.message);
+      for (const bet of a.data) {
+        if (bet.bet_type !== 'parlay') continue;
+        const mine = legs.filter(l => l.bet_id === bet.id);
+        if (mine.length && mine.every(l => l.bet_category === 'futures')) bet.wager_type = 'futures';
+      }
+    }
     for (const bet of a.data) bets.set(bet.mirror_message_id, { bet, role: 'mirror' });
     for (const bet of b.data) if (!bets.has(bet.message_id)) bets.set(bet.message_id, { bet, role: 'main' });
     for (const p of c.data) picks.set(p.mirror_message_id, p);

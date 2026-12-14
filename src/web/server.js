@@ -4118,7 +4118,7 @@ IMPORTANT RULES:
 
             // Mirror to open bets channel
             try {
-              const mirrorChannelId = slipChannels.boardFor(targetDiscordId, false);
+              const mirrorChannelId = slipChannels.boardFor(targetDiscordId, legRecords.length > 0 && legRecords.every(r => r.bet_category === 'futures'));
               const mirrorChannel = await discordClient.channels.fetch(mirrorChannelId);
               const mirrorImgBuffer = await generateBetCardImage(fullBet, displayName, req.user.avatar);
               const { AttachmentBuilder: ABMirror } = require('discord.js');
