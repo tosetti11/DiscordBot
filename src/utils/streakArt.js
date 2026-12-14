@@ -90,6 +90,7 @@ const BACKDROPS = {
   superBatch: backdrop(rays('#3A1470', '#521C9C', 75, 82) + specks(80, '#FFFFFF', 2)),
   atomic: backdrop(rays('#0B3A2E', '#12594A', 80, 140) + specks(60, '#C8FFE9', 2)),
   explosion: backdrop(rays('#C2410C', '#F59E0B', 80, 82, 36) + specks(70, '#FFFFFF', 2.5)),
+  powerball: backdrop(rays('#08164A', '#0E2270', 420, 90, 32) + `<path d="M0 ${HEAD_HEIGHT} Q250 ${HEAD_HEIGHT - 60} 500 ${HEAD_HEIGHT}" fill="#E1132B" opacity="0.9"/><path d="M0 ${HEAD_HEIGHT} Q250 ${HEAD_HEIGHT - 46} 500 ${HEAD_HEIGHT}" fill="#FFFFFF" opacity="0.95"/><path d="M0 ${HEAD_HEIGHT} Q250 ${HEAD_HEIGHT - 34} 500 ${HEAD_HEIGHT}" fill="#08164A"/>` + specks(60, '#FFFFFF', 1.7)),
   moon: backdrop(`${fill('#070B1C')}${specks(200, '#FFFFFF', 1.3)}<circle cx="450" cy="30" r="52" fill="#D8D5C8" opacity="0.9"/><circle cx="432" cy="22" r="10" fill="#B9B5A6"/><circle cx="468" cy="46" r="7" fill="#B9B5A6"/>`),
 };
 
@@ -132,6 +133,9 @@ const trefoil = [-90, 30, 150].map((deg) => {
   return `<path d="M${p(15, -30)} L${p(46, -30)} A46 46 0 0 1 ${p(46, 30)} L${p(15, 30)} A15 15 0 0 0 ${p(15, -30)} Z" fill="#0A0A0A"/>`;
 }).join('');
 
+// A lottery ball: outer color, inner disc, and the dash mark on the disc
+const lotteryBall = (x, y, r, outer, inner, mark) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${outer}" stroke="#0A1A4F" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="${inner}"/><rect x="${x - r * 0.28}" y="${y - r * 0.08}" width="${r * 0.56}" height="${r * 0.16}" rx="1" fill="${mark}" opacity="0.7"/><ellipse cx="${x - r * 0.38}" cy="${y - r * 0.5}" rx="${r * 0.26}" ry="${r * 0.15}" fill="#fff" opacity="0.85"/>`;
+
 const ART = {
   rocks: { src: ROCK_PILE, w: 124, h: 86 },
   clownFace: art(140, 130, `
@@ -166,6 +170,9 @@ ${WIG.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="20" fill="${c}"/>`).joi
   blueCrown: crown('#FFD75A', '#7A5200', ['#1E6FE0', '#8FF0FF']),
   midasCrown: crown('#FFF0B0', '#6B4A00', ['#FFF8D0', '#FFFFFF']),
   stormCrown: crown('#FFD75A', '#7A5200', ['#7B3FF2', '#E7DCFF']),
+  powerBalls: art(176, 120, `
+  ${lotteryBall(24, 24, 20, '#F4F6FF', '#D6DCF5', '#0A1A4F')}${lotteryBall(68, 24, 20, '#F4F6FF', '#D6DCF5', '#0A1A4F')}${lotteryBall(112, 24, 20, '#F4F6FF', '#D6DCF5', '#0A1A4F')}${lotteryBall(46, 66, 20, '#F4F6FF', '#D6DCF5', '#0A1A4F')}${lotteryBall(90, 66, 20, '#F4F6FF', '#D6DCF5', '#0A1A4F')}
+  ${lotteryBall(138, 82, 28, '#E1132B', '#FF5566', '#FFFFFF')}`),
   burner: art(130, 140, `<ellipse cx="65" cy="124" rx="60" ry="11" fill="#2B2F38"/><ellipse cx="65" cy="120" rx="42" ry="7" fill="#5A6275"/>
 ${[12, 33, 54, 75, 96].map((x, i) => `<path d="M${x} 120 C ${x - 6} ${96 - (i % 2) * 14} ${x + 12} ${92 - (i % 2) * 18} ${x + 11} ${70 - (i % 2) * 22} C ${x + 28} ${90 - (i % 2) * 14} ${x + 28} 106 ${x + 22} 120 Z" fill="#1E7FE0"/><path d="M${x + 5} 120 C ${x + 3} 106 ${x + 12} 102 ${x + 12} 90 C ${x + 20} 102 ${x + 20} 112 ${x + 18} 120 Z" fill="#8FF0FF"/>`).join('')}`),
 };

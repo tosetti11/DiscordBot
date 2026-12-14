@@ -7,6 +7,7 @@
 const { supabase } = require('../config/supabase');
 
 const LOOKBACK = 50;
+const CLOWN_LOOKUP = 3; // only a clown-length losing streak needs the month's net checked
 
 // results are newest first; only one of wins/losses can be above zero
 function countStreak(results) {
@@ -34,8 +35,36 @@ async function getStreakAtPlacement(bet) {
   if (error) throw error;
   const results = data || [];
   const { wins, losses } = countStreak(results);
+  const monthNet = losses >= CLOWN_LOOKUP ? await getMonthNet(bet).catch(() => 0) : 0;
   // The result that started the streak, so each new streak shuffles the designs afresh
-  return { wins, losses, seed: results[(wins || losses) - 1]?.id || null };
+  return { wins, losses, monthNet, seed: results[(wins || losses) - 1]?.id || null };
 }
 
-module.exports = { getStreakAtPlacement, countStreak };
+// Units won or lost on the calendar month (Eastern) the slip was placed in, counting only results already in
+async function getMonthNet(bet) {
+  const placed = new Date(bet.created_at);
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit' })
+    .format(placed).split('-').map(Number);
+  const start = new Date(Date.UTC(y, m - 1, 1, 5)).toISOString();
+
+  const { data, error } = await supabase
+    .from('bets')
+    .select('status, units, odds_american, cash_out_amount')
+    .eq('discord_id', bet.discord_id)
+    .eq('guild_id', bet.guild_id)
+    .in('status', ['win', 'loss', 'cashout'])
+    .gte('closed_at', start)
+    .lte('closed_at', bet.created_at);
+  if (error) throw error;
+
+  let net = 0;
+  for (const b of data || []) {
+    const units = parseFloat(b.units) || 0;
+    if (b.status === 'loss') net -= units;
+    else if (b.status === 'cashout') net += (parseFloat(b.cash_out_amount) || 0) - units;
+    else net += b.odds_american >= 0 ? units * (b.odds_american / 100) : units * (100 / Math.abs(b.odds_american));
+  }
+  return Math.round(net * 100) / 100;
+}
+
+module.exports = { getStreakAtPlacement, getMonthNet, countStreak };

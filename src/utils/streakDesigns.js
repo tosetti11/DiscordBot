@@ -221,6 +221,19 @@ const CRACK_NUCLEAR = [
   }),
 ];
 
+// Members who post big long-odds parlays. Every parlay of theirs gets this slip;
+// their single bets use the normal card, and they never get a streak slip.
+const PARLAY_HUNTERS = new Set(['165675781715001344', '92710111822225408']);
+
+const POWER_PARLAY = design('power-parlay', {
+  colors: ['#060F33', '#0A1A4F', '#0E2268', '#9FB2E8', '#FF3B4E'],
+  frame: 'linear-gradient(135deg, #E1132B 0%, #FFFFFF 30%, #1D3FBF 55%, #FFFFFF 75%, #E1132B 100%)',
+  pay: ['linear-gradient(135deg, #E1132B 0%, #FF5566 50%, #E1132B 100%)', '#FFFFFF'], backdrop: BG.powerball, art: ART.powerBalls,
+  lines: [line('POWER', 52, '#FFFFFF', { shadow: '#E1132B' }), line('PARLAY', 56, '#FFFFFF', { shadow: '#E1132B' })], chip: ['#E1132B', '#FFFFFF'],
+  words: words('NUMBERS PICKED', 'BALLS DRAWING', 'WINNER WINNER', 'NO MATCH'),
+  tagline: () => 'LONG ODDS. BIGGER DREAMS.',
+});
+
 const POOLS = {
   clown: CLOWN, heater: HEATER, nuclear: NUCLEAR,
   kingHeater: KING_HEATER, kingNuclear: KING_NUCLEAR,
@@ -241,11 +254,15 @@ function shuffled(items, text) {
 }
 
 /**
- * @param {Object} bet - needs discord_id, win_streak, loss_streak, streak_seed
+ * @param {Object} bet - needs discord_id, win_streak, loss_streak, streak_seed, month_net
  * @param {string} [owner] - 'king' or 'crack' for the members with their own designs
  * @returns {Object|null} { design, count } or null when the bettor isn't on a streak
  */
 function pickStreakDesign(bet, owner) {
+  if (PARLAY_HUNTERS.has(bet.discord_id)) {
+    return bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0 ? { design: POWER_PARLAY, count: 0 } : null;
+  }
+
   const wins = bet.win_streak || 0;
   const losses = bet.loss_streak || 0;
 
@@ -254,7 +271,8 @@ function pickStreakDesign(bet, owner) {
   if (wins >= NUCLEAR_AT) [name, threshold] = ['Nuclear', NUCLEAR_AT];
   else if (wins >= HEATER_AT) [name, threshold] = ['Heater', HEATER_AT];
   // The King and tbiggums are never clowned
-  else if (losses >= CLOWN_AT && !owner) [name, threshold] = ['clown', CLOWN_AT];
+  // Anyone in plus money on the month is spared too
+  else if (losses >= CLOWN_AT && !owner && !(bet.month_net > 0)) [name, threshold] = ['clown', CLOWN_AT];
   else return null;
 
   const count = wins || losses;
@@ -263,4 +281,4 @@ function pickStreakDesign(bet, owner) {
   return { design: order[(count - threshold) % order.length], count };
 }
 
-module.exports = { pickStreakDesign, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };
+module.exports = { pickStreakDesign, PARLAY_HUNTERS, POWER_PARLAY, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };
