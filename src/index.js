@@ -1521,6 +1521,7 @@ client.once(Events.ClientReady, (c) => {
   require('./services/inviteSplashService').start(client);
   require('./services/stuckSlipWatch').start(client);
   require('./services/parlayHunters').start(client);
+  require('./services/lineBoards').start(client);
 
   // ─── Web Server ───
   setDiscordClient(client);

@@ -5,3 +5,10 @@ nul
 previews/
 
 data/
+
+# secrets: never commit
+*.key
+*.pem
+.env.*
+.gk-secrets/
+secrets/
