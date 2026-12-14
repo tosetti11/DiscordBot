@@ -1729,6 +1729,7 @@ async function handleSubmit(e) {
     document.getElementById('bet-form').classList.add('hidden');
     document.getElementById('success-msg').classList.remove('hidden');
     document.getElementById('success-detail').textContent = `Slip ${data.slipNumber} has been posted to Discord${forWho}!`;
+    if (data.warnings && data.warnings.length) showToast('Heads up: ' + data.warnings.join(' '), 9000);
 
   } catch (err) {
     showToast(err.message);

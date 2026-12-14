@@ -4088,8 +4088,12 @@ IMPORTANT RULES:
 
         const fullBet = await db.getBet(bet.id);
 
+        // Props the grader can't read will never auto-grade: tell the bettor now
+        const manualLegs = legRecords.filter(r => espn.needsManualGrade(r.sport, r.bet_category, r.prop_description)).map(r => `leg ${r.leg_number} (${r.prop_description})`);
+        const gradeWarnings = manualLegs.length ? [`${manualLegs.join(', ')} can't be graded automatically, so it will need to be closed by hand.`] : [];
+
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: gradeWarnings });
 
         setImmediate(async () => {
           try {
@@ -4341,8 +4345,10 @@ IMPORTANT RULES:
 
         const bet = await db.createBet(betData, displayName);
 
+        const gradeWarnings = espn.needsManualGrade(sport, betCategory, safePropDesc) ? [`"${safePropDesc}" can't be graded automatically, so it will need to be closed by hand.`] : [];
+
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: gradeWarnings });
 
         setImmediate(async () => {
           try {

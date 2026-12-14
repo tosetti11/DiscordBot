@@ -412,7 +412,9 @@ function resolveFirstScorer({ eventKind, which = 'first', playerName, game, summ
   const done = game.state === 'post';
   if (which === 'last' && !done) return null;        // the last one can still change until the final whistle
   if (!events.length) return done ? 'push' : null;   // nobody scored: bet is refunded
-  const pick = which === 'last' ? events[events.length - 1] : events[0];
+  const nth = typeof which === 'number' ? which : null; // "2nd Goalscorer", "3rd TD"
+  if (nth && events.length < nth) return done ? 'push' : null; // that scoring play never happened: refunded
+  const pick = nth ? events[nth - 1] : which === 'last' ? events[events.length - 1] : events[0];
   if ((!pick.scorer && !pick.scorerId) || pick.special) return null; // defensive / return TD or unreadable: a person decides
   const dressed = findPlayer(summary.players || {}, playerName);
   const same = (pick.scorerId && dressed?.id && String(dressed.id) === pick.scorerId) || (pick.scorer && sameScorer(pick.scorer, playerName));
@@ -792,6 +794,8 @@ const COMPUTED_STATS = {
     }
     return null;
   },
+  'double_double': (stats) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => (parseFloat(stats[k]) || 0) >= 10).length >= 2 ? 1 : 0,
+  'triple_double': (stats) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => (parseFloat(stats[k]) || 0) >= 10).length >= 3 ? 1 : 0,
   'anytime_td': (stats) => {
     // Football: sum of all scoring TDs (rushing + receiving + return TDs, NOT passing TDs)
     let total = 0;
@@ -807,6 +811,24 @@ const COMPUTED_STATS = {
 // Stats that require MLB Stats API (not available in ESPN box score)
 const MLB_API_STATS = new Set(['totalBases', 'stolenBases', 'doubles', 'triples', 'caughtStealing']);
 
+// Short forms bettors and sportsbooks use for stat names
+const STAT_ABBR = { pts: 'points', pt: 'points', reb: 'rebounds', rebs: 'rebounds', rbs: 'rebounds', rb: 'rebounds', ast: 'assists', asts: 'assists', assts: 'assists', ass: 'assists', stl: 'steals', blk: 'blocks', '3pm': 'three pointers made', '3ptm': 'three pointers made', '3s': 'three pointers made' };
+
+/**
+ * Turn a stat name into an ESPN box score key. Combos ("Points + Rebounds + Assists", "Pts+Reb") become
+ * "sum:pts+reb+ast". Returns null when part of a combo isn't understood, so nothing is graded wrongly.
+ */
+function resolveStatKey(raw, overrides = {}) {
+  const n = String(raw || '').toLowerCase().replace(/\s*o\/u\s*$/, '').replace(/\s+/g, ' ').trim();
+  if (!n) return null;
+  const COMBO_ONLY = { p: 'points', r: 'rebounds', a: 'assists' }; // "P+R+A" (alone, "r" would mean runs)
+  const one = (t) => { const a = STAT_ABBR[t] || COMBO_ONLY[t] || t; return overrides[a] || STAT_MAP[a] || null; };
+  const parts = n.split(/\s*(?:\+|&|\band\b)\s*/).filter(Boolean);
+  if (parts.length > 1) { const keys = parts.map(one); return keys.every(Boolean) ? 'sum:' + keys.join('+') : null; }
+  const a = STAT_ABBR[n] || n;
+  return overrides[a] || STAT_MAP[a] || overrides[n] || STAT_MAP[n] || n;
+}
+
 /**
  * Parse a prop description into structured data
  * e.g. "Over 25.5 Points" → { direction: 'over', line: 25.5, stat: 'points', espnKey: 'pts' }
@@ -818,12 +840,18 @@ function parsePropDescription(propDesc, sport) {
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
 
   // First / last scorer: "First TD Scorer", "Last Goal Scorer", "First Basket", "First Home Run Hitter"
-  const firstMatch = propDesc.trim().match(/^(first|1st|last)\s+(td|touchdown|goal|goalscorer|basket|field goal|fg|home run|homer|hr)(?:\s+(?:scorer|hitter))?$/i);
+  const firstMatch = propDesc.trim().match(/^(first|1st|2nd|second|3rd|third|last)\s+(td|touchdown|goal|goalscorer|goal scorer|basket|field goal|fg|home run|homer|hr)(?:\s+(?:scorer|hitter))?$/i);
   if (firstMatch) {
     const word = firstMatch[2].toLowerCase();
     const eventKind = /^(td|touchdown)$/.test(word) ? 'td' : /^(home run|homer|hr)$/.test(word) ? 'hr' : /goal/.test(word) && word !== 'field goal' ? 'goal' : 'basket';
-    return { first: true, which: firstMatch[1].toLowerCase() === 'last' ? 'last' : 'first', eventKind, stat: 'first scorer', espnKey: 'first_scorer' };
+    const w = firstMatch[1].toLowerCase();
+    const which = w === 'last' ? 'last' : /^(2nd|second)$/.test(w) ? 2 : /^(3rd|third)$/.test(w) ? 3 : 'first';
+    return { first: true, which, eventKind, stat: 'first scorer', espnKey: 'first_scorer' };
   }
+
+  // Double-double / triple-double
+  const dd = propDesc.trim().match(/^(double|triple)[- ]double(?:\s*[:\-]?\s*yes)?$/i);
+  if (dd) return { direction: 'over', line: 0.5, stat: `${dd[1].toLowerCase()} double`, espnKey: `${dd[1].toLowerCase()}_double`.replace('double_double', 'double_double') };
 
   // Team races: "First Team to Score: Lakers", "Race to 20 Points: Lakers" (the team after the colon is the one backed)
   const teamFirst = propDesc.trim().match(/^first team to score\s*:\s*(.+)$/i);
@@ -835,16 +863,24 @@ function parsePropDescription(propDesc, sport) {
   // These win with at least one TD / goal, so they grade as Over 0.5.
   const anyTd = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:td|touchdown)s?(?:\s+scorer)?|to score (?:a|an|any)\s+(?:anytime\s+)?(?:td|touchdown))$/i);
   if (anyTd) return parsePropDescription('Over 0.5 touchdowns', sport);
+  const anyHr = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:home run|homer|hr)(?:\s+hitter)?|to hit a (?:home run|homer|hr))$/i);
+  if (anyHr) return parsePropDescription('Over 0.5 home runs', sport);
   const anyGoal = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:goal\s*scorer|goalscorer|goal)|to score (?:a|an|any)\s+(?:anytime\s+)?goal)$/i);
   if (anyGoal) return parsePropDescription('Over 0.5 goals', sport);
 
   // Standard: "Over 2.5 Hits", "Under 4.5 Strikeouts"
-  const match = propDesc.match(/^(over|under)\s+([\d.]+)\s+(.+)$/i);
+  // Also: "More 11.5 AST+REB", "MORE | 21.5 PTS", "Over 17.5pts", "LeBron James Over 22.5 Points"
+  const cleaned = propDesc.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+  const match = cleaned.match(/^(?:.+?\s+)?(over|under|more|less)\s+(\d+(?:\.\d+)?)\.?\s*(-?\s*[a-zA-Z].*)$/i)
+    || cleaned.match(/^(?:.+?\s+)?(over|under|more|less)\s+(\d+(?:\.\d+)?)\s+(\d.*)$/i); // second form: stat starts with a digit (3-Pointers)
   if (match) {
-    const direction = match[1].toLowerCase();
+    const direction = /^(over|more)$/i.test(match[1]) ? 'over' : 'under';
     const line = parseFloat(match[2]);
-    const statName = match[3].toLowerCase().trim();
-    const espnKey = overrides[statName] || STAT_MAP[statName] || statName;
+    let statName = match[3].toLowerCase().trim();
+    // Golf: "Under 70.5 - Round 1" is a round score
+    if (/^-?\s*round \d$/.test(statName)) statName = 'round score';
+    const espnKey = resolveStatKey(statName, overrides);
+    if (!espnKey) return null;
     return { direction, line, stat: statName, espnKey };
   }
 
@@ -864,7 +900,8 @@ function parsePropDescription(propDesc, sport) {
   if (altMatch) {
     const statName = altMatch[1].toLowerCase().trim();
     const threshold = parseInt(altMatch[2], 10);
-    const espnKey = overrides[statName] || STAT_MAP[statName] || statName;
+    const espnKey = resolveStatKey(statName, overrides);
+    if (!espnKey) return null;
     // "ALT Hits 1+" means >= 1, which is equivalent to Over 0.5
     return { direction: 'over', line: threshold - 0.5, stat: statName, espnKey };
   }
@@ -874,12 +911,31 @@ function parsePropDescription(propDesc, sport) {
   if (threshMatch) {
     const threshold = parseInt(threshMatch[1], 10);
     const statName = threshMatch[2].toLowerCase().trim();
-    const espnKey = overrides[statName] || STAT_MAP[statName] || statName;
+    const espnKey = resolveStatKey(statName, overrides);
+    if (!espnKey) return null;
     // "1+ Home Runs" means >= 1, equivalent to Over 0.5
     return { direction: 'over', line: threshold - 0.5, stat: statName, espnKey };
   }
 
+  // Stat first, then threshold: "Rebounds 6+", "Pts+Reb 30+"
+  const revThresh = cleaned.match(/^([a-z][a-z +&\-\/]*?)\s+(\d+)\+$/i);
+  if (revThresh) {
+    const statName = revThresh[1].toLowerCase().trim();
+    const espnKey = resolveStatKey(statName, overrides);
+    if (!espnKey) return null;
+    return { direction: 'over', line: parseInt(revThresh[2], 10) - 0.5, stat: statName, espnKey };
+  }
+
   return null;
+}
+
+/**
+ * True when a player prop is on an ESPN-tracked sport but its wording isn't one the grader understands,
+ * so it will never grade on its own and a person has to close it.
+ */
+function needsManualGrade(sport, betCategory, propDescription) {
+  if (betCategory !== 'player_prop' || !propDescription || !ESPN_SUPPORTED.has(sport)) return false;
+  return !parsePropDescription(propDescription, sport);
 }
 
 /**
@@ -1268,13 +1324,23 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
       }
 
       let statVal;
-      const rawStat = playerData.stats?.[parsed.espnKey];
-
-      // Handle "made-attempted" format (e.g. NBA 3pt: "3-7")
-      if (typeof rawStat === 'string' && rawStat.includes('-') && /^\d+-\d+$/.test(rawStat)) {
-        statVal = parseFloat(rawStat.split('-')[0]) || 0;
+      const readStat = (key) => {
+        const raw = playerData.stats?.[key];
+        let v = (typeof raw === 'string' && /^\d+-\d+$/.test(raw)) ? (parseFloat(raw.split('-')[0]) || 0) : (parseFloat(raw) || 0);
+        if (v === 0 && COMPUTED_STATS[key] && playerData.stats) { const c = COMPUTED_STATS[key](playerData.stats); if (c !== null) v = c; }
+        return v;
+      };
+      if (parsed.espnKey.startsWith('sum:')) {
+        // Combo prop (Pts + Reb + Ast): add up each part
+        statVal = parsed.espnKey.slice(4).split('+').reduce((t, k) => t + readStat(k), 0);
       } else {
-        statVal = parseFloat(rawStat) || 0;
+        const rawStat = playerData.stats?.[parsed.espnKey];
+        // Handle "made-attempted" format (e.g. NBA 3pt: "3-7")
+        if (typeof rawStat === 'string' && rawStat.includes('-') && /^\d+-\d+$/.test(rawStat)) {
+          statVal = parseFloat(rawStat.split('-')[0]) || 0;
+        } else {
+          statVal = parseFloat(rawStat) || 0;
+        }
       }
 
       // Try computed/derived stats if raw value is 0 (e.g. hockey points = G+A, anytime TD)
@@ -2365,6 +2431,7 @@ async function getGolf2BallLive({ playerA, playerA2, playerB, playerB2, playerC,
 module.exports = {
   ESPN_PATHS,
   ESPN_SUPPORTED,
+  needsManualGrade,
   getTodaysGames,
   getUFCFights,
   findGameById,
