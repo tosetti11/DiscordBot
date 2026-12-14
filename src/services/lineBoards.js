@@ -5,6 +5,7 @@ const { fetchGames } = require('./sharpApi');
 const { track } = require('./lineMovement');
 const { topMoves, record } = require('./lineSignals');
 const { render } = require('../utils/lineBoardImage');
+const { rankedOnly } = require('./collegeRanks');
 
 const EVERY_MS = 15 * 60_000;
 let running = false;
@@ -29,7 +30,8 @@ async function publish(client, board, png) {
 }
 
 async function refreshBoard(client, board) {
-  const games = await fetchGames(board.league, { moneylineOnly: !!board.moneylineOnly });
+  let games = await fetchGames(board.league, { moneylineOnly: !!board.moneylineOnly });
+  if (board.rankedOnly) games = await rankedOnly(games); // college: only games with an AP Top 25 team
   track(games);
   const watch = topMoves(games, board.league);
   record(board.key, watch); // remembered quietly so a record can be graded later

@@ -85,9 +85,10 @@ function drawGame(ctx, g, y, cols) {
   // time + teams
   txt(ctx, g.timeLabel, 40, y + 56, 32, GOLD, 'left', 'BarlowB', 1);
   const teamX = 176, firstCol = cols.spread ? cols.spread.dk.x : cols.ml.dk.x;
-  for (const [name, yy] of [[g.away, top], [g.home, bot]]) {
-    const px = fit(ctx, name.toUpperCase(), firstCol - teamX - 26, 34, 'BarlowB');
-    txt(ctx, name.toUpperCase(), teamX, yy + 10, px, CREAM, 'left', 'BarlowB', 1);
+  for (const [name, rank, yy] of [[g.away, g.awayRank, top], [g.home, g.homeRank, bot]]) {
+    const label = (rank ? `#${rank} ` : '') + name.toUpperCase(); // ranked college teams show their AP number
+    const px = fit(ctx, label, firstCol - teamX - 26, 34, 'BarlowB');
+    txt(ctx, label, teamX, yy + 10, px, CREAM, 'left', 'BarlowB', 1);
   }
 
   const shade = (c, hot) => { if (hot) { ctx.fillStyle = 'rgba(255,138,61,0.10)'; ctx.fillRect(c.dk.x - 6, y + 6, c.fd.x + c.fd.w - c.dk.x - 2, ROW - 12); } };

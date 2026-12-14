@@ -11,9 +11,11 @@ const BOARDS = [
   { key: 'nba', league: 'nba', title: 'NBA Lines', channel: '🏀┃nba-lines', limit: 14 },
   { key: 'nhl', league: 'nhl', title: 'NHL Lines', channel: '🏒┃nhl-lines', limit: 14 },
   { key: 'fights', league: 'ufc', title: 'Fight Lines', channel: '🥊┃fight-lines', limit: 12, moneylineOnly: true },
+  { key: 'ncaab', league: 'ncaab', title: 'Ranked College Hoops', channel: '🎓┃ranked-hoops-lines', limit: 14, rankedOnly: true },
 ];
 
-const CATEGORY_NAME = '📈 LINES';
+// The boards live in the existing BET DESK category (next to place-a-bet / your-stats)
+const CATEGORY_ID = '1465176017432739900';
 // The credit SharpAPI's terms require wherever their data is shown
 const CREDIT_LINE = 'Data provided by [SharpAPI](https://sharpapi.io)';
 const TOPIC = (title) => `${title} from DraftKings, refreshed every 15 minutes. Data provided by SharpAPI (sharpapi.io). Informational only, 21+.`;
@@ -33,4 +35,4 @@ function save(patch) {
   write({ channels: { ...s.channels, ...(patch.channels || {}) }, messages: { ...s.messages, ...(patch.messages || {}) } });
 }
 
-module.exports = { BOARDS, CATEGORY_NAME, CREDIT_LINE, TOPIC, channelId, messageId, save };
+module.exports = { BOARDS, CATEGORY_ID, CREDIT_LINE, TOPIC, channelId, messageId, save };
