@@ -221,9 +221,9 @@ const CRACK_NUCLEAR = [
   }),
 ];
 
-// Members who post big long-odds parlays. Every parlay of theirs gets this slip;
+// Members holding the Parlay Hunter role post big long-odds parlays. Every parlay of theirs gets this slip;
 // their single bets use the normal card, and they never get a streak slip.
-const PARLAY_HUNTERS = new Set(['165675781715001344', '92710111822225408']);
+const { isHunter } = require('../services/parlayHunters');
 
 const POWER_PARLAY = design('power-parlay', {
   colors: ['#060F33', '#0A1A4F', '#0E2268', '#9FB2E8', '#FF3B4E'],
@@ -259,7 +259,7 @@ function shuffled(items, text) {
  * @returns {Object|null} { design, count } or null when the bettor isn't on a streak
  */
 function pickStreakDesign(bet, owner) {
-  if (PARLAY_HUNTERS.has(bet.discord_id)) {
+  if (isHunter(bet.discord_id)) {
     return bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0 ? { design: POWER_PARLAY, count: 0 } : null;
   }
 
@@ -281,4 +281,4 @@ function pickStreakDesign(bet, owner) {
   return { design: order[(count - threshold) % order.length], count };
 }
 
-module.exports = { pickStreakDesign, PARLAY_HUNTERS, POWER_PARLAY, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };
+module.exports = { pickStreakDesign, POWER_PARLAY, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };

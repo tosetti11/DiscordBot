@@ -1520,6 +1520,7 @@ client.once(Events.ClientReady, (c) => {
   require('./services/slipSweeper').start(client);
   require('./services/inviteSplashService').start(client);
   require('./services/stuckSlipWatch').start(client);
+  require('./services/parlayHunters').start(client);
 
   // ─── Web Server ───
   setDiscordClient(client);
