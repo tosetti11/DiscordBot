@@ -14,8 +14,8 @@ const BOARDS = [
   { key: 'ncaab', league: 'ncaab', title: 'Ranked College Hoops', channel: '🎓┃ranked-hoops-lines', limit: 14, rankedOnly: true },
 ];
 
-// The boards live in the existing BET DESK category (next to place-a-bet / your-stats)
-const CATEGORY_ID = '1465176017432739900';
+// The boards live in the existing LINES category, just below BET DESK
+const CATEGORY_ID = '1581977900620583083';
 // The credit SharpAPI's terms require wherever their data is shown
 const CREDIT_LINE = 'Data provided by [SharpAPI](https://sharpapi.io)';
 const TOPIC = (title) => `${title} from DraftKings, refreshed every 15 minutes. Data provided by SharpAPI (sharpapi.io). Informational only, 21+.`;

@@ -1,4 +1,4 @@
-// Puts one look-only channel per board in the BET DESK category (moves existing ones, creates missing ones).
+// Puts one look-only channel per board in the LINES category (moves existing ones, creates missing ones).
 // Run on the server:  node scripts/setup-lines-channels.js
 // Safe to re-run: it reuses the category and channels it already saved.
 require('dotenv').config();
@@ -19,14 +19,14 @@ const lockedForMembers = [{
   const byId = new Map(existing.map(c => [c.id, c]));
 
   const category = byId.get(boards.CATEGORY_ID);
-  if (!category) throw new Error('BET DESK category not found');
+  if (!category) throw new Error('LINES category not found');
 
   const found = {};
   for (const b of boards.BOARDS) {
     const saved = boards.channelId(b.key);
     if (saved && byId.has(saved)) {
       found[b.key] = saved;
-      if (byId.get(saved).parent_id !== category.id) { await rest.patch(Routes.channel(saved), { body: { parent_id: category.id, lock_permissions: false } }); console.log(`${b.key}: moved into BET DESK`); }
+      if (byId.get(saved).parent_id !== category.id) { await rest.patch(Routes.channel(saved), { body: { parent_id: category.id, lock_permissions: false } }); console.log(`${b.key}: moved into LINES`); }
       else console.log(`${b.key}: exists (${saved})`);
       continue;
     }
