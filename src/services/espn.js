@@ -831,6 +831,13 @@ function parsePropDescription(propDesc, sport) {
   const raceMatch = propDesc.trim().match(/^race to (\d+)\s+(?:points?|runs?)\s*:\s*(.+)$/i);
   if (raceMatch) return { teamRace: true, race: parseInt(raceMatch[1], 10), backed: raceMatch[2].trim(), stat: 'race', espnKey: 'team_race' };
 
+  // Anytime scorer props: "Anytime Touchdown Scorer", "Anytime TD", "To Score a Touchdown", "Anytime Goalscorer"
+  // These win with at least one TD / goal, so they grade as Over 0.5.
+  const anyTd = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:td|touchdown)s?(?:\s+scorer)?|to score (?:a|an|any)\s+(?:anytime\s+)?(?:td|touchdown))$/i);
+  if (anyTd) return parsePropDescription('Over 0.5 touchdowns', sport);
+  const anyGoal = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:goal\s*scorer|goalscorer|goal)|to score (?:a|an|any)\s+(?:anytime\s+)?goal)$/i);
+  if (anyGoal) return parsePropDescription('Over 0.5 goals', sport);
+
   // Standard: "Over 2.5 Hits", "Under 4.5 Strikeouts"
   const match = propDesc.match(/^(over|under)\s+([\d.]+)\s+(.+)$/i);
   if (match) {
