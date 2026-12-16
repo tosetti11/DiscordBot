@@ -780,6 +780,10 @@ const GOLF_STATS = new Set(['golf_round_score']);
  */
 const SPORT_STAT_OVERRIDES = {
   nhl: { 'assists': 'a', 'blocks': 'bs', 'hits': 'ht', 'points': 'pts' },
+  nfl: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
+  ncaa_football: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
+  cfb: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
+  mlb: { 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
 };
 
 /**
@@ -796,6 +800,11 @@ const COMPUTED_STATS = {
   },
   'double_double': (stats) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => (parseFloat(stats[k]) || 0) >= 10).length >= 2 ? 1 : 0,
   'triple_double': (stats) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => (parseFloat(stats[k]) || 0) >= 10).length >= 3 ? 1 : 0,
+  // Innings pitched "6.1" means 6 innings and 1 out
+  'pitching_outs': (stats) => {
+    const ip = parseFloat(stats.ip);
+    return Number.isFinite(ip) ? Math.floor(ip) * 3 + Math.round((ip % 1) * 10) : null;
+  },
   'anytime_td': (stats) => {
     // Football: sum of all scoring TDs (rushing + receiving + return TDs, NOT passing TDs)
     let total = 0;
@@ -835,8 +844,32 @@ function resolveStatKey(raw, overrides = {}) {
  * @param {string} propDesc - The prop description text
  * @param {string} [sport] - Sport key for sport-specific stat key overrides
  */
-function parsePropDescription(propDesc, sport) {
+const plainWord = (w) => w.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+
+/**
+ * Removes the player's own name from around a prop ("Deni Avdija: 3+ threes" → "3+ threes").
+ * Only words that are part of this player's name are removed, so stat and period words are never lost.
+ */
+function stripPlayerName(propDesc, playerName) {
+  const name = new Set(String(playerName || '').split(/\s+/).map(plainWord).filter(Boolean));
+  if (!name.size) return propDesc;
+  const words = propDesc.trim().split(/\s+/);
+  const isName = (w) => { const p = plainWord(w.replace(/['’]s\b/, '')); return !!p && name.has(p); };
+  let start = 0, end = words.length;
+  while (start < end && isName(words[start])) start++;
+  while (end > start && isName(words[end - 1])) end--;
+  const rest = words.slice(start, end).join(' ').replace(/^[\s:|,()\-–—]+|[\s:|,(\-–—]+$/g, '');
+  return rest || propDesc;
+}
+
+function parsePropDescription(propDesc, sport, playerName) {
   if (!propDesc) return null;
+  propDesc = stripPlayerName(propDesc, playerName)
+    .replace(/(\d+)\s+or more\b/i, '$1+')                                      // "3 or more threes"
+    .replace(/^to (?:record|have|get|make)\s+(?:a\s+)?(?=\d|double|triple)/i, '') // "To record a triple double"
+    .replace(/(\d+\+)\s+made\s+/i, '$1 ')                                         // "3+ made threes"
+    .replace(/\b(rush|rec|receiv|pass)[a-z]*\s*(?:\+|&|\band\b)\s*(rush|rec|receiv|pass)[a-z]*\s+(?:yards|yds)\b/i, // "rush + rec yards"
+      (_, a, b) => [a, b].map(w => ({ rush: 'rushing yards', pass: 'passing yards' }[w.toLowerCase()] || 'receiving yards')).join(' + '));
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
 
   // First / last scorer: "First TD Scorer", "Last Goal Scorer", "First Basket", "First Home Run Hitter"
@@ -929,13 +962,31 @@ function parsePropDescription(propDesc, sport) {
   return null;
 }
 
+/** Does this box score carry the stat at all (directly, or as something it can be worked out from)? */
+function boxScoreHasStat(players, espnKey) {
+  if (espnKey.startsWith('sum:')) return espnKey.slice(4).split('+').every(k => boxScoreHasStat(players, k));
+  if (MLB_API_STATS.has(espnKey)) return true; // filled in from the MLB Stats API
+  const all = Object.values(players || {}).map(p => p.stats || {});
+  if (espnKey === 'double_double' || espnKey === 'triple_double') return all.some(st => st.pts !== undefined && st.reb !== undefined);
+  if (espnKey === 'pitching_outs') return all.some(st => st.ip !== undefined);
+  if (espnKey === 'anytime_td') return all.some(st => Object.keys(st).some(k => k.endsWith('_td')));
+  if (espnKey === 'pts') return all.some(st => st.pts !== undefined || st.g !== undefined);
+  return all.some(st => st[espnKey] !== undefined);
+}
+
 /**
  * True when a player prop is on an ESPN-tracked sport but its wording isn't one the grader understands,
  * so it will never grade on its own and a person has to close it.
  */
-function needsManualGrade(sport, betCategory, propDescription) {
+function needsManualGrade(sport, betCategory, propDescription, playerName) {
   if (betCategory !== 'player_prop' || !propDescription || !ESPN_SUPPORTED.has(sport)) return false;
-  return !parsePropDescription(propDescription, sport);
+  const parsed = parsePropDescription(propDescription, sport, playerName);
+  if (!parsed) return true;
+  if (parsed.teamRace || parsed.first) return false;
+  if (ESPN_PATHS[sport]?.startsWith('soccer/')) return true; // ESPN gives no soccer player stats
+  const known = new Set([...Object.values(STAT_MAP), ...Object.values(SPORT_STAT_OVERRIDES[sport] || {}), ...Object.keys(COMPUTED_STATS), ...MLB_API_STATS, ...GOLF_STATS]);
+  const keys = parsed.espnKey.startsWith('sum:') ? parsed.espnKey.slice(4).split('+') : [parsed.espnKey];
+  return !keys.every(k => known.has(k));
 }
 
 /**
@@ -1288,7 +1339,7 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
     case 'prop': {
       // Player prop — need game summary with box score
       if (!summary || !propDescription) return null;
-      const parsed = parsePropDescription(propDescription, sport);
+      const parsed = parsePropDescription(propDescription, sport, playerName);
       if (!parsed) return null;
       if (parsed.teamRace) return resolveTeamRace({ race: parsed.race, backed: parsed.backed, teamA, teamB, game, summary });
       if (!playerName) return null;
@@ -1308,6 +1359,11 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
           return 'push';
         }
       }
+
+      // Never grade off data that isn't there: an empty box score (soccer) or a stat this box score doesn't
+      // carry would otherwise read as 0 or "did not play" and settle the bet wrongly. Leave it open instead.
+      if (!Object.keys(summary.players || {}).length) return null;
+      if (!boxScoreHasStat(summary.players, parsed.espnKey)) return null;
 
       const playerData = findPlayer(summary.players, playerName);
       if (!playerData) {
@@ -2018,20 +2074,25 @@ function findPitcherPitch(pbp, pitcherName, pitchNumber) {
  */
 async function findGameById(sport, gameId, preferredDateStr) {
   if (!sport || !gameId) return null;
-  const etDate = (offset = 0) => {
-    const d = new Date();
-    d.setDate(d.getDate() + offset);
-    return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
-  };
-  const today = etDate(0);
-  const yesterday = etDate(-1);
-  const tomorrow = etDate(1);
+  const ymd = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
+  const shift = (base, days) => { const d = new Date(base); d.setUTCDate(d.getUTCDate() + days); return d; };
+  const now = new Date();
+  // The event's own date and its neighbours, then today and yesterday: a game that runs past
+  // midnight stays listed under the day it started.
+  const dates = [preferredDateStr, ymd(now), ymd(shift(now, -1)), ymd(shift(now, 1))];
+  if (/^\d{8}$/.test(preferredDateStr || '')) {
+    const base = new Date(`${preferredDateStr.slice(0, 4)}-${preferredDateStr.slice(4, 6)}-${preferredDateStr.slice(6)}T17:00:00Z`);
+    dates.push(ymd(shift(base, -1)), ymd(shift(base, 1)));
+  }
 
-  const datesToTry = [...new Set([preferredDateStr, today, yesterday, tomorrow].filter(Boolean))];
-
-  for (const ds of datesToTry) {
+  for (const ds of [...new Set(dates.filter(Boolean))]) {
     try {
-      const games = await getTodaysGames(sport, ds);
+      if (sport.startsWith('golf')) {
+        const golf = await getGolfEventStatus(gameId, ds);
+        if (golf) return golf;
+        continue;
+      }
+      const games = (sport === 'ufc' || sport === 'mma') ? await getUFCFights(ds) : await getTodaysGames(sport, ds);
       const game = games.find(g => g.id === gameId);
       if (game) return game;
     } catch {}

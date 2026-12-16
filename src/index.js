@@ -447,14 +447,8 @@ client.once(Events.ClientReady, (c) => {
 
               if (!leg.espn_game_id) { allGamesPost = false; continue; }
               const dateStr = eventDateStr(leg.event_start_time || bet.event_start_time, leg.created_at || bet.created_at);
-              let game;
-              if (legIsGolf) {
-                // Golf events are filtered out by getTodaysGames (no home/away) — fetch directly
-                game = await espn.getGolfEventStatus(leg.espn_game_id, dateStr);
-              } else {
-                const games = await espn.getTodaysGames(leg.sport, dateStr);
-                game = games.find(g => g.id === leg.espn_game_id);
-              }
+              // By id, so a game that runs past midnight (or has an off start date) is still found
+              const game = await espn.findGameById(leg.sport, leg.espn_game_id, dateStr);
               if (game && (game.state === 'in' || game.state === 'post')) {
                 if (game.state !== 'post') allGamesPost = false;
                 let hashPart = `${leg.espn_game_id}:${game.home?.score}:${game.away?.score}:${game.state}`;
@@ -479,7 +473,7 @@ client.once(Events.ClientReady, (c) => {
                       if (player.stats['h'] !== undefined) hashPart += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
                       // Prop stat hash
                       if (leg.wager_type === 'prop' && leg.prop_description) {
-                        const parsed = espn.parsePropDescription(leg.prop_description, leg.sport);
+                        const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
                         if (parsed) {
                           let sv = player.stats[parsed.espnKey];
                           if (typeof sv === 'string' && /^\d+-\d+$/.test(sv)) sv = sv.split('-')[0];
@@ -558,7 +552,7 @@ client.once(Events.ClientReady, (c) => {
                   if (player?.stats) {
                     if (player.stats['h'] !== undefined) hash += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
                     if (bet.wager_type === 'prop' && bet.prop_description) {
-                      const parsed = espn.parsePropDescription(bet.prop_description, bet.sport);
+                      const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
                       if (parsed) {
                         let sv = player.stats[parsed.espnKey];
                         if (typeof sv === 'string' && /^\d+-\d+$/.test(sv)) sv = sv.split('-')[0];
@@ -722,7 +716,7 @@ client.once(Events.ClientReady, (c) => {
       async function getMlbStats(bet, summary) {
         if (!['mlb', 'kbo', 'npb'].includes(bet.sport)) return summary;
         if (!bet.prop_description) return summary;
-        const parsed = espn.parsePropDescription(bet.prop_description, bet.sport);
+        const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
         if (!parsed || !espn.MLB_API_STATS.has(parsed.espnKey)) return summary;
 
         // Need MLB data for this prop
@@ -750,7 +744,7 @@ client.once(Events.ClientReady, (c) => {
         // Golf props: resolve when the player's round is complete (not when tournament ends)
         if (bet.sport === 'golf_pga' && bet.wager_type === 'prop') {
           if (game.state === 'pre') continue; // tournament hasn't started
-          const parsed = espn.parsePropDescription(bet.prop_description, bet.sport);
+          const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
           if (!parsed) continue;
 
           if (espn.GOLF_STATS.has(parsed.espnKey)) {
@@ -870,7 +864,7 @@ client.once(Events.ClientReady, (c) => {
         // Golf parlay leg: resolve when round is complete
         if (leg.sport === 'golf_pga' && leg.wager_type === 'prop') {
           if (game.state === 'pre') continue;
-          const parsed = espn.parsePropDescription(leg.prop_description, leg.sport);
+          const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
           if (parsed && espn.GOLF_STATS.has(parsed.espnKey)) {
             const roundData = await espn.getGolfPlayerRound(leg.player_name, leg.golf_round || null);
             if (!roundData || roundData.roundStatus !== 'post') continue;

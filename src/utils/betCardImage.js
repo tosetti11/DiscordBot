@@ -135,7 +135,7 @@ async function fetchBattingLine(sport, espnGameId, playerName, teamA, teamB, eve
 async function fetchLivePropStat(sport, espnGameId, playerName, propDescription, eventStartTime) {
   if (!espnGameId || !sport || !playerName || !propDescription) return null;
   try {
-    const parsed = parsePropDescription(propDescription, sport);
+    const parsed = parsePropDescription(propDescription, sport, playerName);
     if (!parsed) return null;
 
     const summary = await getGameSummary(sport, espnGameId);

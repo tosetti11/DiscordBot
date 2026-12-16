@@ -4164,7 +4164,7 @@ IMPORTANT RULES:
         const fullBet = await db.getBet(bet.id);
 
         // Props the grader can't read will never auto-grade: tell the bettor now
-        const manualLegs = legRecords.filter(r => espn.needsManualGrade(r.sport, r.bet_category, r.prop_description)).map(r => `leg ${r.leg_number} (${r.prop_description})`);
+        const manualLegs = legRecords.filter(r => espn.needsManualGrade(r.sport, r.bet_category, r.prop_description, r.player_name)).map(r => `leg ${r.leg_number} (${r.prop_description})`);
         const gradeWarnings = manualLegs.length ? [`${manualLegs.join(', ')} can't be graded automatically, so it will need to be closed by hand.`] : [];
 
         // Respond immediately — Discord posting runs in background
@@ -4420,7 +4420,7 @@ IMPORTANT RULES:
 
         const bet = await db.createBet(betData, displayName);
 
-        const gradeWarnings = espn.needsManualGrade(sport, betCategory, safePropDesc) ? [`"${safePropDesc}" can't be graded automatically, so it will need to be closed by hand.`] : [];
+        const gradeWarnings = espn.needsManualGrade(sport, betCategory, safePropDesc, safePlayerName) ? [`"${safePropDesc}" can't be graded automatically, so it will need to be closed by hand.`] : [];
 
         // Respond immediately — Discord posting runs in background
         res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: gradeWarnings });
@@ -4621,7 +4621,7 @@ IMPORTANT RULES:
       // Build prop tracking data
       const props = [];
       if (bet.bet_category === 'player_prop' && bet.player_name && bet.prop_description) {
-        const parsed = espn.parsePropDescription(bet.prop_description);
+        const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
         if (parsed) {
           props.push({
             playerName: bet.player_name,
@@ -4638,7 +4638,7 @@ IMPORTANT RULES:
       if (bet.parlay_legs) {
         for (const leg of bet.parlay_legs) {
           if (leg.bet_category === 'player_prop' && leg.player_name && leg.prop_description) {
-            const parsed = espn.parsePropDescription(leg.prop_description);
+            const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
             if (parsed) {
               props.push({
                 playerName: leg.player_name,
@@ -4974,6 +4974,17 @@ IMPORTANT RULES:
 
   // ─── Live Tracker API ───
   // Returns live game data for a bet's ESPN game IDs
+  // Stored start time → YYYYMMDD (ET). Handles ISO times and "Tue Dec 15 4:27 PM ET"; null if unknown.
+  function etDay(start) {
+    if (!start) return null;
+    const d = new Date(start);
+    if (!isNaN(d.getTime())) return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
+    const m = String(start).match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
+    if (!m) return null;
+    const month = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3 + 1;
+    return `${new Date().getFullYear()}${String(month).padStart(2, '0')}${m[2].padStart(2, '0')}`;
+  }
+
   app.get('/api/live-tracker/:betId', authMiddleware, async (req, res) => {
     try {
       const bet = await db.getBet(req.params.betId);
@@ -5002,8 +5013,8 @@ IMPORTANT RULES:
 
       // For single bets
       if (bet.espn_game_id && bet.sport) {
-        const games = await espn.getTodaysGames(bet.sport);
-        const game = games.find(g => g.id === bet.espn_game_id);
+        // By id across yesterday/today/tomorrow: a late game stays on the previous day's scoreboard
+        const game = await espn.findGameById(bet.sport, bet.espn_game_id, etDay(bet.event_start_time));
         if (game) {
           const trackerData = {
             gameId: game.id,
@@ -5021,7 +5032,7 @@ IMPORTANT RULES:
             try {
               const summary = await espn.getGameSummary(bet.sport, bet.espn_game_id);
               if (summary) {
-                const parsed = espn.parsePropDescription(bet.prop_description);
+                const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
                 const player = espn.findPlayer(summary.players, bet.player_name);
                 if (parsed && player) {
                   trackerData.propTracker = {
@@ -5052,7 +5063,6 @@ IMPORTANT RULES:
         }
 
         for (const [sport, legs] of Object.entries(sportLegs)) {
-          const games = await espn.getTodaysGames(sport);
           for (const leg of legs) {
             // 2ball / 3ball matchup legs — use match-play live tracker instead of game scores
             if (['2ball', '3ball'].includes(leg.wager_type) && leg.match_player_a && leg.match_player_b) {
@@ -5073,7 +5083,7 @@ IMPORTANT RULES:
               continue;
             }
 
-            const game = games.find(g => g.id === leg.espn_game_id);
+            const game = await espn.findGameById(sport, leg.espn_game_id, etDay(leg.event_start_time || bet.event_start_time));
             if (!game) continue;
 
             const legData = {
@@ -5092,7 +5102,7 @@ IMPORTANT RULES:
               try {
                 const summary = await espn.getGameSummary(sport, leg.espn_game_id);
                 if (summary) {
-                  const parsed = espn.parsePropDescription(leg.prop_description);
+                  const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
                   const player = espn.findPlayer(summary.players, leg.player_name);
                   if (parsed && player) {
                     legData.propTracker = {

@@ -19,7 +19,7 @@ function trackingStatus(item) {
   }
 
   const type = item.wager_type;
-  const isProp = type === 'prop' && !!item.player_name && !!parsePropDescription(item.prop_description, item.sport);
+  const isProp = type === 'prop' && !!item.player_name && !!parsePropDescription(item.prop_description, item.sport, item.player_name);
 
   let gradable = SCORE_ONLY_TYPES.includes(type) || isProp;
   if (LINE_TYPES.includes(type)) gradable = item.spread_value != null;
