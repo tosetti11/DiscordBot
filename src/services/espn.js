@@ -853,7 +853,12 @@ const plainWord = (w) => w.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')
 function stripPlayerName(propDesc, playerName) {
   const name = new Set(String(playerName || '').split(/\s+/).map(plainWord).filter(Boolean));
   if (!name.size) return propDesc;
-  const words = propDesc.trim().split(/\s+/);
+  let words = propDesc.trim().split(/\s+/);
+  const full = String(playerName).split(/\s+/).map(plainWord).filter(Boolean);
+  if (full.length > 1) { // the whole name, wherever it sits: "12+ Jayson Tatum Points"
+    const at = words.findIndex((_, i) => full.every((n, j) => plainWord(words[i + j] || '') === n));
+    if (at >= 0 && words.length > full.length) words = [...words.slice(0, at), ...words.slice(at + full.length)];
+  }
   const isName = (w) => { const p = plainWord(w.replace(/['’]s\b/, '')); return !!p && name.has(p); };
   let start = 0, end = words.length;
   while (start < end && isName(words[start])) start++;
@@ -868,6 +873,9 @@ function parsePropDescription(propDesc, sport, playerName) {
     .replace(/(\d+)\s+or more\b/i, '$1+')                                      // "3 or more threes"
     .replace(/^to (?:record|have|get|make)\s+(?:a\s+)?(?=\d|double|triple)/i, '') // "To record a triple double"
     .replace(/(\d+\+)\s+made\s+/i, '$1 ')                                         // "3+ made threes"
+    .replace(/(\d+\+)\s+alt\s+/i, '$1 ')                                          // "1+ ALT Hits"
+    .replace(/\s+(?:made|thrown|recorded)\s*$/i, '')                              // "6+ Strikeouts Thrown"
+    .replace(/\bPRA\b/i, 'points + rebounds + assists')
     .replace(/\b(rush|rec|receiv|pass)[a-z]*\s*(?:\+|&|\band\b)\s*(rush|rec|receiv|pass)[a-z]*\s+(?:yards|yds)\b/i, // "rush + rec yards"
       (_, a, b) => [a, b].map(w => ({ rush: 'rushing yards', pass: 'passing yards' }[w.toLowerCase()] || 'receiving yards')).join(' + '));
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
