@@ -1495,6 +1495,7 @@ function createWebServer() {
       isRetro: bet.is_retro,
       createdAt: bet.created_at,
       messageId: bet.message_id,
+      guildId: bet.guild_id,
       channelId: bet.channel_id,
       mirrorChannelId: bet.mirror_channel_id || null,
       mirrorScoreboardMsgId: bet.mirror_scoreboard_msg_id || null,
