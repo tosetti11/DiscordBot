@@ -1873,7 +1873,7 @@ function createWebServer() {
       const { betId } = req.params;
       const { oddsAmerican, units, pick, betNote, sport, wagerType, teamA, teamB,
               eventStartTime, playerName, propDescription, betCategory, spreadValue,
-              shareLink, legs, period, fightRound, fightMethod, golfHole, golfRound } = req.body;
+              shareLink, legs, period, fightRound, fightMethod, golfHole, golfRound, channelId: newChannelId } = req.body;
 
       const bet = await db.getBet(betId);
       if (!bet) return res.status(404).json({ error: 'Bet not found' });
@@ -1884,6 +1884,17 @@ function createWebServer() {
       if (!isOwner && !admin) return res.status(403).json({ error: 'Not your bet' });
 
       const fields = {};
+      // Moving the bet to another channel: validate now, the card itself is moved after the response
+      const movingChannel = !!newChannelId && newChannelId !== bet.channel_id;
+      if (movingChannel) {
+        const guild = discordClient?.guilds.cache.get(bet.guild_id);
+        const target = guild?.channels.cache.get(newChannelId);
+        const canPost = target && target.isTextBased() && !target.isThread() && !target.isVoiceBased()
+          && !slipChannels.allSlipChannels().includes(target.id)
+          && guild.members.me && target.permissionsFor(guild.members.me)?.has(['ViewChannel', 'SendMessages', 'AttachFiles']);
+        if (!canPost) return res.status(400).json({ error: 'The bot cannot post in that channel' });
+        fields.channel_id = newChannelId;
+      }
       if (oddsAmerican !== undefined) fields.odds_american = parseInt(oddsAmerican);
       if (units !== undefined) fields.units = parseFloat(units);
       if (pick !== undefined) fields.pick = pick;
@@ -2104,7 +2115,47 @@ function createWebServer() {
 
       setImmediate(async () => {
         try {
-          if (updatedBet.message_id && updatedBet.channel_id) {
+          let moveDone = false;
+          if (movingChannel) {
+            // Post the card in the new channel first, then remove the original, so a failure never loses the card
+            try {
+              let name = req.user.displayName || req.user.username || 'Unknown';
+              let avatar = req.user.avatar || null;
+              const guild = discordClient.guilds.cache.get(updatedBet.guild_id);
+              const member = guild ? await guild.members.fetch(updatedBet.discord_id).catch(() => null) : null;
+              if (member) { name = member.displayName || member.user.username; avatar = member.user.displayAvatarURL({ size: 128, extension: 'png', forceStatic: true }); }
+              const { ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder: ABMove } = require('discord.js');
+              const newChannel = await discordClient.channels.fetch(updatedBet.channel_id);
+              const img = await generateBetCardImage(updatedBet, name, avatar);
+              const pollRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId(`tailbet_yes_${updatedBet.id}`).setLabel('Yes').setStyle(ButtonStyle.Success),
+                new ButtonBuilder().setCustomId(`tailbet_no_${updatedBet.id}`).setLabel('No').setStyle(ButtonStyle.Danger),
+              );
+              const moved = await newChannel.send({
+                files: [new ABMove(img, { name: 'bet-card.png' })],
+                components: [pollRow],
+                content: buildContentWithLink('Are You Tailing This Bet?', updatedBet.share_link),
+              });
+              await db.updateBetMessageId(updatedBet.id, moved.id);
+              updatedBet.message_id = moved.id;
+              moveDone = true;
+              if (bet.message_id && bet.channel_id) {
+                try {
+                  const oldChannel = await discordClient.channels.fetch(bet.channel_id);
+                  const oldMsg = await oldChannel.messages.fetch(bet.message_id);
+                  await oldMsg.delete();
+                } catch (e) { console.error('[BG] Edit bet: could not delete the card in the old channel:', e.message); }
+              }
+              console.log(`[BG] Bet ${updatedBet.slip_number || updatedBet.id} moved to channel ${updatedBet.channel_id}`);
+            } catch (e) {
+              // Posting failed: put the bet back so the original card stays the live one
+              console.error('[BG] Edit bet channel move failed, reverting:', e.message);
+              try { await db.updateBetFields(updatedBet.id, { channel_id: bet.channel_id }); } catch (e2) { console.error('[BG] revert failed:', e2.message); }
+              updatedBet.channel_id = bet.channel_id;
+            }
+          }
+
+          if (updatedBet.message_id && updatedBet.channel_id && !moveDone) {
             try {
               // Resolve display name for the embed
               let embedName = req.user.displayName || req.user.username || 'Unknown';

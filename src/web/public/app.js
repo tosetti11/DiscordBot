@@ -1612,6 +1612,9 @@ async function handleSubmit(e) {
     const editBetId = submitBtn.dataset.editMode;
     if (editBetId) {
       const patchBody = {};
+      // Only sent when the channel was actually changed
+      const chosenChannel = document.getElementById('channel-select').value;
+      if (chosenChannel && editingBetData?.channelId && chosenChannel !== editingBetData.channelId) patchBody.channelId = chosenChannel;
       if (body.betType === 'parlay' || betTypeVal === 'parlay') {
         patchBody.oddsAmerican = body.oddsAmerican;
         patchBody.units = body.units;
@@ -1697,6 +1700,8 @@ async function handleSubmit(e) {
       // Re-enable locked selects
       document.getElementById('guild-select').disabled = false;
       document.getElementById('channel-select').disabled = false;
+      document.getElementById('channel-select').required = true;
+      document.getElementById('guild-select').required = true;
       document.getElementById('bet-type').disabled = false;
       // Restore slip header
       document.getElementById('slip-title').textContent = '🎟️ New Bet Slip';
@@ -4600,10 +4605,10 @@ async function fetchBetForEdit(betId) {
 
     // Update header to show slip number
     document.getElementById('slip-title').textContent = `✏️ Edit Slip #${bet.slipNumber || ''}`;
-    document.getElementById('slip-subtitle').textContent = 'Edit your bet details below — changes update the ticket on Discord';
+    document.getElementById('slip-subtitle').textContent = 'Edit your bet details below — changes update the ticket on Discord, and changing the channel moves it';
 
     // Hide non-editable fields
-    document.getElementById('server-channel-row').classList.add('hidden');
+    // The server stays fixed, but the channel can be changed (the card moves to the new channel)
     document.getElementById('whale-row').classList.add('hidden');
     document.getElementById('admin-behalf-row').classList.add('hidden');
 
@@ -4620,6 +4625,26 @@ async function fetchBetForEdit(betId) {
     // Load channels for this guild then set value
     const channelSel = document.getElementById('channel-select');
     channelSel.disabled = true;
+    channelSel.innerHTML = '<option value="" disabled selected>Loading channels...</option>';
+    try {
+      const chans = await fetch(`/api/guilds/${bet.guildId}/channels?sendable=1`).then(r => r.json());
+      const grouped = {};
+      chans.forEach(c => { (grouped[c.category || 'General'] ||= []).push(c); });
+      channelSel.innerHTML = '';
+      // Make sure the current channel is always listed, even if it isn't sendable any more
+      if (bet.channelId && !chans.some(c => c.id === bet.channelId)) {
+        const cur = document.createElement('option'); cur.value = bet.channelId; cur.textContent = '(current channel)'; channelSel.appendChild(cur);
+      }
+      Object.entries(grouped).forEach(([cat, list]) => {
+        const group = document.createElement('optgroup'); group.label = cat;
+        list.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `#${c.name}`; group.appendChild(o); });
+        channelSel.appendChild(group);
+      });
+      channelSel.value = bet.channelId || '';
+      channelSel.disabled = false;
+    } catch (err) {
+      channelSel.innerHTML = '<option value="">Channel unavailable</option>';
+    }
 
     // Set bet type
     const betTypeSel = document.getElementById('bet-type');
