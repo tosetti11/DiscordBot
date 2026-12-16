@@ -2147,6 +2147,29 @@ function createWebServer() {
                   await oldMsg.delete();
                 } catch (e) { console.error('[BG] Edit bet: could not delete the card in the old channel:', e.message); }
               }
+              // The open-slips card's Comment button links to the old message, so delete it and repost it with the new link
+              if (updatedBet.mirror_channel_id || updatedBet.mirror_message_id) {
+                try {
+                  const mirrorChannelId = updatedBet.mirror_channel_id;
+                  const mirrorChannel = await discordClient.channels.fetch(mirrorChannelId);
+                  const mirrorPayload = {
+                    files: [new ABMove(img, { name: 'bet-card.png' })],
+                    components: [new ActionRowBuilder().addComponents(
+                      new ButtonBuilder().setCustomId(`tailbet_yes_${updatedBet.id}`).setLabel('Tail').setStyle(ButtonStyle.Success),
+                      new ButtonBuilder().setCustomId(`tailbet_no_${updatedBet.id}`).setLabel('Fade').setStyle(ButtonStyle.Danger),
+                      new ButtonBuilder().setLabel('Comment').setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${updatedBet.guild_id}/${updatedBet.channel_id}/${moved.id}`),
+                    )],
+                  };
+                  if (updatedBet.share_link) mirrorPayload.content = buildContentWithLink('', updatedBet.share_link);
+                  const newMirror = await mirrorChannel.send(mirrorPayload);
+                  await db.updateBetMirrorMessageId(updatedBet.id, newMirror.id, mirrorChannelId);
+                  if (updatedBet.mirror_message_id) {
+                    const oldMirror = await mirrorChannel.messages.fetch(updatedBet.mirror_message_id).catch(() => null);
+                    if (oldMirror) await oldMirror.delete().catch(() => {});
+                  }
+                  updatedBet.mirror_message_id = newMirror.id;
+                } catch (e) { console.error('[BG] Edit bet: could not repost the open-slips card:', e.message); }
+              }
               console.log(`[BG] Bet ${updatedBet.slip_number || updatedBet.id} moved to channel ${updatedBet.channel_id}`);
             } catch (e) {
               // Posting failed: put the bet back so the original card stays the live one
