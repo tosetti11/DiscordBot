@@ -2664,19 +2664,12 @@ function initCloseBetsPage() {
       userSel.value = '';
     }
 
-    // Temporarily set betsGuildPerms so renderBetCard picks up admin
-    const savedPerms = betsGuildPerms;
-    betsGuildPerms = closeBetsPerms;
     await loadCloseBets();
-    betsGuildPerms = savedPerms;
   });
 
   // User filter change
   document.getElementById('closebets-user').addEventListener('change', async () => {
-    const savedPerms = betsGuildPerms;
-    betsGuildPerms = closeBetsPerms;
     await loadCloseBets();
-    betsGuildPerms = savedPerms;
   });
 
   // Auto-select if only one guild
@@ -3537,13 +3530,13 @@ function initBetsPage() {
     }
 
     const userSel = document.getElementById('bets-user');
-    const own = '<option value="">Mine</option><option value="__tailed">Tailed</option>';
+    const own = '<option value="">My bets</option><option value="__tailed">Tailed bets</option>';
     const chosen = userSel.value;
     userSel.innerHTML = own;
     if (betsGuildPerms.isAdmin) {
       try {
         const members = await fetch(`/api/guilds/${guildId}/members`).then(r => r.json());
-        userSel.innerHTML = own + '<option value="all">Everyone</option>';
+        userSel.innerHTML = own + '<option value="all">Everyone\'s bets</option>';
         members.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.id;
@@ -3748,7 +3741,8 @@ function renderBetCard(bet, showOwner = false) {
   const displayName = showOwner && bet.displayName ? esc(bet.displayName) : (currentUser?.displayName || currentUser?.username || '');
 
   const isOwnBet = bet.discordId === currentUser?.discordId;
-  const canManage = isOwnBet || betsGuildPerms.isAdmin;
+  const isAdmin = betsGuildPerms.isAdmin || closeBetsPerms.isAdmin;
+  const canManage = isOwnBet || isAdmin;
 
   // Odds formatting
   const oddsDisplay = bet.oddsAmerican ? (bet.oddsAmerican > 0 ? `+${bet.oddsAmerican}` : `${bet.oddsAmerican}`) : '—';
@@ -3780,7 +3774,7 @@ function renderBetCard(bet, showOwner = false) {
         <button class="ticket-btn ticket-btn-edit" onclick="event.stopPropagation();openEditModal('${bet.id}')">Edit</button>
         <button class="ticket-btn ticket-btn-del" onclick="event.stopPropagation();confirmDeleteBet('${bet.id}')">Delete</button>
       </div>`;
-  } else if (betsGuildPerms.isAdmin && ['win', 'loss', 'push', 'void', 'cashout'].includes(bet.status)) {
+  } else if (isAdmin && ['win', 'loss', 'push', 'void', 'cashout'].includes(bet.status)) {
     actionsHtml = `
       <div class="ticket-actions">
         <button class="ticket-btn ticket-btn-reopen" onclick="event.stopPropagation();reopenBet('${bet.id}')">Reopen</button>

@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="GamblingKing">
   <link rel="apple-touch-icon" href="/TheGamblingKing.jpg?v=2">
   <link rel="stylesheet" href="/style.css?v=57">
-  <link rel="stylesheet" href="/shell.css?v=2">
+  <link rel="stylesheet" href="/shell.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 </head>
 <body class="next">
@@ -1299,6 +1299,12 @@
         </div>
 
         <!-- Filters -->
+        <label class="gk-who">Showing
+          <select id="bets-user" class="form-select">
+            <option value="">My bets</option>
+            <option value="__tailed">Tailed bets</option>
+          </select>
+        </label>
         <div class="gk-seg" id="bets-tabs">
           <button type="button" class="on" data-status="open">Open<small></small></button>
           <button type="button" data-status="win">Won<small></small></button>
@@ -1331,10 +1337,6 @@
               <option value="wnba">WNBA</option>
               <option value="esports">Esports</option>
               <option value="other">Other</option>
-          </select>
-          <select id="bets-user" class="form-select filter-select" aria-label="Whose bets">
-            <option value="">Mine</option>
-            <option value="__tailed">Tailed</option>
           </select>
         </div>
 
@@ -2177,7 +2179,7 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="/app.js?v=85"></script>
+  <script src="/app.js?v=86"></script>
   <script src="/suggest.js?v=4" defer></script>
   <script src="/shell.js?v=2" defer></script>
   <!-- Redesign preview: ?preview=1 turns it on for this device only, ?preview=0 turns it off -->

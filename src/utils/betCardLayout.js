@@ -31,23 +31,26 @@ const LOGO = (() => {
 })();
 
 const STATUS = {
-  open: { bg: '#E9C35A', fg: '#1B1200', label: 'PENDING' },
+  open: { bg: '#E9C35A', fg: '#E9C35A', label: 'PENDING' },
   live: { bg: '#FF3B47', fg: '#FFFFFF', label: 'LIVE' },
-  win: { bg: '#2BE07A', fg: '#00210E', label: 'WINNER' },
+  win: { bg: '#E9C35A', fg: '#1B1200', label: 'WINNER' },
   loss: { bg: '#B3141F', fg: '#FFFFFF', label: 'LOST' },
   push: { bg: '#8B93A1', fg: '#0B0E13', label: 'PUSH' },
   void: { bg: '#4B5261', fg: '#FFFFFF', label: 'VOID' },
   cashout: { bg: '#5865F2', fg: '#FFFFFF', label: 'CASHED OUT' },
 };
 
-const GOOD = '#2BE07A';
+const GOOD = '#E9C35A';
 const BAD = '#FF5A64';
 
 // Dark status colours work as header fills but not as text on the card body
 const readable = (color) => ({ '#B3141F': BAD, '#4B5261': '#8B93A1' }[color] || color);
 
 const GOLD = 'linear-gradient(135deg, #8A6514 0%, #D9A92E 22%, #FFF0B0 45%, #E5B83B 62%, #A87A18 100%)';
-STATUS.open.fill = GOLD; // headers only: `bg` is also used as a text colour
+// Winners are solid gold; pending stays dark with gold lettering so the two can't be confused.
+// `fill` is for blocks only: `bg` is also used as a text colour.
+STATUS.open.fill = '#1F1809';
+STATUS.win.fill = GOLD;
 const OCEAN = 'linear-gradient(135deg, #03244A 0%, #0A66B5 45%, #35D0E8 75%, #0A5A9E 100%)';
 
 const BASE_THEME = {
