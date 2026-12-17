@@ -9,7 +9,7 @@ const GOLD = 'linear-gradient(135deg, #8A6514 0%, #D9A92E 22%, #FFF0B0 45%, #E5B
 const FIRE = 'linear-gradient(135deg, #7A1500 0%, #E0440E 40%, #FFB020 75%, #C2410C 100%)';
 const COLORS = {
   good: '#2BE07A', bad: '#FF5A64', lost: '#B3141F', live: '#FF3B47', push: '#8B93A1', open: '#3A3F4B',
-  orange: '#FF8732', golf: '#34C77B', blue: '#3D9BFF', amber: '#FFB020', ink: '#00210E', goldInk: '#1B1200',
+  orange: '#E9C35A', golf: '#34C77B', blue: '#3D9BFF', amber: '#FFB020', ink: '#00210E', goldInk: '#1B1200',
 };
 const DARK = { bg: '#08090C', a: '#12141B', b: '#181B24', line: '#1C1F27', muted: '#8089A0', soft: '#C9D0E0', accent: '#FFFFFF' };
 const KING = { bg: '#0C0903', a: '#171207', b: '#1F1809', line: '#3A2E10', muted: '#B49B57', soft: '#E9DCB4', accent: '#F6D46B' };

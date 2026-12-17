@@ -31,7 +31,7 @@ const LOGO = (() => {
 })();
 
 const STATUS = {
-  open: { bg: '#FF8732', fg: '#1A0D00', label: 'PENDING' },
+  open: { bg: '#E9C35A', fg: '#1B1200', label: 'PENDING' },
   live: { bg: '#FF3B47', fg: '#FFFFFF', label: 'LIVE' },
   win: { bg: '#2BE07A', fg: '#00210E', label: 'WINNER' },
   loss: { bg: '#B3141F', fg: '#FFFFFF', label: 'LOST' },
@@ -47,6 +47,7 @@ const BAD = '#FF5A64';
 const readable = (color) => ({ '#B3141F': BAD, '#4B5261': '#8B93A1' }[color] || color);
 
 const GOLD = 'linear-gradient(135deg, #8A6514 0%, #D9A92E 22%, #FFF0B0 45%, #E5B83B 62%, #A87A18 100%)';
+STATUS.open.fill = GOLD; // headers only: `bg` is also used as a text colour
 const OCEAN = 'linear-gradient(135deg, #03244A 0%, #0A66B5 45%, #35D0E8 75%, #0A5A9E 100%)';
 
 const BASE_THEME = {
@@ -245,7 +246,7 @@ function trackers(live = {}, theme, accent) {
 // ── Sections ──
 function statusChip(status, border) {
   return t(status.label, {
-    background: status.bg, color: status.fg, fontStyle: 'italic', fontWeight: 800, fontSize: 22,
+    background: status.fill || status.bg, color: status.fg, fontStyle: 'italic', fontWeight: 800, fontSize: 22,
     letterSpacing: 2, padding: '3px 14px', borderRadius: 4, border: `2px solid ${border}`, flexShrink: 0,
   });
 }
@@ -328,7 +329,7 @@ function header({ king, whale, biggums, streak, status, state, kind, name }) {
         statusChip(status, '#FFFFFF')));
   }
 
-  return d({ background: status.bg, justifyContent: 'space-between', alignItems: 'center', padding: '6px 20px' },
+  return d({ background: status.fill || status.bg, justifyContent: 'space-between', alignItems: 'center', padding: '6px 20px' },
     t(status.label, { fontStyle: 'italic', fontWeight: 800, fontSize: 30, color: status.fg, letterSpacing: 2, flexShrink: 0 }),
     t(kind, { fontWeight: 700, fontSize: 18, color: status.fg, letterSpacing: 2, marginLeft: 12, textAlign: 'right' }));
 }
@@ -431,7 +432,7 @@ function statsRow(bet, status, theme, { king, whale, biggums, streak }) {
     t(text, { fontSize: String(text).length > 8 ? 30 : 38, fontWeight: 800, color }));
 
   // The payout box is the theme colour, except when the bet didn't pay
-  let payout = { fill: { background: status.bg }, color: status.fg };
+  let payout = { fill: { background: status.fill || status.bg }, color: status.fg };
   if (king || whale || biggums || streak) {
     if (streak) payout = { fill: { background: streak.design.pay[0] }, color: streak.design.pay[1] };
     else if (king) payout = { fill: { backgroundImage: GOLD }, color: '#1B1200' };

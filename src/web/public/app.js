@@ -6675,12 +6675,11 @@ async function loadProfilePage(targetDiscordId) {
 
     // Badge pills
     const badgeHtml = (p.badges || []).map(b =>
-      `<span class="pf-badge" style="background:${b.color || '#5865f2'}22; color:${b.color || '#5865f2'}; border:1px solid ${b.color || '#5865f2'}44">${b.emoji} ${b.name.replace(/^[^\w\s]+\s*/, '')}</span>`
+      `<span class="pf-badge" style="background:${b.color || '#5865f2'}22; color:${b.color || '#5865f2'}; border:1px solid ${b.color || '#5865f2'}44">${b.name.replace(/^[^\w\s]+\s*/, '')}</span>`
     ).join('');
 
     // Streak display
     const streak = p.streak || {};
-    const streakIcon = streak.type === 'win' ? '🔥' : streak.type === 'loss' ? '❄️' : '—';
     const streakText = streak.count > 0 ? `${streak.count}${streak.type === 'win' ? 'W' : 'L'}` : 'None';
     const streakColor = streak.type === 'win' ? 'var(--color-win)' : streak.type === 'loss' ? 'var(--color-loss)' : 'var(--text-muted)';
 
@@ -6696,7 +6695,7 @@ async function loadProfilePage(targetDiscordId) {
     const topTeams = p.topTeams || [];
     const teamsHtml = topTeams.length > 0
       ? topTeams.map((t, i) => {
-          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+          const medal = `<b style="color:var(--color-gold)">${i+1}.</b>`;
           const tColor = t.netUnits >= 0 ? 'var(--color-win)' : 'var(--color-loss)';
           return `<div class="pf-row">
             <span class="pf-row-label">${medal} ${t.team}</span>
@@ -6807,7 +6806,7 @@ async function loadProfilePage(targetDiscordId) {
         <div class="pf-rows">
           <div class="pf-row">
             <span class="pf-row-label">Current Streak</span>
-            <span class="pf-row-value" style="color:${streakColor}">${streakIcon} ${streakText}</span>
+            <span class="pf-row-value" style="color:${streakColor}">${streakText}</span>
           </div>
           <div class="pf-row">
             <span class="pf-row-label">Best Win Streak</span>
