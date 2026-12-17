@@ -379,6 +379,9 @@ function setupEventListeners() {
             opt.textContent = m.displayName;
             behalfSelect.appendChild(opt);
           });
+          // This list can arrive after an edit has opened, so put the slip's owner back
+          behalfSelect.disabled = false;
+          if (document.getElementById('submit-btn').dataset.editMode && editingBetData) showEditOwner(editingBetData);
         }).catch(() => {});
       } else {
         behalfRow.classList.add('hidden');
@@ -1769,6 +1772,11 @@ function resetForm() {
   document.getElementById('guild-select').disabled = false;
   document.getElementById('channel-select').disabled = false;
   document.getElementById('bet-type').disabled = false;
+  const behalf = document.getElementById('behalf-select');
+  behalf.querySelectorAll('[data-edit-owner]').forEach(o => o.remove());
+  behalf.disabled = false;
+  behalf.value = '';
+  document.getElementById('admin-behalf-row').classList.toggle('hidden', !guildPerms?.isAdmin);
 
   // Restore slip header
   document.getElementById('slip-title').textContent = 'New Bet Slip';
@@ -4556,6 +4564,27 @@ function openEditModal(betId) {
   fetchBetForEdit(betId);
 }
 
+// Editing someone else's slip: keep their name in "Place Bet For" (locked, ownership never changes)
+async function showEditOwner(bet) {
+  const row = document.getElementById('admin-behalf-row');
+  const select = document.getElementById('behalf-select');
+  if (!bet.discordId || bet.discordId === currentUser?.discordId) { row.classList.add('hidden'); return; }
+  const option = document.createElement('option');
+  option.dataset.editOwner = '1';
+  option.value = bet.discordId;
+  option.textContent = 'Loading name...';
+  select.appendChild(option);
+  select.value = bet.discordId;
+  select.disabled = true;
+  row.classList.remove('hidden');
+  try {
+    const members = await fetch(`/api/guilds/${bet.guildId}/members`).then(r => r.json());
+    option.textContent = members.find(m => m.id === bet.discordId)?.displayName || 'Original bettor';
+  } catch (err) {
+    option.textContent = 'Original bettor';
+  }
+}
+
 async function fetchBetForEdit(betId) {
   try {
     const res = await fetch(`/api/bets/${betId}`);
@@ -4580,7 +4609,7 @@ async function fetchBetForEdit(betId) {
     // Hide non-editable fields
     // The server stays fixed, but the channel can be changed (the card moves to the new channel)
     document.getElementById('whale-row').classList.add('hidden');
-    document.getElementById('admin-behalf-row').classList.add('hidden');
+    showEditOwner(bet);
 
     // Remove required from hidden selects so form can submit
     document.getElementById('guild-select').required = false;
