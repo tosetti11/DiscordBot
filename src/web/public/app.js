@@ -3114,6 +3114,8 @@ function initLeaderboardPage() {
   lbGuild.addEventListener('change', loadFullLeaderboard);
   document.getElementById('lb-type').addEventListener('change', renderLeaderboard);
   document.getElementById('lb-category').addEventListener('change', renderLeaderboard);
+  wireLbTabs('lb-metrics', 'lb-category');
+  wireLbTabs('lb-boards', 'lb-type');
 
   if (currentUser.guilds.length === 1) {
     autoSelectGuild(lbGuild);
@@ -3121,6 +3123,18 @@ function initLeaderboardPage() {
     lbGuild.value = currentUser.guilds[0].id;
     lbGuild.dispatchEvent(new Event('change'));
   }
+}
+
+function wireLbTabs(barId, selectId) {
+  const bar = document.getElementById(barId);
+  bar.onclick = (ev) => {
+    const button = ev.target.closest('button');
+    if (!button) return;
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === button));
+    const select = document.getElementById(selectId);
+    select.value = button.dataset.value;
+    select.dispatchEvent(new Event('change'));
+  };
 }
 
 async function loadFullLeaderboard() {
@@ -3180,10 +3194,7 @@ function renderLeaderboard() {
   };
   const catLabel = categoryLabels[category] || category;
 
-  let html = '<div class="lb-board">';
-  sorted.forEach((entry, i) => {
-    const rankDisplay = `${i + 1}`;
-    const decided = entry.wins + entry.losses;
+  const cards = sorted.map((entry, i) => {
     const record = `${entry.wins}W-${entry.losses}L-${entry.pushes}P`;
 
     let primaryVal = '';
@@ -3215,18 +3226,29 @@ function renderLeaderboard() {
         break;
     }
 
-    html += `
-      <div class="lb-entry ${i < 3 ? 'lb-entry-top' : ''}">
-        <div class="lb-entry-rank">${rankDisplay}</div>
+    const value = `<div class="lb-entry-primary ${primaryClass}">${primaryVal}</div>`;
+    if (i < 3) {
+      return `<div class="lb-pod lb-pod-${i + 1}">
+        <div class="lb-entry-rank">${i + 1}</div>
+        <div class="lb-entry-name">${esc(entry.displayName)}</div>
+        ${value}
+        <div class="lb-entry-record">${record}</div>
+        ${buildFollowBtn(entry.discordId)}
+      </div>`;
+    }
+    return `<div class="lb-entry">
+        <div class="lb-entry-rank">${i + 1}</div>
         <div class="lb-entry-info">
           <div class="lb-entry-name">${esc(entry.displayName)}</div>
           <div class="lb-entry-record">${record} · ${entry.winPct}% · ROI ${entry.roi}%</div>
         </div>
-        <div class="lb-entry-primary ${primaryClass}">${primaryVal}</div>
+        ${value}
         ${buildFollowBtn(entry.discordId)}
       </div>`;
   });
-  html += '</div>';
+  // Podium order on screen: 2nd, 1st, 3rd
+  const podium = [cards[1], cards[0], cards[2]].map(c => c || '<div></div>').join('');
+  const html = `<div class="lb-podium">${podium}</div><div class="lb-board">${cards.slice(3).join('')}</div>`;
   wrap.innerHTML = html;
 }
 
@@ -3453,30 +3475,45 @@ let betsInitialized = false;
 let betsGuildPerms = {};
 let currentBetsTab = 'my';
 
-function switchBetsTab(tab) {
-  currentBetsTab = tab;
-  document.querySelectorAll('.bets-toggle-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
-  });
+let betsStatus = 'open';
 
-  // Show/hide filters that only apply to "My Bets"
-  const filtersOnly = document.querySelectorAll('#bets-user, #bets-sport, #bets-search');
-  filtersOnly.forEach(el => {
-    if (tab === 'tailed') el.classList.add('hidden');
-    else if (el.id === 'bets-user' && betsGuildPerms.isAdmin) el.classList.remove('hidden');
-    else if (el.id !== 'bets-user') el.classList.remove('hidden');
+// Count what each status tab holds, and return the slips for the chosen one
+function filterByStatus(bets) {
+  document.querySelectorAll('#bets-tabs button').forEach(b => {
+    const n = b.dataset.status ? bets.filter(bet => bet.status === b.dataset.status).length : bets.length;
+    b.querySelector('small').textContent = n >= 1000 ? '999+' : n;
   });
+  return (betsStatus ? bets.filter(bet => bet.status === betsStatus) : bets).slice(0, 50);
+}
 
-  if (tab === 'tailed') {
-    loadTailedBets();
-  } else {
-    loadBets();
-  }
+function reloadBets() {
+  currentBetsTab = document.getElementById('bets-user').value === '__tailed' ? 'tailed' : 'my';
+  // Tailed slips come from their own endpoint, which has no sport or text filter
+  ['bets-sport', 'bets-search'].forEach(id => document.getElementById(id).classList.toggle('hidden', currentBetsTab === 'tailed'));
+  stopLiveTrackers();
+  if (currentBetsTab === 'tailed') loadTailedBets();
+  else loadBets();
+}
+
+function wireBetFilters() {
+  const tabs = document.getElementById('bets-tabs');
+  tabs.onclick = (ev) => {
+    const button = ev.target.closest('button');
+    if (!button) return;
+    betsStatus = button.dataset.status;
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === button));
+    reloadBets();
+  };
+  document.getElementById('bets-sport').onchange = reloadBets;
+  document.getElementById('bets-user').onchange = reloadBets;
+  let typing;
+  document.getElementById('bets-search').oninput = () => { clearTimeout(typing); typing = setTimeout(reloadBets, 350); };
 }
 
 function initBetsPage() {
   if (betsInitialized) return;
   betsInitialized = true;
+  wireBetFilters();
 
   const sel = document.getElementById('bets-guild');
   sel.innerHTML = '<option value="">Server</option>';
@@ -3500,14 +3537,13 @@ function initBetsPage() {
     }
 
     const userSel = document.getElementById('bets-user');
+    const own = '<option value="">Mine</option><option value="__tailed">Tailed</option>';
+    const chosen = userSel.value;
+    userSel.innerHTML = own;
     if (betsGuildPerms.isAdmin) {
-      userSel.classList.remove('hidden');
-      // Fetch members for the picker
       try {
-        const membersRes = await fetch(`/api/guilds/${guildId}/members`);
-        const members = await membersRes.json();
-        // Keep the first two options (My Bets, All Members), then add members
-        userSel.innerHTML = '<option value="">My Bets</option><option value="all">All Members</option>';
+        const members = await fetch(`/api/guilds/${guildId}/members`).then(r => r.json());
+        userSel.innerHTML = own + '<option value="all">Everyone</option>';
         members.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.id;
@@ -3515,16 +3551,10 @@ function initBetsPage() {
           userSel.appendChild(opt);
         });
       } catch (e) {}
-    } else {
-      userSel.classList.add('hidden');
-      userSel.value = '';
     }
+    userSel.value = [...userSel.options].some(o => o.value === chosen) ? chosen : '';
 
-    if (currentBetsTab === 'tailed') {
-      loadTailedBets();
-    } else {
-      loadBets();
-    }
+    reloadBets();
   });
 
   // Auto-select: single guild hides picker, multi-guild selects first
@@ -3540,19 +3570,15 @@ async function loadTailedBets() {
   const guildId = document.getElementById('bets-guild').value;
   if (!guildId) return;
 
-  const status = document.getElementById('bets-status').value;
   const container = document.getElementById('bets-list');
   container.innerHTML = '<p class="empty-state">Loading...</p>';
 
-  const params = new URLSearchParams();
-  if (status) params.set('status', status);
-
   try {
-    const res = await fetch(`/api/guilds/${guildId}/tailed-bets?${params}`);
-    const bets = await res.json();
+    const res = await fetch(`/api/guilds/${guildId}/tailed-bets`);
+    const bets = filterByStatus(await res.json());
 
     if (!bets || bets.length === 0) {
-      container.innerHTML = '<p class="empty-state">You haven\'t tailed any bets in this server yet.</p>';
+      container.innerHTML = '<p class="empty-state">No tailed slips here.</p>';
       return;
     }
 
@@ -3649,13 +3675,12 @@ async function loadBets() {
   // Ensure follow set is loaded for this guild
   if (guildId !== followGuildId) loadFollowing(guildId);
 
-  const status = document.getElementById('bets-status').value;
   const sport = document.getElementById('bets-sport').value;
   const search = document.getElementById('bets-search').value.trim();
   const userFilter = document.getElementById('bets-user').value;
 
   const params = new URLSearchParams();
-  if (status) params.set('status', status);
+  params.set('limit', '1000');
   if (sport) params.set('sport', sport);
   if (search) params.set('search', search);
 
@@ -3673,7 +3698,7 @@ async function loadBets() {
 
   try {
     const res = await fetch(`/api/guilds/${guildId}/bets?${params}`);
-    const bets = await res.json();
+    const bets = filterByStatus(await res.json());
 
     if (!bets || bets.length === 0) {
       container.innerHTML = '<p class="empty-state">No bets found matching your filters.</p>';

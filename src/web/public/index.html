@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GamblingKing">
   <link rel="apple-touch-icon" href="/TheGamblingKing.jpg?v=2">
-  <link rel="stylesheet" href="/style.css?v=56">
-  <link rel="stylesheet" href="/shell.css?v=1">
+  <link rel="stylesheet" href="/style.css?v=57">
+  <link rel="stylesheet" href="/shell.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 </head>
 <body class="next">
@@ -1200,7 +1200,7 @@
           </button>
         </div>
 
-        <div class="lb-controls">
+        <div class="lb-controls hidden">
           <div class="form-row">
             <div class="form-group">
               <label for="lb-guild">Server</label>
@@ -1230,6 +1230,15 @@
           </div>
         </div>
 
+        <div class="gk-seg" id="lb-metrics">
+          <button type="button" class="on" data-value="netUnits">Units</button>
+          <button type="button" data-value="winPct">Win %</button>
+          <button type="button" data-value="roi">ROI</button>
+          <button type="button" data-value="wins">Wins</button>
+          <button type="button" data-value="totalBets">Bets</button>
+          <button type="button" data-value="unitsWagered">Wagered</button>
+        </div>
+
         <div id="lb-loading" class="stats-loading hidden">
           <div class="loading-spinner"></div>
           <p>Loading rankings...</p>
@@ -1242,6 +1251,12 @@
 
         <div id="lb-content" class="hidden">
           <div id="lb-table-wrap"></div>
+        </div>
+
+        <div class="gk-seg" id="lb-boards">
+          <button type="button" class="on" data-value="personal">Personal</button>
+          <button type="button" data-value="tailing">Tailing</button>
+          <button type="button" data-value="whale">Whale</button>
         </div>
       </div>
     </main>
@@ -1281,30 +1296,21 @@
         <div class="bets-header">
           <h2>Bets</h2>
           <p class="slip-subtitle">View, close, edit, or delete bets</p>
-          <div class="bets-toggle">
-            <button class="bets-toggle-btn active" data-tab="my" onclick="switchBetsTab('my')">My Bets</button>
-            <button class="bets-toggle-btn" data-tab="tailed" onclick="switchBetsTab('tailed')">Tailed</button>
-          </div>
         </div>
 
         <!-- Filters -->
-        <div class="bets-controls">
-          <div class="bets-filters">
-            <select id="bets-guild" class="form-select filter-select">
-              <option value="">Server</option>
-            </select>
-            <select id="bets-user" class="form-select filter-select hidden">
-              <option value="">My Bets</option>
-              <option value="all">All Members</option>
-            </select>
-            <select id="bets-status" class="form-select filter-select">
-              <option value="">All Statuses</option>
-              <option value="open">Open</option>
-              <option value="win">Win</option>
-              <option value="loss">Loss</option>
-              <option value="push">Push</option>
-            </select>
-            <select id="bets-sport" class="form-select filter-select">
+        <div class="gk-seg" id="bets-tabs">
+          <button type="button" class="on" data-status="open">Open<small></small></button>
+          <button type="button" data-status="win">Won<small></small></button>
+          <button type="button" data-status="loss">Lost<small></small></button>
+          <button type="button" data-status="">All<small></small></button>
+        </div>
+        <div class="gk-filters">
+          <select id="bets-guild" class="form-select filter-select">
+            <option value="">Server</option>
+          </select>
+          <input type="search" id="bets-search" class="form-input" placeholder="Search...">
+          <select id="bets-sport" class="form-select filter-select" aria-label="Sport">
               <option value="">All Sports</option>
               <option value="nfl">NFL</option>
               <option value="nba">NBA</option>
@@ -1325,10 +1331,11 @@
               <option value="wnba">WNBA</option>
               <option value="esports">Esports</option>
               <option value="other">Other</option>
-            </select>
-            <input type="text" id="bets-search" class="form-input filter-search" placeholder="Search pick or note...">
-          </div>
-          <button class="btn btn-accent" onclick="currentBetsTab === 'tailed' ? loadTailedBets() : loadBets()">Search</button>
+          </select>
+          <select id="bets-user" class="form-select filter-select" aria-label="Whose bets">
+            <option value="">Mine</option>
+            <option value="__tailed">Tailed</option>
+          </select>
         </div>
 
         <!-- Bet List -->
@@ -2170,9 +2177,9 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="/app.js?v=84"></script>
+  <script src="/app.js?v=85"></script>
   <script src="/suggest.js?v=4" defer></script>
-  <script src="/shell.js?v=1" defer></script>
+  <script src="/shell.js?v=2" defer></script>
   <!-- Redesign preview: ?preview=1 turns it on for this device only, ?preview=0 turns it off -->
 
 </body>
