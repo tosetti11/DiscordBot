@@ -1,0 +1,74 @@
+/* The approved design, on top of shell.css (see look.js) */
+body.lkon .header-title { font-size:26px; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.lkon .app-header .header-right { display:none; }
+body.lkon .app-header { justify-content:space-between; }
+body.lkon .lk-profile { width:44px; height:44px; flex:none; border-radius:50%; border:2px solid #D9A92E; background:transparent; color:#E9C35A; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+body.lkon .chat-fab { display:none; }
+#home-page > .gk-page:not(.lk), #more-page > .gk-page:not(.lk) { display:none; }
+.lk { gap:12px; }
+.lk-sub { display:block; font-size:13px; font-weight:600; color:#B9AD8A; }
+body.lkon .lk-link { align-self:flex-start; background:none; border:0; padding:0; min-height:32px; color:#E9C35A; font:700 14px Barlow,sans-serif; text-decoration:underline; cursor:pointer; }
+body.lkon .lk-get { display:flex; align-items:center; gap:12px; text-align:left; border:0; border-radius:14px; padding:12px 14px; background:var(--gk-gold); color:#1B1200; cursor:pointer; }
+.lk-get > span { flex:1; } .lk-get b { display:block; font:800 21px 'Barlow Condensed',sans-serif; text-transform:uppercase; } .lk-get small { font-size:13px; font-weight:600; }
+.lk-list { display:flex; flex-direction:column; gap:12px; }
+body.lkon .lk-ticket { display:block; width:100%; text-align:left; border:0; border-radius:16px; padding:2px; color:#F7F0DC; cursor:pointer; background:conic-gradient(from var(--gk-a), #6B4E10, #C9981F 60deg, #FFF8D0 90deg, #C9981F 120deg, #6B4E10 180deg, #C9981F 240deg, #FFF8D0 270deg, #C9981F 300deg, #6B4E10); animation:gk-orbit 4s linear infinite; }
+.lk-inner, .lk-body { display:flex; flex-direction:column; }
+.lk-inner { background:#0C0903; border-radius:14px; overflow:hidden; }
+.lk-body { padding:12px; gap:8px; }
+.lk-band { display:flex; justify-content:space-between; align-items:center; padding:6px 12px; background:var(--gk-gold); color:#1B1200; font:italic 800 17px 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+.lk-band em { font:800 11px Barlow,sans-serif; background:#0C0903; color:#E9C35A; border-radius:5px; padding:2px 8px; }
+.lk-pick { font:italic 800 28px 'Barlow Condensed',sans-serif; text-transform:uppercase; line-height:1.05; }
+.lk-body .gk-stat { display:block; }
+body.lkon .lk-row { display:flex; justify-content:space-between; gap:10px; align-items:center; min-height:52px; padding:0 14px; border-radius:14px; border:1px solid #3A2E10; background:#171207; color:#F7F0DC; font:700 16px Barlow,sans-serif; text-align:left; cursor:pointer; }
+.lk-row span { font-size:13px; white-space:nowrap; }
+.lk-step { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; }
+.lk-step i { width:28px; height:28px; flex:none; border-radius:50%; background:var(--gk-gold); color:#1B1200; font-style:normal; font-weight:800; display:flex; align-items:center; justify-content:center; }
+body.lkon .lk .gk-tile { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:96px; }
+.lk .gk-tile svg { color:#E9C35A; }
+
+/* My Bets */
+body.lkon #bets-page .bets-header, body.lkon #bets-tabs, body.lkon #bets-page > .gk-seg, body.lkon #closebets-page > .gk-seg { display:none; }
+body.lkon #bets-page .bets-container, body.lkon #leaderboard-page .lb-container { background:none; border:0; box-shadow:none; padding-left:0; padding-right:0; }
+body.lkon .gk-filters { display:none; }
+body.lkon .gk-filters.lk-open { display:flex; }
+body.lkon #bets-page .bets-container > .lk-link { display:block; margin:0 auto 8px; color:#B9AD8A; }
+body.lkon .ticket-header { background:var(--gk-gold); border:0; display:flex; justify-content:space-between; align-items:center; padding:6px 12px; }
+body.lkon .ticket-brand-logo, body.lkon .ticket-brand-sep, body.lkon .ticket-divider, body.lkon .ticket-sport-row, body.lkon .ticket-footer { display:none; }
+body.lkon .ticket-brand-user { color:#1B1200; font:italic 800 17px 'Barlow Condensed',sans-serif; }
+body.lkon .ticket .ticket-status { background:#0C0903; color:#E9C35A; box-shadow:none; border:0; border-radius:5px; padding:2px 8px; font:800 11px Barlow,sans-serif; letter-spacing:0; }
+body.lkon .ticket .ticket-status-loss { background:#B3141F; color:#fff; }
+body.lkon .ticket.status-open:has(.tracker-live) .ticket-status { background:#FF6B74; color:#0C0903; font-size:0; }
+body.lkon .ticket.status-open:has(.tracker-live) .ticket-status::after { content:'LIVE'; font-size:11px; }
+body.lkon .ticket-body { padding:12px 12px 0; }
+body.lkon .ticket-pick { font-size:28px; }
+body.lkon .ticket-stat-value { font-size:28px; }
+body.lkon .ticket-stat-payout { color:#E9C35A; }
+body.lkon .ticket.status-loss .ticket-stat-payout { color:#FF6B74; }
+body.lkon .ticket-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:0 12px 12px; }
+body.lkon .ticket-actions .ticket-btn { min-height:44px; font-size:18px; border-radius:10px; }
+body.lkon .ticket-actions .ticket-btn-del { grid-column:1 / -1; border:0; min-height:28px; font:600 12px Barlow,sans-serif; text-transform:none; color:#B9AD8A; }
+
+/* The Court */
+body.lkon .lb-header, body.lkon #leaderboard-page .lb-controls { display:none; }
+body.lkon .lb-podium { grid-template-columns:minmax(0,1fr); gap:12px; }
+body.lkon .lb-pod-1 { order:-1; padding:16px; }
+body.lkon .lb-pod-1::before { content:''; width:56px; height:43px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 50' fill='%23E9C35A'%3E%3Cpath d='M4 12l15 13L32 4l13 21 15-13-6 30H10z'/%3E%3Crect x='10' y='44' width='44' height='6' rx='2'/%3E%3C/svg%3E") center/contain no-repeat; }
+body.lkon .lb-pod-1 .lb-entry-rank { display:none; }
+body.lkon .lb-pod-1 .lb-entry-name { font:italic 800 30px 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+body.lkon .lb-pod-1 .lb-entry-primary::after { content:attr(data-after); }
+body.lkon .lb-pod-2, body.lkon .lb-pod-3 { flex-direction:row; padding:0 12px; min-height:56px; gap:12px; text-align:left; }
+body.lkon .lb-pod-2 .lb-entry-name, body.lkon .lb-pod-3 .lb-entry-name { flex:1; min-width:0; }
+body.lkon .lb-pod-2 .lb-entry-primary, body.lkon .lb-pod-3 .lb-entry-primary { width:auto; flex:none; }
+body.lkon .lb-pod-2 .lb-entry-record, body.lkon .lb-pod-3 .lb-entry-record { display:none; }
+body.lkon .lk-me, body.lkon .lk-me:hover { --fill:#2A2008; }
+body.lkon #lb-table-wrap .lb-board { display:flex; flex-direction:column; gap:12px; }
+
+/* spacing and lines as drawn */
+body.lkon .gk-stat { border:0; }
+body.lkon #bets-page .bets-container, body.lkon #leaderboard-page .lb-container { padding-top:0; margin-top:0; }
+body.lkon .ticket:not(.status-loss):not(.status-push):not(.status-void) { --fill:#0C0903; }
+body.lkon .ticket-actions, body.lkon .ticket-stats, body.lkon .ticket-live-tracker { border-top:0; }
+body.lkon .qs .qs-value input { width:58px; min-width:0; }
+body.lkon .lb-entry .follow-btn, body.lkon .lb-pod .follow-btn { filter:grayscale(1); opacity:.7; }
+body.lkon .lb-page-header { display:flex; flex-direction:column-reverse; align-items:center; }
+body.lkon .lb-page-header h2, body.lkon .lb-page-header .slip-subtitle { display:none; }

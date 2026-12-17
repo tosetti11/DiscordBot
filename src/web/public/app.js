@@ -3139,7 +3139,7 @@ async function loadFullLeaderboard() {
   document.getElementById('lb-empty').classList.add('hidden');
 
   try {
-    const res = await fetch(`/api/guilds/${guildId}/leaderboard/full`);
+    const res = await fetch(`/api/guilds/${guildId}/leaderboard/full?period=${window.lbPeriod || ''}`);
     lbData = await res.json();
     document.getElementById('lb-loading').classList.add('hidden');
 
@@ -3476,6 +3476,7 @@ function filterByStatus(bets) {
     const n = b.dataset.status ? bets.filter(bet => bet.status === b.dataset.status).length : bets.length;
     b.querySelector('small').textContent = n >= 1000 ? '999+' : n;
   });
+  if (betsStatus === 'settled') return bets.filter(bet => bet.status !== 'open').slice(0, 50);
   return (betsStatus ? bets.filter(bet => bet.status === betsStatus) : bets).slice(0, 50);
 }
 

@@ -1066,8 +1066,9 @@ function createWebServer() {
       const userGuild = req.user.guilds.find(g => g.id === guildId);
       if (!userGuild) return res.status(403).json({ error: 'Not in this guild' });
 
-      // Personal bets leaderboard
-      const allBets = await db.getAllBetsInGuild(guildId, { limit: 10000 });
+      // Personal bets leaderboard, optionally only this month or this season
+      const since = getDateRange(req.query.period);
+      const allBets = (await db.getAllBetsInGuild(guildId, { limit: 10000 })).filter(b => !since || new Date(b.created_at) >= new Date(since));
       const guild = discordClient?.guilds.cache.get(guildId);
 
       // Build per-user stats from bets
