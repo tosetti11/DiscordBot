@@ -1608,6 +1608,11 @@ async function handleSubmit(e) {
       body.onBehalfOf = behalfVal;
     }
 
+    // Games chosen in the picker carry their ESPN id, so the server doesn't have to guess from names
+    const pickedId = (b, sport) => window.pickedGameId?.(sport || b.sport, b.teamA, b.teamB) || undefined;
+    if (body.legs) body.legs.forEach(leg => { leg.espnGameId = pickedId(leg); });
+    else body.espnGameId = pickedId(body, body.sport);
+
     // ── Edit mode: PATCH existing bet instead of creating new one ──
     const editBetId = submitBtn.dataset.editMode;
     if (editBetId) {
@@ -1645,6 +1650,7 @@ async function handleSubmit(e) {
             matchPlayerB2: leg.matchPlayerB2 || null,
             matchPlayerC: leg.matchPlayerC || null,
           };
+          if (leg.espnGameId) legPatch.espnGameId = leg.espnGameId;
           // Only include overUnder if it was set (total bets)
           if (leg.overUnder) legPatch.overUnder = leg.overUnder;
           // Reconstruct pick for futures legs
@@ -1656,6 +1662,7 @@ async function handleSubmit(e) {
       } else {
         // Single bet fields
         patchBody.sport = body.sport;
+        patchBody.espnGameId = body.espnGameId;
         patchBody.betCategory = body.betCategory;
         patchBody.wagerType = body.wagerType;
         patchBody.teamA = body.teamA || null;

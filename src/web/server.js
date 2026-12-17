@@ -1992,11 +1992,11 @@ function createWebServer() {
 
         // Re-resolve ESPN game ID if any game-identifying fields changed and the bet is not retro/futures
         const espnTriggerFields = ['sport', 'team_a', 'team_b', 'event_start_time'];
-        const espnShouldResolve = espnTriggerFields.some(f => fields[f] !== undefined) || (!bet.espn_game_id && mergedBet.status === 'open');
+        const espnShouldResolve = !!req.body.espnGameId || espnTriggerFields.some(f => fields[f] !== undefined) || (!bet.espn_game_id && mergedBet.status === 'open');
         if (espnShouldResolve && mergedBet.bet_category !== 'futures' && !bet.is_retro && mergedBet.sport) {
           try {
-            const resolved = await espn.resolveGameId(
-              mergedBet.sport, mergedBet.team_a, mergedBet.team_b, mergedBet.event_start_time
+            const resolved = await findBetGame(
+              req.body.espnGameId, mergedBet.sport, mergedBet.team_a, mergedBet.team_b, mergedBet.event_start_time
             );
             if (resolved) fields.espn_game_id = resolved.gameId;
           } catch (e) {
@@ -2092,7 +2092,7 @@ function createWebServer() {
               const lTeamA = legFields.team_a || leg.teamA || null;
               const lTeamB = leg.teamB || null;
               const lTime = legFields.event_start_time || leg.eventStartTime || null;
-              const lResolved = await espn.resolveGameId(lSport, lTeamA, lTeamB, lTime);
+              const lResolved = await findBetGame(leg.espnGameId, lSport, lTeamA, lTeamB, lTime);
               if (lResolved) legFields.espn_game_id = lResolved.gameId;
             } catch (e) {
               console.error('[ESPN] Edit leg game ID resolve error:', e.message);
@@ -4122,8 +4122,8 @@ IMPORTANT RULES:
           }
           if (record.bet_category !== 'futures' && record.sport) {
             try {
-              const resolved = await espn.resolveGameId(
-                record.sport, record.team_a, record.team_b, record.event_start_time
+              const resolved = await findBetGame(
+                legs[record.leg_number - 1]?.espnGameId, record.sport, record.team_a, record.team_b, record.event_start_time
               );
               if (resolved) {
                 record.espn_game_id = resolved.gameId;
@@ -4395,7 +4395,7 @@ IMPORTANT RULES:
         // Resolve ESPN game ID for live tracking
         if (betCategory !== 'futures' && sport) {
           try {
-            const resolved = await espn.resolveGameId(sport, safeTeamA, safeTeamB, eventStartTime);
+            const resolved = await findBetGame(req.body.espnGameId, sport, safeTeamA, safeTeamB, eventStartTime);
             if (resolved) {
               betData.espn_game_id = resolved.gameId;
             } else if (espn.ESPN_SUPPORTED.has(sport)) {
@@ -4983,6 +4983,16 @@ IMPORTANT RULES:
     if (!m) return null;
     const month = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3 + 1;
     return `${new Date().getFullYear()}${String(month).padStart(2, '0')}${m[2].padStart(2, '0')}`;
+  }
+
+  // The game for a bet. A game chosen in the app's picker comes with its ESPN id, so use that rather than
+  // guessing again from team names; it must still exist and involve a team on the slip.
+  async function findBetGame(pickedId, sport, teamA, teamB, eventStartTime) {
+    if (pickedId && /^\d{4,15}$/.test(String(pickedId))) {
+      const game = await espn.findGameById(sport, String(pickedId), etDay(eventStartTime));
+      if (game && (espn.matchTeamToGame(teamA, [game]) || espn.matchTeamToGame(teamB, [game]))) return { gameId: game.id, game };
+    }
+    return espn.resolveGameId(sport, teamA, teamB, eventStartTime);
   }
 
   app.get('/api/live-tracker/:betId', authMiddleware, async (req, res) => {

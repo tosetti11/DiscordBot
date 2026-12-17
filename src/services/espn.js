@@ -194,6 +194,7 @@ async function getTodaysGames(sport, dateStr) {
           name: home.team?.displayName || 'Home',
           abbreviation: home.team?.abbreviation || '',
           shortName: home.team?.shortDisplayName || home.team?.displayName || '',
+          location: home.team?.location || '',
           score: parseInt(home.score) || 0,
           logo: home.team?.logo || null,
           color: home.team?.color ? `#${home.team.color}` : '#555',
@@ -205,6 +206,7 @@ async function getTodaysGames(sport, dateStr) {
           name: away.team?.displayName || 'Away',
           abbreviation: away.team?.abbreviation || '',
           shortName: away.team?.shortDisplayName || away.team?.displayName || '',
+          location: away.team?.location || '',
           score: parseInt(away.score) || 0,
           logo: away.team?.logo || null,
           color: away.team?.color ? `#${away.team.color}` : '#555',
@@ -617,7 +619,10 @@ async function getAllTodaysGames() {
 function matchTeamToGame(teamName, games) {
   if (!teamName || !games?.length) return null;
 
-  const needle = teamName.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  // Both the typed name and ESPN's names go through this, so "A&M-Corpus Christi" or "Saint Joseph's"
+  // compare the same way on both sides
+  const clean = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  const needle = clean(teamName);
 
   // Word-boundary match: ensures short abbreviations like "la" don't match
   // inside longer words like "colorado". Uses \b regex anchors so "la" matches
@@ -631,22 +636,14 @@ function matchTeamToGame(teamName, games) {
   // and prefer a game where a team's full name equals the needle before any partial match
   const needles = [needle];
   if (/ st$/.test(needle)) needles.push(needle.replace(/ st$/, ' state'));
-  const namesOf = (g) => [g.home, g.away].flatMap(t => [t.abbreviation, t.shortName, t.name].map(n => n.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim()));
+  const namesOf = (g) => [g.home, g.away].flatMap(t => [t.abbreviation, t.shortName, t.name, t.location].map(clean).filter(Boolean));
   for (const game of games) {
     if (namesOf(game).some(n => needles.includes(n))) return game;
   }
 
   for (const game of games) {
-    const homeNames = [
-      game.home.abbreviation.toLowerCase(),
-      game.home.shortName.toLowerCase(),
-      game.home.name.toLowerCase(),
-    ];
-    const awayNames = [
-      game.away.abbreviation.toLowerCase(),
-      game.away.shortName.toLowerCase(),
-      game.away.name.toLowerCase(),
-    ];
+    const homeNames = [game.home.abbreviation, game.home.shortName, game.home.name].map(clean).filter(Boolean);
+    const awayNames = [game.away.abbreviation, game.away.shortName, game.away.name].map(clean).filter(Boolean);
 
     if (needles.some(nd => homeNames.some(n => n === nd || wordMatch(n, nd) || wordMatch(nd, n)))) return game;
     if (needles.some(nd => awayNames.some(n => n === nd || wordMatch(n, nd) || wordMatch(nd, n)))) return game;

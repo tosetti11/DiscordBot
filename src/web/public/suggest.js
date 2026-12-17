@@ -436,7 +436,7 @@
     swapBtn.addEventListener('click', () => { swapValues(); syncSwap(); });
 
     const api = {
-      root, aInput, bInput, refresh, syncSwap,
+      root, aInput, bInput, refresh, syncSwap, state,
       onUserEdit(input) {
         if ((input === aInput || input === bInput) && state.side) { state.side = null; state.spreadAuto = false; drawChosen(); }
       },
@@ -446,6 +446,15 @@
     refresh();
     return api;
   }
+
+  // ESPN id of the picked game whose two teams are the ones on the slip (nothing for hand-added games)
+  window.pickedGameId = (sport, teamA, teamB) => {
+    const typed = [teamA, teamB].filter(Boolean);
+    if (!typed.length) return null;
+    const hit = strips.find(({ state }) => state.game && !state.game.manual && state.sport === sport
+      && typed.every(t => ['away', 'home'].some(k => [state.game[k].short, state.game[k].name, state.game[k].abbr].some(n => n && sameName(n, t)))));
+    return hit ? hit.state.game.id : null;
+  };
 
   // The slip builds and rebuilds its boxes (parlay legs especially), so look for new ones regularly
   function scan() {
