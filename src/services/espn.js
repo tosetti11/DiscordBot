@@ -1380,6 +1380,9 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
         return null;
       }
 
+      // An empty stat line on a finished game means did not play → push, not a loss off a stat of 0
+      if (game.state === 'post' && !Object.keys(playerData.stats || {}).length) return 'push';
+
       // Check for DNP: player in box score but played 0 minutes (NBA/NFL/NHL)
       const minRaw = playerData.stats?.min || playerData.stats?.minutes;
       if (game.state === 'post' && minRaw !== undefined) {

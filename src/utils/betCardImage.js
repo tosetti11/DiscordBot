@@ -175,6 +175,12 @@ async function fetchLivePropStat(sport, espnGameId, playerName, propDescription,
       } catch { /* MLB API unavailable, keep ESPN value */ }
     }
 
+    // Listed in the box score with an empty stat line: hasn't played. Say so instead of showing only the score.
+    if (playerData && !Object.keys(playerData.stats || {}).length) {
+      statVal = 0;
+      rawDisplay = summary.state === 'post' ? '— DID NOT PLAY' : '0 (NOT IN YET)';
+    }
+
     if (statVal === null) return null;
 
     const label = STAT_SHORT_LABELS[parsed.espnKey] || parsed.stat.replace(/\b\w/g, c => c.toUpperCase());
