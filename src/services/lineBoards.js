@@ -29,12 +29,17 @@ async function publish(client, board, png) {
   return true;
 }
 
+// Last good pull per board, served to the app so page views never spend the data provider's request limit
+const latest = new Map();
+const getLatest = () => boards.BOARDS.map(b => ({ key: b.key, title: b.title, moneylineOnly: !!b.moneylineOnly, ...(latest.get(b.key) || { games: [], watch: [], updatedAt: null }) }));
+
 async function refreshBoard(client, board) {
   let games = await fetchGames(board.league, { moneylineOnly: !!board.moneylineOnly });
   if (board.rankedOnly) games = await rankedOnly(games); // college: only games with an AP Top 25 team
   track(games);
   const watch = topMoves(games, board.league);
   record(board.key, watch); // remembered quietly so a record can be graded later
+  latest.set(board.key, { games: games.slice(0, 40), watch, updatedAt: new Date().toISOString() });
   const png = render({ title: board.title, games, watch, moneylineOnly: !!board.moneylineOnly, limit: board.limit });
   return publish(client, board, png);
 }
@@ -64,4 +69,4 @@ function start(client) {
   console.log('   📈 Lines boards started (every 15 min)');
 }
 
-module.exports = { start, refreshAll, refreshBoard };
+module.exports = { start, refreshAll, refreshBoard, getLatest };

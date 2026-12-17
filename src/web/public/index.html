@@ -2767,5 +2767,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="/app.js?v=80"></script>
   <script src="/suggest.js?v=4" defer></script>
+  <!-- Redesign preview: ?preview=1 turns it on for this device only, ?preview=0 turns it off -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('preview');
+      if (q === '1') localStorage.setItem('gk_preview', '1');
+      if (q === '0') localStorage.removeItem('gk_preview');
+      if (localStorage.getItem('gk_preview') !== '1') return;
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/next.css?v=1'; document.head.appendChild(css);
+      var js = document.createElement('script'); js.src = '/next.js?v=1'; document.body.appendChild(js);
+    })();
+  </script>
 </body>
 </html>

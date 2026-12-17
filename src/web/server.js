@@ -323,6 +323,9 @@ function createWebServer() {
   });
 
   // Get current user info
+  // Lines page: the same DraftKings + FanDuel pull the Discord boards use
+  app.get('/api/lines', authMiddleware, (req, res) => res.json(require('../services/lineBoards').getLatest()));
+
   app.get('/api/me', authMiddleware, async (req, res) => {
     const user = { ...req.user };
     // Refresh avatar from Discord bot cache if available
