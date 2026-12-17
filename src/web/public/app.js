@@ -3171,11 +3171,10 @@ function renderLeaderboard() {
     totalBets: 'Total Bets', roi: 'ROI', unitsWagered: 'Wagered',
   };
   const catLabel = categoryLabels[category] || category;
-  const medals = ['🥇', '🥈', '🥉'];
 
   let html = '<div class="lb-board">';
   sorted.forEach((entry, i) => {
-    const rankDisplay = medals[i] || `${i + 1}`;
+    const rankDisplay = `${i + 1}`;
     const decided = entry.wins + entry.losses;
     const record = `${entry.wins}W-${entry.losses}L-${entry.pushes}P`;
 
