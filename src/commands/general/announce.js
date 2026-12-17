@@ -41,7 +41,7 @@ async function execute(interaction) {
     .setColor(COLORS.primary)
     .setTitle('👑 TheGamblingKing')
     .setDescription(message)
-    .setThumbnail('https://thegamblingkingapp.com/TheGamblingKing.jpg')
+    .setThumbnail('https://thegamblingkingapp.com/TheGamblingKing.jpg?v=2')
     .setTimestamp()
     .setFooter({ text: 'TheGamblingKing • thegamblingkingapp.com' });
 

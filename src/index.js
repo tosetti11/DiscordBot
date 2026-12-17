@@ -1783,7 +1783,7 @@ const { supabase } = require('./config/supabase');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 const WELCOME_CHANNEL_ID = '1478661003792351384';
-const LOGO_URL = 'https://thegamblingkingapp.com/TheGamblingKing.jpg';
+const LOGO_URL = 'https://thegamblingkingapp.com/TheGamblingKing.jpg?v=2';
 const { BET_SLIP_URL, WELCOME_FIELDS, welcomeEmbed } = require('./utils/welcomeMessage');
 
 client.on(Events.GuildMemberAdd, async (member) => {

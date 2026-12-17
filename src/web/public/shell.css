@@ -1,4 +1,4 @@
-/* Redesign preview. Loaded only when the preview is switched on (see index.html). */
+/* App look: gold crown card style, bottom bar, bet tickets. Loaded after style.css. */
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap');
 body.next {
   --bg-primary:#0C0903; --bg-secondary:#120E05; --bg-card:#171207; --bg-elevated:#1F1809; --bg-input:#1F1809; --bg-hover:#2A2008;
@@ -12,7 +12,7 @@ body.next .sidebar, body.next .sidebar-overlay, body.next .sidebar-toggle, body.
 body.next .slip-container { background:var(--bg-card); border:1px solid #6B5620; }
 body.next .btn-accent, body.next #submit-btn { background:var(--gk-gold) !important; color:#1B1200 !important; border:0; }
 body.next .app-header { background:var(--bg-secondary); border-bottom:1px solid var(--gk-line); gap:12px; flex-wrap:nowrap; }
-body.next .header-logo-img, body.next .login-logo-img { display:none; }
+body.next .header-logo-img { display:none; }
 body.next .header-title { font-family:'Barlow Condensed',sans-serif; font-style:italic; font-weight:800; font-size:24px; text-transform:uppercase; }
 body.next .gk-crown { color:#E9C35A; flex:none; }
 
@@ -77,3 +77,40 @@ body.next .chat-fab { background:var(--gk-gold); box-shadow:0 4px 14px rgba(0,0,
 body.next .ticket.status-open { border-left-color:#E9C35A; }
 body.next .ticket-status-open { background:rgba(233,195,90,.16); color:#E9C35A; }
 @media (max-width:899px) { body.next .bets-container { width:auto; max-width:100%; margin-left:0; margin-right:0; box-sizing:border-box; } body.next #page-bets, body.next #page-closebets { overflow-x:hidden; } }
+
+/* ── Bet tickets: same look as the Discord cards ── */
+body.next .ticket, body.next .ticket:hover { border:2px solid transparent; border-radius:16px; background:linear-gradient(#0C0903,#0C0903) padding-box, var(--gk-gold) border-box; box-shadow:none; }
+body.next .ticket.status-win { background:linear-gradient(#0C0903,#0C0903) padding-box, linear-gradient(135deg,#1C9A55,#2BE07A,#1C9A55) border-box; }
+body.next .ticket.status-loss { background:linear-gradient(#0C0903,#0C0903) padding-box, linear-gradient(135deg,#8E1C24,#FF6B74,#8E1C24) border-box; }
+body.next .ticket.status-push, body.next .ticket.status-void { background:linear-gradient(#0C0903,#0C0903) padding-box, linear-gradient(#4A4636,#4A4636) border-box; }
+body.next .ticket-header { background:#171207; border-bottom:1px solid #3A2E10; border-radius:14px 14px 0 0; }
+body.next .ticket-brand-logo { border:0; }
+body.next .ticket-brand-sep { color:#6B5620; }
+body.next .ticket-brand-user { font:800 19px 'Barlow Condensed',sans-serif; text-transform:uppercase; color:#F6D46B; }
+body.next .ticket-status { font:italic 800 16px 'Barlow Condensed',sans-serif; letter-spacing:1px; }
+body.next .ticket-status-open { background:var(--gk-gold); color:#1B1200; }
+body.next .ticket-status-win { background:#2BE07A; color:#00210E; }
+body.next .ticket-status-loss { background:#B3141F; color:#fff; }
+body.next .ticket-divider { border-top:1px solid #3A2E10; background:none; height:0; }
+body.next .ticket-divider::before, body.next .ticket-divider::after { display:none; }
+body.next .ticket-sport-badge { background:#1F1809; color:#E9C35A; }
+body.next .ticket-wager-type { color:#B49B57; }
+body.next .ticket-pick, body.next .ticket-leg-pick { font:italic 800 26px 'Barlow Condensed',sans-serif; text-transform:uppercase; line-height:1.05; color:#F7F0DC; }
+body.next .ticket-leg-pick { font-size:19px; }
+body.next .ticket-matchup, body.next .ticket-player, body.next .ticket-game-time, body.next .ticket-leg-time { color:#C9BD98; }
+body.next .ticket-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px 12px; }
+body.next .ticket-stat { background:#1F1809; border:0; border-radius:12px; padding:8px 4px; }
+body.next .ticket-stat-label { color:#B49B57; letter-spacing:1.5px; }
+body.next .ticket-stat-value { font:800 24px 'Barlow Condensed',sans-serif; }
+body.next .ticket-slip { color:#9C9275; font-family:Barlow,sans-serif; }
+body.next .ticket-espn-id { display:none; }
+body.next .ticket-btn { border:1px solid #6B5620; border-radius:12px; background:transparent; color:#F7F0DC; font:700 16px 'Barlow Condensed',sans-serif; text-transform:uppercase; min-height:40px; }
+body.next .ticket-btn-win { background:var(--gk-gold); color:#1B1200; border:0; }
+body.next .empty-icon, body.next .scan-icon { display:none; }
+body.next .toggle-btn.active, body.next .bets-toggle-btn.active, body.next .analytics-tab.active, body.next .score-tab.active { background:var(--gk-gold); color:#1B1200; border-color:#D9A92E; }
+
+body.next button, body.next input, body.next select, body.next textarea { font-family:Barlow,sans-serif; }
+body.next .btn-scan-slip { border-radius:12px; }
+body.next .ticket-btn, body.next .gk-nav .gk-fab, .gk-nav button { font-family:'Barlow Condensed',sans-serif; }
+body.next a.btn, body.next a.btn-discord, body.next #login-screen a.btn-discord { color:#fff; }
+body.next .btn-discord, body.next .btn-discord * { color:#fff; }

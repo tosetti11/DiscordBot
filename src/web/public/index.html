@@ -4,24 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TheGamblingKing | Bet Slip</title>
-  <link rel="icon" type="image/jpeg" href="/TheGamblingKing.jpg">
+  <link rel="icon" type="image/jpeg" href="/TheGamblingKing.jpg?v=2">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#f5c518">
+  <meta name="theme-color" content="#0C0903">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GamblingKing">
-  <link rel="apple-touch-icon" href="/TheGamblingKing.jpg">
-  <link rel="stylesheet" href="/style.css?v=55">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" href="/TheGamblingKing.jpg?v=2">
+  <link rel="stylesheet" href="/style.css?v=56">
+  <link rel="stylesheet" href="/shell.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 </head>
-<body>
+<body class="next">
   <!-- Login Screen -->
   <div id="login-screen" class="screen">
     <div class="login-card">
-      <img src="/TheGamblingKing.jpg" alt="TheGamblingKing" class="login-logo-img">
-      <h1>TheGamblingKing</h1>
+      <img src="/TheGamblingKing.jpg?v=2" alt="TheGamblingKing" class="login-logo-img">
+      <h1>The Gambling King</h1>
       <p class="login-subtitle">Sports Betting Tracker</p>
       <a href="/auth/login" class="btn btn-discord">
         <svg width="20" height="15" viewBox="0 0 71 55" fill="currentColor"><path d="M60.1 4.9A58.5 58.5 0 0045.4.2a.2.2 0 00-.2.1 40.8 40.8 0 00-1.8 3.7 54 54 0 00-16.2 0A37.4 37.4 0 0025.4.3a.2.2 0 00-.2-.1A58.4 58.4 0 0010.5 5 59.6 59.6 0 00.4 45.1a.3.3 0 00.1.2 58.7 58.7 0 0017.7 9 .2.2 0 00.3-.1 42 42 0 003.6-5.9.2.2 0 00-.1-.3 38.7 38.7 0 01-5.5-2.6.2.2 0 01 0-.4l1.1-.9a.2.2 0 01.2 0 41.8 41.8 0 0035.6 0 .2.2 0 01.2 0l1.1.9a.2.2 0 010 .4 36.4 36.4 0 01-5.5 2.6.2.2 0 00-.1.3 47.2 47.2 0 003.6 5.9.2.2 0 00.3.1 58.5 58.5 0 0017.7-9 .3.3 0 00.1-.2c1.5-15.5-2.5-29-10.5-40.2zM23.7 37c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7zm23.2 0c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7z"/></svg>
@@ -36,8 +36,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="header-left">
-        <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
-        <img src="/TheGamblingKing.jpg" alt="TheGamblingKing" class="header-logo-img">
+        <img src="/TheGamblingKing.jpg?v=2" alt="TheGamblingKing" class="header-logo-img">
         <span class="header-title">TheGamblingKing</span>
       </div>
       <div class="header-right">
@@ -49,96 +48,7 @@
       </div>
     </header>
 
-    <!-- Sidebar Overlay -->
-    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <img src="/TheGamblingKing.jpg" alt="" class="sidebar-logo">
-        <span class="sidebar-brand">TheGamblingKing</span>
-        <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
-      </div>
-      <nav class="sidebar-nav">
-        <a href="javascript:void(0)" class="sidebar-link active" data-page="slip" onclick="switchPage('slip')">
-          <span class="sidebar-icon">🎟️</span> Slip
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="bets" onclick="switchPage('bets')">
-          <span class="sidebar-icon">📋</span> Bets
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="closebets" onclick="switchPage('closebets')">
-          <span class="sidebar-icon">💰</span> Close Bet
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="stats" onclick="switchPage('stats')">
-          <span class="sidebar-icon">📊</span> Stats
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="ai-picks" onclick="switchPage('ai-picks')">
-          <span class="sidebar-icon">🤖</span> AI Picks
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="leaderboard" onclick="switchPage('leaderboard')">
-          <span class="sidebar-icon">🏆</span> Rankings
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="following" onclick="switchPage('following')">
-          <span class="sidebar-icon">🔔</span> Following
-        </a>
-        <a href="javascript:void(0)" class="sidebar-link" data-page="tools" onclick="switchPage('tools')">
-          <span class="sidebar-icon">🔧</span> Tools
-        </a>
-        <!-- [TOURNAMENT ARCHIVED] Bracket challenge dormant. To re-enable, uncomment below. -->
-        <!-- <a href="/bracket.html" class="sidebar-link" target="_blank">
-          <span class="sidebar-icon">🏀</span> Tournament
-        </a> -->
-        <!-- [SCOREBOARD DISABLED] Sidebar link hidden — feature dormant. To re-enable, uncomment below. -->
-        <!-- <a href="javascript:void(0)" class="sidebar-link" data-page="scoreboard" onclick="switchPage('scoreboard')">
-          <span class="sidebar-icon">📡</span> Live Scores
-        </a> -->
-        <a href="javascript:void(0)" class="sidebar-link" data-page="install" onclick="switchPage('install')">
-          <span class="sidebar-icon">📱</span> App
-        </a>
-        <!-- Models Section (owner-only) -->
-        <div class="sidebar-divider hidden" id="models-divider"></div>
-        <div class="sidebar-models hidden" id="sidebar-models">
-          <button class="sidebar-admin-toggle" onclick="toggleModelsMenu()">
-            <span class="sidebar-icon">🧠</span> Models
-            <span class="sidebar-chevron" id="models-chevron">▸</span>
-          </button>
-          <div class="sidebar-admin-items hidden" id="models-items">
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub" data-page="props" id="nav-props" onclick="switchPage('props')">
-              <span class="sidebar-icon">🎯</span> Props
-            </a>
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub" data-page="game-picks" id="nav-game-picks" onclick="switchPage('game-picks')">
-              <span class="sidebar-icon">🏀</span> Games
-            </a>
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub" data-page="golf-admin" id="nav-golf-admin" onclick="switchPage('golf-admin')">
-              <span class="sidebar-icon">⛳</span> Golf
-            </a>
-          </div>
-        </div>
-
-        <!-- Admin Section -->
-        <div class="sidebar-divider hidden" id="admin-divider"></div>
-        <div class="sidebar-admin hidden" id="sidebar-admin">
-          <button class="sidebar-admin-toggle" onclick="toggleAdminMenu()">
-            <span class="sidebar-icon">🛡️</span> Admin
-            <span class="sidebar-chevron" id="admin-chevron">▸</span>
-          </button>
-          <div class="sidebar-admin-items hidden" id="admin-items">
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub hidden" data-page="reminders" id="nav-reminders" onclick="switchPage('reminders')">
-              <span class="sidebar-icon">⏰</span> Reminders
-            </a>
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub hidden" data-page="analytics" id="nav-analytics" onclick="switchPage('analytics')">
-              <span class="sidebar-icon">📈</span> Analytics
-            </a>
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub hidden" data-page="announce" id="nav-announce" onclick="switchPage('announce')">
-              <span class="sidebar-icon">📣</span> Announce
-            </a>
-            <a href="javascript:void(0)" class="sidebar-link sidebar-sub hidden" data-page="content-studio" id="nav-content-studio" onclick="switchPage('content-studio')">
-              <span class="sidebar-icon">🎨</span> Content Studio
-            </a>
-          </div>
-        </div>
-      </nav>
-    </aside>
+    
 
     <!-- Bet Slip Form -->
     <main id="slip-page" class="main-content">
@@ -146,7 +56,7 @@
         <div class="slip-header">
           <div class="slip-header-row">
             <div>
-              <h2 id="slip-title">🎟️ New Bet Slip</h2>
+              <h2 id="slip-title">New Bet Slip</h2>
               <p id="slip-subtitle" class="slip-subtitle">Fill out your bet details below</p>
             </div>
             <div class="unit-size-wrap" title="Your unit size in dollars — used to convert scanned wager amounts to units">
@@ -166,7 +76,7 @@
             <span>Analyzing bet slip...</span>
           </div>
           <details id="scan-debug" class="scan-debug hidden">
-            <summary>🔍 Scan Details <span class="scan-debug-hint">(tap to troubleshoot)</span></summary>
+            <summary>Scan Details <span class="scan-debug-hint">(tap to troubleshoot)</span></summary>
             <pre id="scan-debug-data"></pre>
           </details>
         </div>
@@ -241,25 +151,25 @@
                 <label for="bet-category">Category</label>
                 <select id="bet-category" required>
                   <option value="" disabled selected>Select category</option>
-                  <option value="team_game">🏟️ Team Game</option>
-                  <option value="player_prop">🏀 Player Prop</option>
-                  <option value="futures">🏆 Futures</option>
-                  <option value="mlb_live">⚾ MLB Live</option>
+                  <option value="team_game">Team Game</option>
+                  <option value="player_prop">Player Prop</option>
+                  <option value="futures">Futures</option>
+                  <option value="mlb_live">MLB Live</option>
                 </select>
               </div>
               <div class="form-group" id="wager-type-group">
                 <label for="wager-type">Wager Type</label>
                 <select id="wager-type" required>
                   <option value="" disabled selected>Select wager</option>
-                  <option value="moneyline">💰 Moneyline</option>
-                  <option value="spread">📊 Spread</option>
-                  <option value="total">🔢 Over/Under</option>
-                  <option value="team_total">🎯 Team Total</option>
-                  <option value="nrfi">⚾ NRFI (No Run 1st)</option>
-                  <option value="yrfi">⚾ YRFI (Yes Run 1st)</option>
-                  <option value="homerun">💣 Home Run</option>
-                  <option value="double_chance">⚽ Double Chance</option>
-                  <option value="draw_no_bet">⚽ Draw No Bet</option>
+                  <option value="moneyline">Moneyline</option>
+                  <option value="spread">Spread</option>
+                  <option value="total">Over/Under</option>
+                  <option value="team_total">Team Total</option>
+                  <option value="nrfi">NRFI (No Run 1st)</option>
+                  <option value="yrfi">YRFI (Yes Run 1st)</option>
+                  <option value="homerun">Home Run</option>
+                  <option value="double_chance">Double Chance</option>
+                  <option value="draw_no_bet">Draw No Bet</option>
                   <option value="2ball">⛳ 2-Ball (Golf H2H)</option>
                   <option value="3ball">⛳ 3-Ball (Golf Group)</option>
                 </select>
@@ -271,10 +181,10 @@
               <div class="form-group">
                 <label>Direction</label>
                 <div class="toggle-group">
-                  <button type="button" class="toggle-btn active" data-value="Over">⬆️ Over</button>
-                  <button type="button" class="toggle-btn" data-value="Under">⬇️ Under</button>
-                  <button type="button" class="toggle-btn" data-value="Yes">✅ Yes</button>
-                  <button type="button" class="toggle-btn" data-value="No">❌ No</button>
+                  <button type="button" class="toggle-btn active" data-value="Over">Over</button>
+                  <button type="button" class="toggle-btn" data-value="Under">Under</button>
+                  <button type="button" class="toggle-btn" data-value="Yes">Yes</button>
+                  <button type="button" class="toggle-btn" data-value="No">No</button>
                 </div>
               </div>
             </div>
@@ -333,7 +243,7 @@
                   <label for="prop-type">Common Props <span class="optional">(or type custom below)</span></label>
                   <select id="prop-type">
                     <option value="" selected>Custom / Type Your Own</option>
-                    <optgroup label="⚾ Baseball">
+                    <optgroup label="Baseball">
                       <option value="First Home Run Hitter" data-template="First Home Run Hitter" data-noline="true">First Home Run Hitter</option>
                       <option value="Last Home Run Hitter" data-template="Last Home Run Hitter" data-noline="true">Last Home Run Hitter</option>
                       <option value="Strikeouts" data-template="Over __ Strikeouts">Strikeouts (K)</option>
@@ -349,7 +259,7 @@
                       <option value="First Team to Score" data-template="First Team to Score" data-gameprop="true" data-noline="true">First Team to Score</option>
                       <option value="Race to Runs" data-template="Race to __ Runs" data-gameprop="true">Race to X Runs</option>
                     </optgroup>
-                    <optgroup label="🏀 Basketball (NBA)">
+                    <optgroup label="Basketball (NBA)">
                       <option value="Last Basket" data-template="Last Basket" data-noline="true">Last Basket</option>
                       <option value="First Basket" data-template="First Basket" data-noline="true">First Basket</option>
                       <option value="Points" data-template="Over __ Points">Points</option>
@@ -366,7 +276,7 @@
                       <option value="Race to Points" data-template="Race to __ Points" data-gameprop="true">Race to X Points</option>
                       <option value="First Team to Score" data-template="First Team to Score" data-gameprop="true" data-noline="true">First Team to Score</option>
                     </optgroup>
-                    <optgroup label="🏒 Hockey">
+                    <optgroup label="Hockey">
                       <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                       <option value="Goals" data-template="Over __ Goals">Goals</option>
                       <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
@@ -377,7 +287,7 @@
                       <option value="Shots on Goal" data-template="Over __ Shots on Goal">Shots on Goal</option>
                       <option value="Saves" data-template="Over __ Saves">Saves (Goalie)</option>
                     </optgroup>
-                    <optgroup label="⚽ Soccer">
+                    <optgroup label="Soccer">
                       <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                       <option value="First Goal Scorer" data-template="First Goal Scorer" data-noline="true">First Goal Scorer</option>
                       <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
@@ -385,7 +295,7 @@
                       <option value="Goals" data-template="Over __ Goals">Goals</option>
                       <option value="Assists" data-template="Over __ Assists">Assists</option>
                     </optgroup>
-                    <optgroup label="🏈 Football">
+                    <optgroup label="Football">
                       <option value="Last TD Scorer" data-template="Last TD Scorer" data-noline="true">Last TD Scorer</option>
                       <option value="First TD Scorer" data-template="First TD Scorer" data-noline="true">First TD Scorer</option>
                       <option value="Passing Yards" data-template="Over __ Passing Yards">Passing Yards</option>
@@ -546,7 +456,7 @@
               </div>
               <!-- Group A (your pick) -->
               <div class="matchplay-group-label" style="color:var(--green)">
-                🟢 Your Pick (Group A)
+                Your Pick (Group A)
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -560,7 +470,7 @@
               </div>
               <!-- Group B (opponent) -->
               <div class="matchplay-group-label" style="color:var(--text-muted)">
-                ⚪ Opponent (Group B)
+                Opponent (Group B)
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -613,10 +523,10 @@
                   <label for="mlb-live-type">Live Bet Type</label>
                   <select id="mlb-live-type" required>
                     <option value="" disabled selected>Select type</option>
-                    <option value="next_pitch">⚾ Next Pitch</option>
-                    <option value="at_bat">🦇 At Bat Result</option>
-                    <option value="inning">🏟️ Inning</option>
-                    <option value="pitch">🔥 Pitch Speed</option>
+                    <option value="next_pitch">Next Pitch</option>
+                    <option value="at_bat">At Bat Result</option>
+                    <option value="inning">Inning</option>
+                    <option value="pitch">Pitch Speed</option>
                   </select>
                 </div>
               </div>
@@ -660,9 +570,9 @@
                     <label for="mlb-next-pitch-outcome">Next Pitch Outcome</label>
                     <select id="mlb-next-pitch-outcome">
                       <option value="">Select outcome</option>
-                      <option value="Strike/Foul">🟢 Strike/Foul</option>
-                      <option value="Ball/HBP">🔴 Ball/HBP</option>
-                      <option value="In Play">🏏 In Play</option>
+                      <option value="Strike/Foul">Strike/Foul</option>
+                      <option value="Ball/HBP">Ball/HBP</option>
+                      <option value="In Play">In Play</option>
                     </select>
                   </div>
                 </div>
@@ -689,10 +599,10 @@
                   <div class="form-group">
                     <label for="mlb-ab-market">Market</label>
                     <select id="mlb-ab-market">
-                      <option value="pitch_count">🔢 Pitch Count (O/U)</option>
-                      <option value="pitch_count_exact">🔢 Pitch Count (Exact)</option>
-                      <option value="exact_outcome">🎯 Plate Appearance Exact</option>
-                      <option value="on_base">🏃 On Base (Yes/No)</option>
+                      <option value="pitch_count">Pitch Count (O/U)</option>
+                      <option value="pitch_count_exact">Pitch Count (Exact)</option>
+                      <option value="exact_outcome">Plate Appearance Exact</option>
+                      <option value="on_base">On Base (Yes/No)</option>
                     </select>
                   </div>
                 </div>
@@ -711,8 +621,8 @@
                   <div class="form-group">
                     <label>Direction</label>
                     <div class="toggle-group">
-                      <button type="button" class="toggle-btn mlb-ab-dir-btn active" data-value="Over">⬆️ Over</button>
-                      <button type="button" class="toggle-btn mlb-ab-dir-btn" data-value="Under">⬇️ Under</button>
+                      <button type="button" class="toggle-btn mlb-ab-dir-btn active" data-value="Over">Over</button>
+                      <button type="button" class="toggle-btn mlb-ab-dir-btn" data-value="Under">Under</button>
                     </div>
                   </div>
                 </div>
@@ -721,13 +631,13 @@
                   <div class="form-group full-width">
                     <label for="mlb-ab-outcome">Plate Appearance Exact</label>
                     <select id="mlb-ab-outcome">
-                      <option value="In Play Out">⬇️ In Play Out</option>
-                      <option value="Strikeout">🦁 Strikeout</option>
-                      <option value="Single">🥎 Single</option>
-                      <option value="Walk/HBP">🚶 Walk/HBP</option>
-                      <option value="Double">✌️ Double</option>
-                      <option value="Home Run">💣 Home Run</option>
-                      <option value="Reach on Error">❌ Reach on Error</option>
+                      <option value="In Play Out">In Play Out</option>
+                      <option value="Strikeout">Strikeout</option>
+                      <option value="Single">Single</option>
+                      <option value="Walk/HBP">Walk/HBP</option>
+                      <option value="Double">Double</option>
+                      <option value="Home Run">Home Run</option>
+                      <option value="Reach on Error">Reach on Error</option>
                       <option value="Triple">3️⃣ Triple</option>
                     </select>
                   </div>
@@ -752,8 +662,8 @@
                   <div class="form-group">
                     <label>On Base</label>
                     <div class="toggle-group">
-                      <button type="button" class="toggle-btn mlb-ab-onbase-btn active" data-value="Yes">✅ Yes</button>
-                      <button type="button" class="toggle-btn mlb-ab-onbase-btn" data-value="No">❌ No</button>
+                      <button type="button" class="toggle-btn mlb-ab-onbase-btn active" data-value="Yes">Yes</button>
+                      <button type="button" class="toggle-btn mlb-ab-onbase-btn" data-value="No">No</button>
                     </div>
                   </div>
                 </div>
@@ -785,9 +695,9 @@
                   <div class="form-group">
                     <label for="mlb-inning-market">Market</label>
                     <select id="mlb-inning-market">
-                      <option value="runs">🔢 Runs (O/U)</option>
-                      <option value="home_run">💣 Home Run (Yes/No)</option>
-                      <option value="hits">🥎 Hits (O/U)</option>
+                      <option value="runs">Runs (O/U)</option>
+                      <option value="home_run">Home Run (Yes/No)</option>
+                      <option value="hits">Hits (O/U)</option>
                     </select>
                   </div>
                 </div>
@@ -800,8 +710,8 @@
                   <div class="form-group">
                     <label>Direction</label>
                     <div class="toggle-group">
-                      <button type="button" class="toggle-btn mlb-inn-dir-btn active" data-value="Over">⬆️ Over</button>
-                      <button type="button" class="toggle-btn mlb-inn-dir-btn" data-value="Under">⬇️ Under</button>
+                      <button type="button" class="toggle-btn mlb-inn-dir-btn active" data-value="Over">Over</button>
+                      <button type="button" class="toggle-btn mlb-inn-dir-btn" data-value="Under">Under</button>
                     </div>
                   </div>
                 </div>
@@ -810,8 +720,8 @@
                   <div class="form-group">
                     <label>Home Run</label>
                     <div class="toggle-group">
-                      <button type="button" class="toggle-btn mlb-inn-hr-btn active" data-value="Yes">✅ Yes</button>
-                      <button type="button" class="toggle-btn mlb-inn-hr-btn" data-value="No">❌ No</button>
+                      <button type="button" class="toggle-btn mlb-inn-hr-btn active" data-value="Yes">Yes</button>
+                      <button type="button" class="toggle-btn mlb-inn-hr-btn" data-value="No">No</button>
                     </div>
                   </div>
                 </div>
@@ -837,8 +747,8 @@
                   <div class="form-group">
                     <label>Faster / Slower</label>
                     <div class="toggle-group">
-                      <button type="button" class="toggle-btn mlb-pitch-dir-btn active" data-value="Faster">🔥 Faster</button>
-                      <button type="button" class="toggle-btn mlb-pitch-dir-btn" data-value="Slower">🐢 Slower</button>
+                      <button type="button" class="toggle-btn mlb-pitch-dir-btn active" data-value="Faster">Faster</button>
+                      <button type="button" class="toggle-btn mlb-pitch-dir-btn" data-value="Slower">Slower</button>
                     </div>
                   </div>
                 </div>
@@ -891,7 +801,7 @@
             <!-- Share Link -->
             <div class="form-row">
               <div class="form-group full-width">
-                <label for="share-link">🔗 Bet Share Link <span class="optional">(optional)</span></label>
+                <label for="share-link">Bet Share Link <span class="optional">(optional)</span></label>
                 <input type="url" id="share-link" placeholder="e.g. DraftKings, FanDuel, etc. share link" maxlength="500">
               </div>
             </div>
@@ -924,7 +834,7 @@
             <!-- Parlay Share Link -->
             <div class="form-row">
               <div class="form-group full-width">
-                <label for="parlay-share-link">🔗 Bet Share Link <span class="optional">(optional)</span></label>
+                <label for="parlay-share-link">Bet Share Link <span class="optional">(optional)</span></label>
                 <input type="url" id="parlay-share-link" placeholder="e.g. DraftKings, FanDuel, etc. share link" maxlength="500">
               </div>
             </div>
@@ -935,7 +845,7 @@
             <div class="form-group">
               <label class="whale-toggle-label">
                 <input type="checkbox" id="is-whale">
-                <span class="whale-toggle-text">🐋 Whale Dick Bet</span>
+                <span class="whale-toggle-text">Whale Dick Bet</span>
               </label>
             </div>
           </div>
@@ -943,7 +853,7 @@
           <!-- Admin: Place bet for another user -->
           <div id="admin-behalf-row" class="form-row hidden">
             <div class="form-group">
-              <label for="behalf-select">👑 Place Bet For</label>
+              <label for="behalf-select">Place Bet For</label>
               <select id="behalf-select" class="form-select">
                 <option value="">Myself</option>
               </select>
@@ -952,7 +862,7 @@
 
           <!-- Submit -->
           <button type="submit" class="btn btn-submit" id="submit-btn">
-            <span class="btn-text">Place Bet 🎰</span>
+            <span class="btn-text">Place Bet</span>
             <span class="btn-loading hidden">Placing...</span>
           </button>
           <p class="form-disclaimer">This is a tracking tool only. No real money is wagered, held, or processed through TheGamblingKing.</p>
@@ -972,7 +882,7 @@
     <main id="stats-page" class="main-content hidden">
       <div class="stats-container">
         <div class="stats-header">
-          <h2>📊 Statistics Dashboard</h2>
+          <h2>Statistics Dashboard</h2>
           <p class="slip-subtitle">Dive deep into your betting performance</p>
           <button class="btn-share-discord" id="share-stats-btn" onclick="openShareModal('stats')" title="Share to Discord">
             <svg width="18" height="14" viewBox="0 0 71 55" fill="currentColor"><path d="M60.1 4.9A58.5 58.5 0 0045.4.2a.2.2 0 00-.2.1 40.8 40.8 0 00-1.8 3.7 54 54 0 00-16.2 0A37.4 37.4 0 0025.4.3a.2.2 0 00-.2-.1A58.4 58.4 0 0010.5 5 59.6 59.6 0 00.4 45.1a.3.3 0 00.1.2 58.7 58.7 0 0017.7 9 .2.2 0 00.3-.1 42 42 0 003.6-5.9.2.2 0 00-.1-.3 38.7 38.7 0 01-5.5-2.6.2.2 0 01 0-.4l1.1-.9a.2.2 0 01.2 0 41.8 41.8 0 0035.6 0 .2.2 0 01.2 0l1.1.9a.2.2 0 010 .4 36.4 36.4 0 01-5.5 2.6.2.2 0 00-.1.3 47.2 47.2 0 003.6 5.9.2.2 0 00.3.1 58.5 58.5 0 0017.7-9 .3.3 0 00.1-.2c1.5-15.5-2.5-29-10.5-40.2zM23.7 37c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7zm23.2 0c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7z"/></svg>
@@ -1075,7 +985,7 @@
           <!-- ══ Betting Activity (collapsible) ══ -->
           <div class="sp-panel">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">📊 Betting Activity</span>
+              <span class="sp-panel-title">Betting Activity</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open">
@@ -1100,12 +1010,12 @@
               <div class="sp-panel-divider"></div>
               <div class="sp-bw-row">
                 <div class="sp-bw-card sp-bw-best">
-                  <div class="sp-bw-label">💰 Best Bet</div>
+                  <div class="sp-bw-label">Best Bet</div>
                   <div class="sp-bw-value" id="hl-best">—</div>
                   <div class="sp-bw-sub" id="hl-best-detail"></div>
                 </div>
                 <div class="sp-bw-card sp-bw-worst">
-                  <div class="sp-bw-label">💸 Worst Bet</div>
+                  <div class="sp-bw-label">Worst Bet</div>
                   <div class="sp-bw-value" id="hl-worst">—</div>
                   <div class="sp-bw-sub" id="hl-worst-detail"></div>
                 </div>
@@ -1116,7 +1026,7 @@
           <!-- ══ Breakdowns (collapsible) ══ -->
           <div class="sp-panel">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">🎰 Breakdowns</span>
+              <span class="sp-panel-title">Breakdowns</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open">
@@ -1140,7 +1050,7 @@
           <!-- ══ Whale Stats (collapsible) ══ -->
           <div class="sp-panel" id="whale-section">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">🐋 Whale Stats</span>
+              <span class="sp-panel-title">Whale Stats</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open">
@@ -1151,7 +1061,7 @@
           <!-- ══ Cash Out Stats (collapsible) ══ -->
           <div class="sp-panel hidden" id="cashout-section">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">💸 Cash Outs</span>
+              <span class="sp-panel-title">Cash Outs</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open">
@@ -1181,7 +1091,7 @@
           <!-- ══ Tail Stats (collapsible) ══ -->
           <div class="sp-panel" id="tail-section">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">🔗 Tailing Stats</span>
+              <span class="sp-panel-title">Tailing Stats</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open" id="tail-breakdown">
@@ -1233,12 +1143,12 @@
               <div class="sp-panel-divider"></div>
               <div class="sp-bw-row">
                 <div class="sp-bw-card sp-bw-best">
-                  <div class="sp-bw-label">💰 Best Tail</div>
+                  <div class="sp-bw-label">Best Tail</div>
                   <div class="sp-bw-value" id="tail-hl-best">—</div>
                   <div class="sp-bw-sub" id="tail-hl-best-detail"></div>
                 </div>
                 <div class="sp-bw-card sp-bw-worst">
-                  <div class="sp-bw-label">💸 Worst Tail</div>
+                  <div class="sp-bw-label">Worst Tail</div>
                   <div class="sp-bw-value" id="tail-hl-worst">—</div>
                   <div class="sp-bw-sub" id="tail-hl-worst-detail"></div>
                 </div>
@@ -1249,7 +1159,7 @@
           <!-- ══ Daily P&L (collapsible) ══ -->
           <div class="sp-panel">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">📈 Daily P&L</span>
+              <span class="sp-panel-title">Daily P&L</span>
               <span class="sp-panel-chevron">▾</span>
             </div>
             <div class="sp-panel-body sp-panel-open">
@@ -1267,7 +1177,7 @@
           <!-- ══ Recent Bets (collapsible) ══ -->
           <div class="sp-panel">
             <div class="sp-panel-header" onclick="togglePanel(this)">
-              <span class="sp-panel-title">🕐 Recent Bets</span>
+              <span class="sp-panel-title">Recent Bets</span>
               <span class="sp-panel-chevron">▸</span>
             </div>
             <div class="sp-panel-body">
@@ -1282,7 +1192,7 @@
     <main id="leaderboard-page" class="main-content hidden">
       <div class="lb-container">
         <div class="lb-page-header">
-          <h2>🏆 Rankings</h2>
+          <h2>Rankings</h2>
           <p class="slip-subtitle">See who's on top</p>
           <button class="btn-share-discord" id="share-lb-btn" onclick="openShareModal('leaderboard')" title="Share to Discord">
             <svg width="18" height="14" viewBox="0 0 71 55" fill="currentColor"><path d="M60.1 4.9A58.5 58.5 0 0045.4.2a.2.2 0 00-.2.1 40.8 40.8 0 00-1.8 3.7 54 54 0 00-16.2 0A37.4 37.4 0 0025.4.3a.2.2 0 00-.2-.1A58.4 58.4 0 0010.5 5 59.6 59.6 0 00.4 45.1a.3.3 0 00.1.2 58.7 58.7 0 0017.7 9 .2.2 0 00.3-.1 42 42 0 003.6-5.9.2.2 0 00-.1-.3 38.7 38.7 0 01-5.5-2.6.2.2 0 01 0-.4l1.1-.9a.2.2 0 01.2 0 41.8 41.8 0 0035.6 0 .2.2 0 01.2 0l1.1.9a.2.2 0 010 .4 36.4 36.4 0 01-5.5 2.6.2.2 0 00-.1.3 47.2 47.2 0 003.6 5.9.2.2 0 00.3.1 58.5 58.5 0 0017.7-9 .3.3 0 00.1-.2c1.5-15.5-2.5-29-10.5-40.2zM23.7 37c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7zm23.2 0c-3.5 0-6.3-3.2-6.3-7s2.8-7 6.3-7 6.4 3.2 6.3 7-2.8 7-6.3 7z"/></svg>
@@ -1301,20 +1211,20 @@
             <div class="form-group">
               <label for="lb-type">Board</label>
               <select id="lb-type">
-                <option value="personal" selected>📋 Personal Bets</option>
-                <option value="tailing">🔗 Tailing</option>
-                <option value="whale">🐋 Whale Dicks</option>
+                <option value="personal" selected>Personal Bets</option>
+                <option value="tailing">Tailing</option>
+                <option value="whale">Whale Dicks</option>
               </select>
             </div>
             <div class="form-group">
               <label for="lb-category">Category</label>
               <select id="lb-category">
-                <option value="netUnits" selected>💰 Most Units Won</option>
-                <option value="winPct">🎯 Best Win %</option>
-                <option value="wins">✅ Most Wins</option>
-                <option value="totalBets">📊 Most Bets</option>
-                <option value="roi">📈 Best ROI</option>
-                <option value="unitsWagered">🎰 Most Wagered</option>
+                <option value="netUnits" selected>Most Units Won</option>
+                <option value="winPct">Best Win %</option>
+                <option value="wins">Most Wins</option>
+                <option value="totalBets">Most Bets</option>
+                <option value="roi">Best ROI</option>
+                <option value="unitsWagered">Most Wagered</option>
               </select>
             </div>
           </div>
@@ -1340,7 +1250,7 @@
     <main id="following-page" class="main-content hidden">
       <div class="following-container">
         <div class="following-header">
-          <h2>🔔 The Inner Circle</h2>
+          <h2>The Inner Circle</h2>
           <p class="slip-subtitle">Follow bettors to get DM'd when they post new bets</p>
         </div>
 
@@ -1369,11 +1279,11 @@
     <main id="bets-page" class="main-content hidden">
       <div class="bets-container">
         <div class="bets-header">
-          <h2>📋 Bets</h2>
+          <h2>Bets</h2>
           <p class="slip-subtitle">View, close, edit, or delete bets</p>
           <div class="bets-toggle">
             <button class="bets-toggle-btn active" data-tab="my" onclick="switchBetsTab('my')">My Bets</button>
-            <button class="bets-toggle-btn" data-tab="tailed" onclick="switchBetsTab('tailed')">🔗 Tailed</button>
+            <button class="bets-toggle-btn" data-tab="tailed" onclick="switchBetsTab('tailed')">Tailed</button>
           </div>
         </div>
 
@@ -1385,14 +1295,14 @@
             </select>
             <select id="bets-user" class="form-select filter-select hidden">
               <option value="">My Bets</option>
-              <option value="all">👑 All Members</option>
+              <option value="all">All Members</option>
             </select>
             <select id="bets-status" class="form-select filter-select">
               <option value="">All Statuses</option>
-              <option value="open">🟡 Open</option>
-              <option value="win">✅ Win</option>
-              <option value="loss">❌ Loss</option>
-              <option value="push">🔄 Push</option>
+              <option value="open">Open</option>
+              <option value="win">Win</option>
+              <option value="loss">Loss</option>
+              <option value="push">Push</option>
             </select>
             <select id="bets-sport" class="form-select filter-select">
               <option value="">All Sports</option>
@@ -1418,7 +1328,7 @@
             </select>
             <input type="text" id="bets-search" class="form-input filter-search" placeholder="Search pick or note...">
           </div>
-          <button class="btn btn-accent" onclick="currentBetsTab === 'tailed' ? loadTailedBets() : loadBets()">🔍 Search</button>
+          <button class="btn btn-accent" onclick="currentBetsTab === 'tailed' ? loadTailedBets() : loadBets()">Search</button>
         </div>
 
         <!-- Bet List -->
@@ -1433,7 +1343,7 @@
     <!-- Reminders Page -->
     <main id="reminders-page" class="main-content hidden">
       <div class="stats-container">
-        <h2 class="section-title">⏰ Reminders</h2>
+        <h2 class="section-title">Reminders</h2>
         <p class="slip-subtitle">Create, view, and manage scheduled reminders</p>
 
         <div class="announce-layout reminder-compose-layout">
@@ -1459,13 +1369,13 @@
               <label for="reminder-type">Type</label>
               <select id="reminder-type" class="form-select" required>
                 <option value="">Select type...</option>
-                <option value="game">🏟️ Game Reminder</option>
-                <option value="whale">🐋 Whale Dick Alert</option>
-                <option value="lock">🔒 Lock of the Day</option>
-                <option value="window">⏰ Betting Window</option>
-                <option value="recap">📊 Daily Recap</option>
-                <option value="promo">🎉 Promo / Announcement</option>
-                <option value="custom">📝 Custom</option>
+                <option value="game">Game Reminder</option>
+                <option value="whale">Whale Dick Alert</option>
+                <option value="lock">Lock of the Day</option>
+                <option value="window">Betting Window</option>
+                <option value="recap">Daily Recap</option>
+                <option value="promo">Promo / Announcement</option>
+                <option value="custom">Custom</option>
               </select>
             </div>
             <div class="form-group">
@@ -1502,8 +1412,8 @@
               </select>
             </div>
             <div class="announce-actions">
-              <button type="button" class="btn btn-secondary" onclick="updateReminderPreview()">👁️ Preview</button>
-              <button type="button" class="btn btn-accent" id="reminder-send-btn" onclick="submitReminder(event)">⏰ Create</button>
+              <button type="button" class="btn btn-secondary" onclick="updateReminderPreview()">Preview</button>
+              <button type="button" class="btn btn-accent" id="reminder-send-btn" onclick="submitReminder(event)">Create</button>
             </div>
             <div id="reminder-status" class="announce-status hidden"></div>
           </div>
@@ -1516,13 +1426,13 @@
                 <div class="preview-embed-accent"></div>
                 <div class="preview-embed-body">
                   <div class="preview-embed-header">
-                    <img src="/TheGamblingKing.jpg" class="preview-thumb" alt="">
-                    <strong class="preview-title">⏰ GK Reminder</strong>
+                    <img src="/TheGamblingKing.jpg?v=2" class="preview-thumb" alt="">
+                    <strong class="preview-title">GK Reminder</strong>
                   </div>
                   <div class="reminder-preview-type" id="reminder-preview-type"></div>
                   <p class="preview-description" id="reminder-preview-description">Your reminder will appear here...</p>
                   <div class="preview-link hidden" id="reminder-preview-link-field">
-                    <strong>🔗 Links</strong>
+                    <strong>Links</strong>
                     <div id="reminder-preview-link-list"></div>
                   </div>
                   <div class="reminder-preview-meta" id="reminder-preview-meta"></div>
@@ -1540,8 +1450,8 @@
         <div class="reminder-list-section">
           <div class="reminder-list-card">
             <div class="reminder-list-header">
-              <h3 class="card-title">📋 Active Reminders</h3>
-              <button class="btn btn-sm btn-secondary" onclick="loadReminders()">🔄 Refresh</button>
+              <h3 class="card-title">Active Reminders</h3>
+              <button class="btn btn-sm btn-secondary" onclick="loadReminders()">Refresh</button>
             </div>
             <div id="reminders-list" class="reminders-list">
               <p class="empty-state">Select a server to view reminders.</p>
@@ -1554,20 +1464,20 @@
       <div id="edit-reminder-modal" class="modal-overlay hidden">
         <div class="modal-card">
           <div class="modal-header">
-            <h3>✏️ Edit Reminder</h3>
+            <h3>Edit Reminder</h3>
             <button class="modal-close" onclick="closeEditReminderModal()">&times;</button>
           </div>
           <form id="edit-reminder-form" onsubmit="submitEditReminder(event)">
             <div class="form-group">
               <label for="edit-reminder-type">Type</label>
               <select id="edit-reminder-type" class="form-select">
-                <option value="game">🏟️ Game Reminder</option>
-                <option value="whale">🐋 Whale Dick Alert</option>
-                <option value="lock">🔒 Lock of the Day</option>
-                <option value="window">⏰ Betting Window</option>
-                <option value="recap">📊 Daily Recap</option>
-                <option value="promo">🎉 Promo / Announcement</option>
-                <option value="custom">📝 Custom</option>
+                <option value="game">Game Reminder</option>
+                <option value="whale">Whale Dick Alert</option>
+                <option value="lock">Lock of the Day</option>
+                <option value="window">Betting Window</option>
+                <option value="recap">Daily Recap</option>
+                <option value="promo">Promo / Announcement</option>
+                <option value="custom">Custom</option>
               </select>
             </div>
             <div class="form-group">
@@ -1625,14 +1535,14 @@
     <main id="tools-page" class="main-content hidden">
       <div class="tools-container">
         <div class="tools-header">
-          <h2>🔧 Tools</h2>
+          <h2>Tools</h2>
           <p class="slip-subtitle">Handy betting utilities</p>
         </div>
 
         <div class="tools-layout">
           <!-- Odds Converter -->
           <div class="tool-card">
-            <h3 class="card-title">🔄 Odds Converter</h3>
+            <h3 class="card-title">Odds Converter</h3>
             <form id="odds-form" onsubmit="convertOdds(event)">
               <div class="form-group">
                 <label for="odds-format">Format</label>
@@ -1665,7 +1575,7 @@
 
           <!-- Quick Reference -->
           <div class="tool-card">
-            <h3 class="card-title">📚 Quick Reference</h3>
+            <h3 class="card-title">Quick Reference</h3>
             <div class="reference-grid">
               <div class="ref-section">
                 <h4>Wager Types</h4>
@@ -1682,16 +1592,16 @@
                 <ul class="ref-list">
                   <li><strong>Straight</strong> — Single bet</li>
                   <li><strong>Parlay</strong> — Multiple legs combined</li>
-                  <li><strong>🐋 Whale Dick</strong> — High-confidence whale play</li>
+                  <li><strong>Whale Dick</strong> — High-confidence whale play</li>
                 </ul>
               </div>
               <div class="ref-section">
                 <h4>Status Icons</h4>
                 <ul class="ref-list">
-                  <li>🟡 Open — Pending result</li>
-                  <li>✅ Win — Bet won</li>
-                  <li>❌ Loss — Bet lost</li>
-                  <li>🔄 Push — Refunded</li>
+                  <li>Open — Pending result</li>
+                  <li>Win — Bet won</li>
+                  <li>Loss — Bet lost</li>
+                  <li>Push — Refunded</li>
                 </ul>
               </div>
             </div>
@@ -1704,20 +1614,20 @@
     <main id="scoreboard-page" class="main-content hidden">
       <div class="scoreboard-container">
         <div class="scoreboard-header">
-          <h2>📡 Live Scores</h2>
-          <p class="slip-subtitle">Today's games across all sports — activate scoreboards on your open bets with the 📡 button</p>
+          <h2>Live Scores</h2>
+          <p class="slip-subtitle">Today's games across all sports — activate scoreboards on your open bets with the button</p>
         </div>
 
         <!-- Sport filter tabs -->
         <div class="scoreboard-tabs">
           <button class="score-tab active" data-sport="all" onclick="filterScoreboardSport('all')">All</button>
-          <button class="score-tab" data-sport="nba" onclick="filterScoreboardSport('nba')">🏀 NBA</button>
-          <button class="score-tab" data-sport="nfl" onclick="filterScoreboardSport('nfl')">🏈 NFL</button>
-          <button class="score-tab" data-sport="mlb" onclick="filterScoreboardSport('mlb')">⚾ MLB</button>
-          <button class="score-tab" data-sport="nhl" onclick="filterScoreboardSport('nhl')">🏒 NHL</button>
-          <button class="score-tab" data-sport="cfb" onclick="filterScoreboardSport('cfb')">🏈 CFB</button>
-          <button class="score-tab" data-sport="cbb" onclick="filterScoreboardSport('cbb')">🏀 CBB</button>
-          <button class="score-tab" data-sport="mma" onclick="filterScoreboardSport('mma')">🥊 MMA</button>
+          <button class="score-tab" data-sport="nba" onclick="filterScoreboardSport('nba')">NBA</button>
+          <button class="score-tab" data-sport="nfl" onclick="filterScoreboardSport('nfl')">NFL</button>
+          <button class="score-tab" data-sport="mlb" onclick="filterScoreboardSport('mlb')">MLB</button>
+          <button class="score-tab" data-sport="nhl" onclick="filterScoreboardSport('nhl')">NHL</button>
+          <button class="score-tab" data-sport="cfb" onclick="filterScoreboardSport('cfb')">CFB</button>
+          <button class="score-tab" data-sport="cbb" onclick="filterScoreboardSport('cbb')">CBB</button>
+          <button class="score-tab" data-sport="mma" onclick="filterScoreboardSport('mma')">MMA</button>
         </div>
 
         <!-- Games Grid -->
@@ -1731,7 +1641,7 @@
     <main id="closebets-page" class="main-content hidden">
       <div class="closebets-container">
         <div class="closebets-header">
-          <h2>💰 Close Bet</h2>
+          <h2>Close Bet</h2>
           <p class="slip-subtitle">Quickly close your open bets</p>
         </div>
         <div class="closebets-controls">
@@ -1740,7 +1650,7 @@
           </select>
           <select id="closebets-user" class="form-select filter-select hidden">
             <option value="">My Bets</option>
-            <option value="all">👑 All Members</option>
+            <option value="all">All Members</option>
           </select>
         </div>
         <div id="closebets-list" class="bets-list">
@@ -1764,15 +1674,15 @@
     <main id="install-page" class="main-content hidden">
       <div class="install-container">
         <div class="install-header">
-          <img src="/TheGamblingKing.jpg" alt="TheGamblingKing" class="install-logo">
-          <h2>📱 Get the App</h2>
+          <img src="/TheGamblingKing.jpg?v=2" alt="TheGamblingKing" class="install-logo">
+          <h2>Get the App</h2>
           <p class="slip-subtitle">Add TheGamblingKing to your phone's home screen for instant access</p>
         </div>
 
         <!-- Install Button (shown when browser supports it) -->
         <div id="install-prompt-section" class="install-prompt-section hidden">
           <button id="install-btn" class="btn btn-accent btn-install" onclick="triggerInstall()">
-            ⬇️ Install TheGamblingKing
+            Install TheGamblingKing
           </button>
           <p class="install-note">Your browser supports direct installation!</p>
         </div>
@@ -1780,7 +1690,7 @@
         <div class="install-platforms">
           <!-- iPhone / iOS -->
           <div class="install-card">
-            <h3 class="card-title">🍎 iPhone / iPad (Safari)</h3>
+            <h3 class="card-title">iPhone / iPad (Safari)</h3>
             <ol class="install-steps">
               <li>
                 <span class="step-number">1</span>
@@ -1815,7 +1725,7 @@
 
           <!-- Android -->
           <div class="install-card">
-            <h3 class="card-title">🤖 Android (Chrome)</h3>
+            <h3 class="card-title">Android (Chrome)</h3>
             <ol class="install-steps">
               <li>
                 <span class="step-number">1</span>
@@ -1880,7 +1790,7 @@
   <!-- Announce Page (admin only) -->
   <main id="announce-page" class="main-content hidden">
     <div class="stats-container">
-      <h2 class="section-title">📣 Send Announcement</h2>
+      <h2 class="section-title">Send Announcement</h2>
       <p class="slip-subtitle">DM a single user or all server members</p>
 
       <div class="announce-layout">
@@ -1896,7 +1806,7 @@
           <div class="form-group">
             <label for="announce-target">Send To</label>
             <select id="announce-target" class="form-select">
-              <option value="all">📢 All Members</option>
+              <option value="all">All Members</option>
             </select>
           </div>
 
@@ -1912,8 +1822,8 @@
           </div>
 
           <div class="announce-actions">
-            <button class="btn btn-secondary" onclick="previewAnnouncement()">👁️ Preview</button>
-            <button class="btn btn-accent" id="announce-send-btn" onclick="sendAnnouncement()">📤 Send</button>
+            <button class="btn btn-secondary" onclick="previewAnnouncement()">Preview</button>
+            <button class="btn btn-accent" id="announce-send-btn" onclick="sendAnnouncement()">Send</button>
           </div>
 
           <div id="announce-status" class="announce-status hidden"></div>
@@ -1927,12 +1837,12 @@
               <div class="preview-embed-accent"></div>
               <div class="preview-embed-body">
                 <div class="preview-embed-header">
-                  <img src="/TheGamblingKing.jpg" class="preview-thumb" alt="">
-                  <strong class="preview-title">👑 TheGamblingKing</strong>
+                  <img src="/TheGamblingKing.jpg?v=2" class="preview-thumb" alt="">
+                  <strong class="preview-title">TheGamblingKing</strong>
                 </div>
                 <p class="preview-description" id="preview-description">Your message will appear here...</p>
                 <div class="preview-link hidden" id="preview-link-field">
-                  <strong>🔗 Link</strong>
+                  <strong>Link</strong>
                   <a id="preview-link-value" href="#" target="_blank"></a>
                 </div>
                 <div class="preview-footer">
@@ -1947,7 +1857,7 @@
 
       <!-- Welcome Message Editor -->
       <div class="welcome-editor-section">
-        <h2 class="section-title" style="margin-top: 32px;">✉️ Welcome Message</h2>
+        <h2 class="section-title" style="margin-top: 32px;">Welcome Message</h2>
         <p class="slip-subtitle">Automatically sent via DM when a new member joins the server</p>
 
         <div class="welcome-editor-card">
@@ -1961,7 +1871,7 @@
           <div id="welcome-fields-container">
             <div class="form-group">
               <label for="welcome-title">Title</label>
-              <input type="text" id="welcome-title" class="form-input" maxlength="256" value="👑 Welcome to TheGamblingKing!">
+              <input type="text" id="welcome-title" class="form-input" maxlength="256" value="Welcome to TheGamblingKing!">
             </div>
 
             <div class="form-group">
@@ -1977,8 +1887,8 @@
           </div>
 
           <div class="announce-actions">
-            <button class="btn btn-secondary" onclick="testWelcomeMessage()">📩 Send Test DM</button>
-            <button class="btn btn-accent" onclick="saveWelcomeMessage()">💾 Save</button>
+            <button class="btn btn-secondary" onclick="testWelcomeMessage()">Send Test DM</button>
+            <button class="btn btn-accent" onclick="saveWelcomeMessage()">Save</button>
           </div>
 
           <div id="welcome-status" class="announce-status hidden"></div>
@@ -1987,279 +1897,18 @@
     </div>
   </main>
 
-  <!-- Props Analyzer Page (owner only) -->
-  <main id="props-page" class="main-content hidden">
-    <div class="tools-container">
-      <div class="tools-header">
-        <h2>🏀 NBA Picks & Props Analyzer</h2>
-        <p class="slip-subtitle">Data-driven game picks and prop recommendations based on team stats, recent form, matchups, and more. All data from ESPN — free &amp; unlimited.</p>
-      </div>
 
-      <div class="tool-card props-analyzer-card" id="props-tool">
-
-        <!-- Top Picks Section -->
-        <div id="props-top-picks" class="props-top-picks-section">
-          <div class="props-top-picks-header">
-            <h4>🔥 Today's Top Picks</h4>
-            <div class="props-top-picks-actions">
-              <button class="btn btn-sm btn-share hidden" onclick="propsShareTopPicks()" id="props-share-btn" title="Share as image">📤 Share</button>
-              <button class="btn btn-sm btn-accent" onclick="propsGenerateTopPicks()" id="props-top-picks-btn">Generate Top Picks</button>
-            </div>
-          </div>
-          <p class="props-top-picks-desc">Scans every player in tonight's games and surfaces the strongest OVER and UNDER props based on season averages, recent trends, hit rates, and matchup data.</p>
-          <div id="props-top-picks-content" class="hidden">
-            <div class="props-top-picks-grid">
-              <div class="props-picks-col">
-                <h5 class="props-picks-col-title over">📈 Top 5 OVERs</h5>
-                <div id="props-overs-list" class="props-picks-list"></div>
-              </div>
-              <div class="props-picks-col">
-                <h5 class="props-picks-col-title under">📉 Top 5 UNDERs</h5>
-                <div id="props-unders-list" class="props-picks-list"></div>
-              </div>
-            </div>
-            <div id="props-top-picks-meta" class="props-top-picks-meta"></div>
-          </div>
-          <div id="props-top-picks-loading" class="hidden">
-            <div class="props-loading">Scanning all players across today's games... this may take 30-60 seconds</div>
-          </div>
-        </div>
-
-        <!-- Pick Tracker Dashboard -->
-        <div id="props-accuracy" class="props-accuracy-section">
-          <div class="props-accuracy-header">
-            <h4>📊 Pick Tracker</h4>
-            <div class="props-accuracy-actions">
-              <button class="btn btn-sm btn-outline" onclick="propsCheckResults()" id="props-resolve-btn">Check Results</button>
-              <button class="btn btn-sm btn-outline" onclick="propsLoadDailyHistory()" id="props-accuracy-refresh" title="Refresh">↻</button>
-            </div>
-          </div>
-
-          <!-- Sub-tabs: History vs Analytics -->
-          <div class="props-tracker-tabs">
-            <button class="props-tracker-tab active" data-tab="history" onclick="propsTrackerTab('history')">📅 Daily History</button>
-            <button class="props-tracker-tab" data-tab="analytics" onclick="propsTrackerTab('analytics')">📈 Model Analytics</button>
-          </div>
-
-          <!-- ── History Tab Panel ── -->
-          <div id="props-tab-history" class="props-tab-panel">
-
-          <!-- Overall Hit Rate Hero -->
-          <div id="props-hero-stats" class="props-hero-stats">
-            <div class="props-hero-main">
-              <div class="props-hero-pct" id="hero-hit-pct">—</div>
-              <div class="props-hero-label">Overall Hit Rate</div>
-              <div class="props-hero-record" id="hero-record"></div>
-            </div>
-            <div class="props-hero-side">
-              <div class="props-hero-card over-card">
-                <span class="props-hero-card-val" id="hero-over-pct">—</span>
-                <span class="props-hero-card-lbl">OVERs</span>
-              </div>
-              <div class="props-hero-card under-card">
-                <span class="props-hero-card-val" id="hero-under-pct">—</span>
-                <span class="props-hero-card-lbl">UNDERs</span>
-              </div>
-              <div class="props-hero-card streak-card">
-                <span class="props-hero-card-val" id="hero-streak">—</span>
-                <span class="props-hero-card-lbl">Streak</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Daily History -->
-          <div id="props-daily-history" class="props-daily-history"></div>
-
-          <!-- Empty state -->
-          <div id="props-accuracy-empty" class="props-accuracy-empty hidden">
-            <p>No tracked picks yet. Generate Top Picks on a game day to start tracking!</p>
-          </div>
-
-          <div id="props-resolve-loading" class="hidden">
-            <div class="props-loading">Checking ESPN box scores for results...</div>
-          </div>
-
-          </div><!-- /props-tab-history -->
-
-          <!-- ── Analytics Tab Panel ── -->
-          <div id="props-tab-analytics" class="props-tab-panel hidden">
-            <div id="props-analytics-content">
-              <div class="props-loading">Loading model analytics...</div>
-            </div>
-          </div>
-        </div>
-
-        <hr class="props-divider">
-
-        <!-- Step 1: Pick a game -->
-        <div id="props-step-games" class="props-step">
-          <div class="props-step-header">
-            <span class="props-step-num">1</span>
-            <span>Select Today's Game</span>
-            <button class="btn btn-sm btn-outline" onclick="propsLoadGames()" id="props-refresh-btn" title="Refresh games">↻</button>
-          </div>
-          <div id="props-games-list" class="props-games-grid">
-            <div class="props-loading">Loading today's games...</div>
-          </div>
-          <div id="props-no-games" class="props-empty hidden">No NBA games scheduled today.</div>
-        </div>
-
-        <!-- Step 2: Pick a player -->
-        <div id="props-step-player" class="props-step hidden">
-          <div class="props-step-header">
-            <span class="props-step-num">2</span>
-            <span>Select Player</span>
-            <button class="btn btn-sm btn-outline" onclick="propsBackToGames()">← Back</button>
-          </div>
-          <div id="props-game-banner" class="props-game-banner"></div>
-          <div class="props-team-columns" id="props-rosters">
-            <div class="props-team-col">
-              <h4 id="props-away-team-name" class="props-team-label"></h4>
-              <div id="props-away-roster" class="props-roster-list"></div>
-            </div>
-            <div class="props-team-col">
-              <h4 id="props-home-team-name" class="props-team-label"></h4>
-              <div id="props-home-roster" class="props-roster-list"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 3: Analysis results -->
-        <div id="props-step-results" class="props-step hidden">
-          <div class="props-step-header">
-            <span class="props-step-num">3</span>
-            <span>Analysis Results</span>
-            <button class="btn btn-sm btn-outline" onclick="propsBackToPlayer()">← Back</button>
-          </div>
-          <div id="props-player-banner" class="props-player-banner"></div>
-          <div id="props-analysis-cards" class="props-analysis-grid"></div>
-          <div id="props-game-log" class="props-gamelog-section hidden">
-            <h4>📋 Recent Game Log</h4>
-            <div class="props-gamelog-table-wrap">
-              <table id="props-gamelog-table" class="props-gamelog-table">
-                <thead><tr id="props-gamelog-head"></tr></thead>
-                <tbody id="props-gamelog-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </main>
-
-  <!-- Game Picks Page (owner only) -->
-  <main id="game-picks-page" class="main-content hidden">
-    <div class="tools-container">
-      <div class="tools-header">
-        <h2>🏀 NBA Game Picks</h2>
-        <p class="slip-subtitle">ML · Spread · Over/Under analysis for every NBA game. Uses team records, recent form, pace matchups, home/away splits, injuries, rest, and H2H data. All from ESPN — no API key needed.</p>
-      </div>
-
-      <div class="tool-card game-picks-card" id="game-picks-tool">
-        <div class="game-picks-section">
-          <div class="game-picks-header">
-            <h4>🔥 Today's Game Picks</h4>
-            <div class="game-picks-actions">
-              <button class="btn btn-sm btn-share hidden" onclick="gamePicksShare()" id="game-picks-share-btn" title="Share as image">📤 Share</button>
-              <button class="btn btn-sm btn-accent" onclick="gamePicksGenerate()" id="game-picks-generate-btn">Generate Game Picks</button>
-            </div>
-          </div>
-          <p class="game-picks-desc">Analyzes every NBA game on today's slate and surfaces the strongest Moneyline, Spread, and Over/Under picks based on power ratings, recent form, pace, injuries, rest, and more.</p>
-
-          <div id="game-picks-content" class="hidden">
-            <div class="game-picks-top-grid">
-              <div class="game-picks-col">
-                <h5 class="game-picks-col-title ml">💰 Moneyline</h5>
-                <div id="game-picks-ml-list" class="game-picks-list"></div>
-              </div>
-              <div class="game-picks-col">
-                <h5 class="game-picks-col-title spread">📏 Spread</h5>
-                <div id="game-picks-spread-list" class="game-picks-list"></div>
-              </div>
-              <div class="game-picks-col">
-                <h5 class="game-picks-col-title ou">📊 Over/Under</h5>
-                <div id="game-picks-ou-list" class="game-picks-list"></div>
-              </div>
-            </div>
-            <div id="game-picks-meta" class="game-picks-meta"></div>
-          </div>
-
-          <div id="game-picks-loading" class="hidden">
-            <div class="props-loading">Analyzing today's NBA games... this may take 15-30 seconds</div>
-          </div>
-        </div>
-
-        <hr class="props-divider">
-
-        <!-- All Games Breakdown -->
-        <div id="game-picks-all-games" class="hidden">
-          <h4 style="margin-bottom:12px;">📋 Full Game-by-Game Breakdown</h4>
-          <div id="game-picks-games-grid" class="game-picks-games-grid"></div>
-        </div>
-      </div>
-
-      <!-- Game Pick Tracker -->
-      <div class="tool-card" style="margin-top:16px;">
-        <div id="gp-tracker" class="props-accuracy-section">
-          <div class="props-accuracy-header">
-            <h4>📊 Pick Tracker</h4>
-            <div class="props-accuracy-actions">
-              <button class="btn btn-sm btn-outline" onclick="gpCheckResults()" id="gp-resolve-btn">Check Results</button>
-              <button class="btn btn-sm btn-outline" onclick="gpLoadDailyHistory()" id="gp-refresh-btn" title="Refresh">↻</button>
-            </div>
-          </div>
-
-          <!-- Hero Stats -->
-          <div id="gp-hero-stats" class="props-hero-stats hidden">
-            <div class="props-hero-main">
-              <div class="props-hero-pct" id="gp-hero-hit-pct">—</div>
-              <div class="props-hero-label">Overall Hit Rate</div>
-              <div class="props-hero-record" id="gp-hero-record"></div>
-            </div>
-            <div class="props-hero-side">
-              <div class="props-hero-card over-card">
-                <span class="props-hero-card-val" id="gp-hero-ml-pct">—</span>
-                <span class="props-hero-card-lbl">ML</span>
-              </div>
-              <div class="props-hero-card under-card">
-                <span class="props-hero-card-val" id="gp-hero-spread-pct">—</span>
-                <span class="props-hero-card-lbl">Spread</span>
-              </div>
-              <div class="props-hero-card streak-card">
-                <span class="props-hero-card-val" id="gp-hero-ou-pct">—</span>
-                <span class="props-hero-card-lbl">O/U</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Daily History -->
-          <div id="gp-daily-history" class="props-daily-history"></div>
-
-          <!-- Empty state -->
-          <div id="gp-tracker-empty" class="props-accuracy-empty">
-            <p>No tracked game picks yet. Generate Game Picks to start tracking!</p>
-          </div>
-
-          <div id="gp-resolve-loading" class="hidden">
-            <div class="props-loading">Checking ESPN final scores for results...</div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </main>
 
   <!-- Analytics Page (owner only) -->
   <main id="analytics-page" class="main-content hidden">
     <div class="stats-container">
-      <h2 class="section-title">📈 Site Analytics</h2>
+      <h2 class="section-title">Site Analytics</h2>
 
       <!-- Summary Cards -->
       <div class="analytics-summary" id="analytics-summary">
         <div class="analytics-card analytics-card-online">
           <span class="analytics-number" id="analytics-online-count">—</span>
-          <span class="analytics-label">🟢 Online Now</span>
+          <span class="analytics-label">Online Now</span>
         </div>
         <div class="analytics-card">
           <span class="analytics-number" id="analytics-unique-users">—</span>
@@ -2289,10 +1938,10 @@
 
       <!-- Tabs -->
       <div class="analytics-tabs">
-        <button class="analytics-tab active" data-tab="online" onclick="switchAnalyticsTab('online')">🟢 Online</button>
-        <button class="analytics-tab" data-tab="users" onclick="switchAnalyticsTab('users')">👥 Users</button>
-        <button class="analytics-tab" data-tab="installs" onclick="switchAnalyticsTab('installs')">📱 Installs</button>
-        <button class="analytics-tab" data-tab="activity" onclick="switchAnalyticsTab('activity')">🕐 Recent Activity</button>
+        <button class="analytics-tab active" data-tab="online" onclick="switchAnalyticsTab('online')">Online</button>
+        <button class="analytics-tab" data-tab="users" onclick="switchAnalyticsTab('users')">Users</button>
+        <button class="analytics-tab" data-tab="installs" onclick="switchAnalyticsTab('installs')">Installs</button>
+        <button class="analytics-tab" data-tab="activity" onclick="switchAnalyticsTab('activity')">Recent Activity</button>
       </div>
 
       <!-- Online Tab -->
@@ -2325,257 +1974,13 @@
     </div>
   </main>
 
-  <!-- AI Picks Page -->
-  <main id="ai-picks-page" class="main-content hidden">
-    <div class="stats-container">
-      <h2 class="section-title">🤖 Royal Robot</h2>
 
-      <!-- Top-Level Tabs: Daily Lock vs MLB Analysis -->
-      <!-- Hidden while Royal Robot is the only AI pick -->
-      <div class="ai-picks-tabs ai-top-tabs hidden">
-        <button class="ai-tab active" data-aitoptab="daily-lock" onclick="switchAiTopTab('daily-lock')">🔒 Daily Lock</button>
-        <button class="ai-tab" data-aitoptab="nrfi" onclick="switchAiTopTab('nrfi')">⚾ NRFI</button>
-        <button class="ai-tab" data-aitoptab="f5ml" onclick="switchAiTopTab('f5ml')">5️⃣ First 5 ML</button>
-        <button class="ai-tab" data-aitoptab="teamtotal" onclick="switchAiTopTab('teamtotal')">📊 Team Totals</button>
-      </div>
-
-      <!-- ═══ Daily Lock Section ═══ -->
-      <div id="ai-section-daily-lock" class="ai-top-section">
-        <!-- Record Summary -->
-        <div class="ai-picks-summary" id="ai-picks-summary">
-          <div class="ai-summary-card">
-            <span class="ai-summary-value" id="ai-record">—</span>
-            <span class="ai-summary-label">Record</span>
-          </div>
-          <div class="ai-summary-card">
-            <span class="ai-summary-value" id="ai-units">—</span>
-            <span class="ai-summary-label">Units</span>
-          </div>
-          <div class="ai-summary-card">
-            <span class="ai-summary-value" id="ai-streak">—</span>
-            <span class="ai-summary-label">Streak</span>
-          </div>
-          <div class="ai-summary-card">
-            <span class="ai-summary-value" id="ai-roi">—</span>
-            <span class="ai-summary-label">ROI</span>
-          </div>
-        </div>
-
-        <!-- Sub-Tabs -->
-        <div class="ai-picks-tabs">
-          <button class="ai-tab active" data-aitab="picks" onclick="switchAiTab('picks')">📅 Picks</button>
-          <button class="ai-tab" data-aitab="leaderboard" onclick="switchAiTab('leaderboard')">🏆 Tail Leaderboard</button>
-        </div>
-
-        <!-- Picks Tab -->
-        <div id="ai-tab-picks" class="ai-tab-content">
-          <div class="ai-month-selector" id="ai-month-selector"></div>
-          <div id="ai-picks-list" class="ai-picks-list">
-            <p class="muted-text">Loading picks...</p>
-          </div>
-        </div>
-
-        <!-- Leaderboard Tab -->
-        <div id="ai-tab-leaderboard" class="ai-tab-content hidden">
-          <div id="ai-leaderboard-list" class="ai-picks-list">
-            <p class="muted-text">Loading leaderboard...</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ MLB Analysis Sections (NRFI / F5 ML / Team Totals) ═══ -->
-      <div id="ai-section-nrfi" class="ai-top-section hidden" data-market="nrfi">
-        <div class="mlb-view-tabs">
-          <button class="mlb-view-tab active" data-market="nrfi" data-view="games" onclick="switchMlbView('nrfi','games')">📅 Games</button>
-          <button class="mlb-view-tab" data-market="nrfi" data-view="analytics" onclick="switchMlbView('nrfi','analytics')">📊 Analytics</button>
-        </div>
-        <div id="mlb-view-games-nrfi">
-          <div class="mlb-analysis-header">
-            <div class="mlb-date-nav">
-              <button class="mlb-date-btn" onclick="mlbDateNav('nrfi', -1)">◀</button>
-              <input type="date" class="mlb-date-input" id="mlb-date-nrfi" onchange="loadMlbAnalysis('nrfi')">
-              <button class="mlb-date-btn" onclick="mlbDateNav('nrfi', 1)">▶</button>
-              <button class="mlb-date-btn mlb-today-btn" onclick="mlbDateToday('nrfi')">Today</button>
-            </div>
-            <div class="mlb-record-bar" id="mlb-record-nrfi"></div>
-          </div>
-          <div id="mlb-entries-nrfi" class="mlb-entries-list">
-            <p class="muted-text">Loading NRFI analysis...</p>
-          </div>
-        </div>
-        <div id="mlb-view-analytics-nrfi" class="hidden">
-          <div id="mlb-analytics-nrfi"><p class="muted-text">Loading analytics...</p></div>
-        </div>
-      </div>
-
-      <div id="ai-section-f5ml" class="ai-top-section hidden" data-market="f5ml">
-        <div class="mlb-view-tabs">
-          <button class="mlb-view-tab active" data-market="f5ml" data-view="games" onclick="switchMlbView('f5ml','games')">📅 Games</button>
-          <button class="mlb-view-tab" data-market="f5ml" data-view="analytics" onclick="switchMlbView('f5ml','analytics')">📊 Analytics</button>
-        </div>
-        <div id="mlb-view-games-f5ml">
-          <div class="mlb-analysis-header">
-            <div class="mlb-date-nav">
-              <button class="mlb-date-btn" onclick="mlbDateNav('f5ml', -1)">◀</button>
-              <input type="date" class="mlb-date-input" id="mlb-date-f5ml" onchange="loadMlbAnalysis('f5ml')">
-              <button class="mlb-date-btn" onclick="mlbDateNav('f5ml', 1)">▶</button>
-              <button class="mlb-date-btn mlb-today-btn" onclick="mlbDateToday('f5ml')">Today</button>
-            </div>
-            <div class="mlb-record-bar" id="mlb-record-f5ml"></div>
-          </div>
-          <div id="mlb-entries-f5ml" class="mlb-entries-list">
-            <p class="muted-text">Loading First 5 ML analysis...</p>
-          </div>
-        </div>
-        <div id="mlb-view-analytics-f5ml" class="hidden">
-          <div id="mlb-analytics-f5ml"><p class="muted-text">Loading analytics...</p></div>
-        </div>
-      </div>
-
-      <div id="ai-section-teamtotal" class="ai-top-section hidden" data-market="teamtotal">
-        <div class="mlb-view-tabs">
-          <button class="mlb-view-tab active" data-market="teamtotal" data-view="games" onclick="switchMlbView('teamtotal','games')">📅 Games</button>
-          <button class="mlb-view-tab" data-market="teamtotal" data-view="analytics" onclick="switchMlbView('teamtotal','analytics')">📊 Analytics</button>
-        </div>
-        <div id="mlb-view-games-teamtotal">
-          <div class="mlb-analysis-header">
-            <div class="mlb-date-nav">
-              <button class="mlb-date-btn" onclick="mlbDateNav('teamtotal', -1)">◀</button>
-              <input type="date" class="mlb-date-input" id="mlb-date-teamtotal" onchange="loadMlbAnalysis('teamtotal')">
-              <button class="mlb-date-btn" onclick="mlbDateNav('teamtotal', 1)">▶</button>
-              <button class="mlb-date-btn mlb-today-btn" onclick="mlbDateToday('teamtotal')">Today</button>
-            </div>
-            <div class="mlb-record-bar" id="mlb-record-teamtotal"></div>
-          </div>
-          <div id="mlb-entries-teamtotal" class="mlb-entries-list">
-            <p class="muted-text">Loading Team Totals analysis...</p>
-          </div>
-        </div>
-        <div id="mlb-view-analytics-teamtotal" class="hidden">
-          <div id="mlb-analytics-teamtotal"><p class="muted-text">Loading analytics...</p></div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- Golf Admin Page (owner only) -->
-  <main id="golf-admin-page" class="main-content hidden">
-    <div class="tools-container">
-      <div class="tools-header">
-        <h2>⛳ Golf Round O/U Analyzer</h2>
-        <p class="slip-subtitle">Upload DraftKings screenshots for GPT-4o analysis. Select your best picks and post them to the golf channel.</p>
-      </div>
-
-      <div class="tool-card">
-        <!-- Tab bar -->
-        <div class="golf-tabs">
-          <button class="golf-tab active" data-tab="analyze" onclick="golfSwitchTab('analyze')">📸 Analyze</button>
-          <button class="golf-tab" data-tab="history" onclick="golfSwitchTab('history')">📊 History</button>
-        </div>
-
-        <!-- ═══ ANALYZE TAB ═══ -->
-        <div id="golf-tab-analyze">
-        <!-- Step 1: Upload Screenshots -->
-        <div class="golf-step" id="golf-step-upload">
-          <div class="golf-config">
-            <div class="golf-config-field">
-              <label for="golf-admin-tournament">Tournament</label>
-              <input type="text" id="golf-admin-tournament" placeholder="e.g. Cognizant Classic">
-            </div>
-            <div class="golf-config-field">
-              <label for="golf-admin-round">Round</label>
-              <select id="golf-admin-round">
-                <option value="Round 1">R1</option>
-                <option value="Round 2">R2</option>
-                <option value="Round 3">R3</option>
-                <option value="Round 4">R4</option>
-              </select>
-            </div>
-          </div>
-          <div class="golf-upload-zone" id="golf-upload-zone">
-            <input type="file" id="golf-file-input" accept="image/*" multiple hidden>
-            <div class="golf-upload-prompt" id="golf-upload-prompt" onclick="document.getElementById('golf-file-input').click()">
-              📸 <span>Tap to select screenshots (max 10)</span>
-            </div>
-            <div class="golf-previews" id="golf-previews"></div>
-          </div>
-          <div class="golf-upload-actions" id="golf-upload-actions" style="display:none">
-            <button class="btn btn-secondary btn-sm" onclick="golfClearScreenshots()">Clear All</button>
-            <span class="golf-file-count" id="golf-file-count">0 files</span>
-            <button class="btn btn-accent btn-sm golf-analyze-inline-btn" id="golf-analyze-btn" onclick="golfAnalyzeScreenshots()" disabled>🤖 Analyze</button>
-          </div>
-          <div class="golf-analyze-status hidden" id="golf-analyze-status">
-            <div class="scan-spinner"></div>
-            <span>Analyzing... (30-60s)</span>
-          </div>
-        </div>
-
-        <!-- Step 2: Review & Select Picks -->
-        <div class="golf-step hidden" id="golf-step-review">
-          <div class="golf-step-header">
-            <button class="btn btn-secondary btn-xs" onclick="golfBackToUpload()">← Back</button>
-            <h4>Select Picks</h4>
-            <div class="golf-select-controls">
-              <button class="btn btn-secondary btn-xs" onclick="golfSelectAll()">All</button>
-              <button class="btn btn-secondary btn-xs" onclick="golfDeselectAll()">None</button>
-            </div>
-          </div>
-          <div class="golf-picks-list" id="golf-picks-list"></div>
-          <div class="golf-post-actions" id="golf-post-actions">
-            <button class="btn btn-accent golf-post-btn" id="golf-post-btn" onclick="golfPostToDiscord()" disabled>
-              🚀 Post (<span id="golf-selected-count">0</span>) to Discord
-            </button>
-            <div class="golf-post-status hidden" id="golf-post-status">
-              <div class="scan-spinner"></div>
-              <span id="golf-post-status-text">Posting...</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 3: Done -->
-        <div class="golf-step hidden" id="golf-step-done">
-          <div class="golf-done-msg" id="golf-done-msg">
-            <p>✅ Picks posted to the golf channel.</p>
-          </div>
-          <button class="btn btn-accent btn-sm" onclick="golfReset()">⛳ New Analysis</button>
-        </div>
-      </div>
-
-      <!-- ═══ HISTORY TAB ═══ -->
-      <div class="hidden" id="golf-tab-history">
-        <div class="golf-history-filters">
-          <select id="golf-hist-tournament" onchange="golfLoadHistory()">
-            <option value="">All Tournaments</option>
-          </select>
-          <select id="golf-hist-round" onchange="golfLoadHistory()">
-            <option value="">All Rounds</option>
-            <option value="1">R1</option>
-            <option value="2">R2</option>
-            <option value="3">R3</option>
-            <option value="4">R4</option>
-          </select>
-          <select id="golf-hist-status" onchange="golfLoadHistory()">
-            <option value="">All</option>
-            <option value="pending">Pending</option>
-            <option value="win">Hits ✅</option>
-            <option value="loss">Misses ❌</option>
-            <option value="push">Push ➖</option>
-          </select>
-        </div>
-        <div class="golf-history-summary" id="golf-history-summary"></div>
-        <div class="golf-history-list" id="golf-history-list">
-          <p class="golf-history-empty">Loading...</p>
-        </div>
-      </div>
-      </div>
-    </div>
-  </main>
 
   <!-- ═══ Content Studio Page (Admin) ═══ -->
   <main id="content-studio-page" class="main-content hidden">
     <div class="tools-container">
       <div class="tools-header">
-        <h2>🎨 Content Studio</h2>
+        <h2>Content Studio</h2>
         <p class="slip-subtitle">Generate styled table images from a prompt or screenshot. AI structures the data, renders it in the app theme.</p>
       </div>
 
@@ -2592,7 +1997,7 @@
           <div class="cs-upload-zone" id="cs-upload-zone">
             <input type="file" id="cs-file-input" accept="image/*" hidden>
             <div class="cs-upload-prompt" id="cs-upload-prompt" onclick="document.getElementById('cs-file-input').click()">
-              📸 <span>Tap to upload a screenshot</span>
+              <span>Tap to upload a screenshot</span>
             </div>
             <div class="cs-preview hidden" id="cs-preview">
               <img id="cs-preview-img" style="max-width:100%; border-radius:8px;">
@@ -2603,7 +2008,7 @@
 
         <!-- Generate button -->
         <div style="margin-top: 16px; display: flex; gap: 10px; align-items: center;">
-          <button class="btn btn-accent" id="cs-generate-btn" onclick="csGenerate()">🤖 Generate Image</button>
+          <button class="btn btn-accent" id="cs-generate-btn" onclick="csGenerate()">Generate Image</button>
           <div class="cs-status hidden" id="cs-status">
             <div class="scan-spinner"></div>
             <span>Generating...</span>
@@ -2612,17 +2017,17 @@
 
         <!-- Result preview -->
         <div class="cs-result hidden" id="cs-result" style="margin-top: 20px;">
-          <h3 style="color: #FF8732; margin-bottom: 10px;">Preview</h3>
-          <img id="cs-result-img" style="max-width: 100%; border-radius: 10px; border: 1px solid rgba(255,135,50,0.2);">
+          <h3 style="color: #E9C35A; margin-bottom: 10px;">Preview</h3>
+          <img id="cs-result-img" style="max-width: 100%; border-radius: 10px; border: 1px solid rgba(233, 195, 90,0.2);">
           <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn btn-accent btn-sm" onclick="csDownload()">💾 Download</button>
-            <button class="btn btn-secondary btn-sm" onclick="csShareToDiscord()">📤 Share to Discord</button>
-            <button id="cs-regenerate-btn" class="btn btn-secondary btn-sm" onclick="csRegenerate()">🔄 Regenerate</button>
+            <button class="btn btn-accent btn-sm" onclick="csDownload()">Download</button>
+            <button class="btn btn-secondary btn-sm" onclick="csShareToDiscord()">Share to Discord</button>
+            <button id="cs-regenerate-btn" class="btn btn-secondary btn-sm" onclick="csRegenerate()">Regenerate</button>
           </div>
         </div>
 
         <!-- Error display -->
-        <div class="cs-error hidden" id="cs-error" style="margin-top: 12px; color: #ff4444;"></div>
+        <div class="cs-error hidden" id="cs-error" style="margin-top: 12px; color: #FF6B74;"></div>
       </div>
     </div>
   </main>
@@ -2631,14 +2036,14 @@
 
   <!-- Floating Chat Panel -->
   <div id="chat-fab" class="chat-fab" onclick="toggleChatPanel()">
-    <span class="chat-fab-icon">💬</span>
+    <span class="chat-fab-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
     <span class="chat-fab-badge" id="chat-fab-badge"></span>
   </div>
   <aside id="chat-panel" class="chat-panel">
     <div class="chat-panel-header">
-      <h3>💬 Server Chat</h3>
+      <h3>Server Chat</h3>
       <div class="chat-panel-actions">
-        <span class="chat-online-indicator" id="chat-online-indicator">🟢 <span id="chat-online-count">0</span></span>
+        <span class="chat-online-indicator" id="chat-online-indicator"><span id="chat-online-count">0</span></span>
         <button class="chat-panel-btn" id="chat-online-toggle" onclick="toggleOnlineList()" title="Online members">👥</button>
         <button class="chat-panel-btn chat-panel-close" onclick="toggleChatPanel()" title="Close">✕</button>
       </div>
@@ -2675,16 +2080,16 @@
   <div id="close-bet-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeCloseBetModal()">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="close-bet-title">💰 Close Bet</h3>
+        <h3 id="close-bet-title">Close Bet</h3>
         <button class="modal-close" onclick="closeCloseBetModal()">&times;</button>
       </div>
       <div class="close-bet-body">
         <p class="close-bet-desc">Pick the result:</p>
         <div class="close-bet-outcomes">
-          <button class="btn close-outcome-btn win" onclick="selectCloseOutcome('win')" data-outcome="win">✅ Win</button>
-          <button class="btn close-outcome-btn loss" onclick="selectCloseOutcome('loss')" data-outcome="loss">❌ Loss</button>
-          <button class="btn close-outcome-btn push" onclick="selectCloseOutcome('push')" data-outcome="push">🔄 Push</button>
-          <button class="btn close-outcome-btn cashout" onclick="selectCloseOutcome('cashout')" data-outcome="cashout">💸 Cash Out</button>
+          <button class="btn close-outcome-btn win" onclick="selectCloseOutcome('win')" data-outcome="win">Win</button>
+          <button class="btn close-outcome-btn loss" onclick="selectCloseOutcome('loss')" data-outcome="loss">Loss</button>
+          <button class="btn close-outcome-btn push" onclick="selectCloseOutcome('push')" data-outcome="push">Push</button>
+          <button class="btn close-outcome-btn cashout" onclick="selectCloseOutcome('cashout')" data-outcome="cashout">Cash Out</button>
         </div>
         <div id="cashout-input-wrap" class="form-group hidden" style="margin-top:10px;">
           <label for="cashout-amount">Cash out amount ($)</label>
@@ -2729,7 +2134,7 @@
   <div id="share-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeShareModal()">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3>📤 Share to Discord</h3>
+        <h3>Share to Discord</h3>
         <button class="modal-close" onclick="closeShareModal()">&times;</button>
       </div>
       <div class="share-modal-body">
@@ -2765,18 +2170,10 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="/app.js?v=80"></script>
+  <script src="/app.js?v=81"></script>
   <script src="/suggest.js?v=4" defer></script>
+  <script src="/shell.js?v=1" defer></script>
   <!-- Redesign preview: ?preview=1 turns it on for this device only, ?preview=0 turns it off -->
-  <script>
-    (function () {
-      var q = new URLSearchParams(location.search).get('preview');
-      if (q === '1') localStorage.setItem('gk_preview', '1');
-      if (q === '0') localStorage.removeItem('gk_preview');
-      if (localStorage.getItem('gk_preview') !== '1') return;
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/next.css?v=1'; document.head.appendChild(css);
-      var js = document.createElement('script'); js.src = '/next.js?v=1'; document.body.appendChild(js);
-    })();
-  </script>
+
 </body>
 </html>

@@ -12,8 +12,8 @@
   --accent: #ff6b2b;
   --accent-hover: #ff8a50;
   --green: #00c853;
-  --red: #ff4444;
-  --gold: #ffd700;
+  --red: #FF6B74;
+  --gold: #E9C35A;
   --blue: #4a90d9;
   --discord: #5865f2;
   --border: rgba(255,255,255,0.08);
@@ -88,7 +88,7 @@ body {
 
 .auth-error {
   margin-top: 12px; padding: 10px; border-radius: var(--radius);
-  background: rgba(255,68,68,0.15); color: var(--red); font-size: 13px;
+  background: rgba(255, 107, 116,0.15); color: var(--red); font-size: 13px;
 }
 
 /* ─── Bracket Header ─── */
@@ -109,7 +109,7 @@ body {
 .status-open { background: rgba(0,200,83,0.15); color: var(--green); }
 .status-locked { background: rgba(255,107,43,0.15); color: var(--accent); }
 .status-active { background: rgba(74,144,217,0.15); color: var(--blue); }
-.status-completed { background: rgba(255,215,0,0.15); color: var(--gold); }
+.status-completed { background: rgba(233, 195, 90,0.15); color: var(--gold); }
 
 /* ─── Payment Bar ─── */
 .payment-bar {
@@ -199,7 +199,7 @@ body {
   border-left: 3px solid var(--green);
 }
 .team-slot.incorrect {
-  background: rgba(255,68,68,0.1);
+  background: rgba(255, 107, 116,0.1);
   text-decoration: line-through;
   opacity: 0.6;
 }
@@ -292,7 +292,7 @@ body {
   padding: 20px;
   border: 2px solid var(--gold);
   border-radius: 12px;
-  background: rgba(255,215,0,0.05);
+  background: rgba(233, 195, 90,0.05);
 }
 .champion-display h3 {
   color: var(--gold);
@@ -321,7 +321,7 @@ body {
   color: var(--text-primary);
 }
 .tiebreaker-required {
-  color: var(--red, #ef4444);
+  color: var(--red, #FF6B74);
   font-weight: 700;
 }
 .tiebreaker-desc {
@@ -343,7 +343,7 @@ body {
 .tiebreaker-inline input:focus {
   outline: none;
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(255,215,0,0.2);
+  box-shadow: 0 0 0 3px rgba(233, 195, 90,0.2);
 }
 
 /* ─── Submit Section ─── */
@@ -461,7 +461,7 @@ body {
   padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
 }
 .paid-yes { background: rgba(0,200,83,0.15); color: var(--green); }
-.paid-no { background: rgba(255,68,68,0.15); color: var(--red); }
+.paid-no { background: rgba(255, 107, 116,0.15); color: var(--red); }
 
 /* ─── Leaderboard ─── */
 .lb-table {

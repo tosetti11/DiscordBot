@@ -774,9 +774,9 @@ function buildParlayLegs() {
           <label>Category</label>
           <select class="leg-category" data-leg="${i}" required>
             <option value="" disabled selected>Select category</option>
-            <option value="team_game">🏟️ Team Game</option>
-            <option value="player_prop">🏀 Player Prop</option>
-            <option value="futures">🏆 Futures</option>
+            <option value="team_game">Team Game</option>
+            <option value="player_prop">Player Prop</option>
+            <option value="futures">Futures</option>
           </select>
         </div>
       </div>
@@ -786,15 +786,15 @@ function buildParlayLegs() {
         <div class="form-group">
           <label>Wager Type</label>
           <select class="leg-wager-type" data-leg="${i}">
-            <option value="moneyline">💰 Moneyline</option>
-            <option value="spread">📊 Spread</option>
-            <option value="total">🔢 Over/Under</option>
-            <option value="team_total">🎯 Team Total</option>
-            <option value="nrfi">⚾ NRFI (No Run 1st)</option>
-            <option value="yrfi">⚾ YRFI (Yes Run 1st)</option>
-            <option value="homerun">💣 Home Run</option>
-            <option value="double_chance">⚽ Double Chance</option>
-            <option value="draw_no_bet">⚽ Draw No Bet</option>
+            <option value="moneyline">Moneyline</option>
+            <option value="spread">Spread</option>
+            <option value="total">Over/Under</option>
+            <option value="team_total">Team Total</option>
+            <option value="nrfi">NRFI (No Run 1st)</option>
+            <option value="yrfi">YRFI (Yes Run 1st)</option>
+            <option value="homerun">Home Run</option>
+            <option value="double_chance">Double Chance</option>
+            <option value="draw_no_bet">Draw No Bet</option>
             <option value="2ball">⛳ 2-Ball (Golf H2H)</option>
             <option value="3ball">⛳ 3-Ball (Golf Group)</option>
           </select>
@@ -806,10 +806,10 @@ function buildParlayLegs() {
         <div class="form-group">
           <label>Direction</label>
           <div class="toggle-group">
-            <button type="button" class="toggle-btn leg-ou-btn active" data-leg="${i}" data-value="Over">⬆️ Over</button>
-            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="Under">⬇️ Under</button>
-            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="Yes">✅ Yes</button>
-            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="No">❌ No</button>
+            <button type="button" class="toggle-btn leg-ou-btn active" data-leg="${i}" data-value="Over">Over</button>
+            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="Under">Under</button>
+            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="Yes">Yes</button>
+            <button type="button" class="toggle-btn leg-ou-btn" data-leg="${i}" data-value="No">No</button>
           </div>
         </div>
       </div>
@@ -922,7 +922,7 @@ function buildParlayLegs() {
             <label>Common Props <span class="optional">(or type custom)</span></label>
             <select class="leg-prop-type" data-leg="${i}">
               <option value="" selected>Custom / Type Your Own</option>
-              <optgroup label="⚾ Baseball">
+              <optgroup label="Baseball">
                 <option value="First Home Run Hitter" data-template="First Home Run Hitter" data-noline="true">First Home Run Hitter</option>
                 <option value="Last Home Run Hitter" data-template="Last Home Run Hitter" data-noline="true">Last Home Run Hitter</option>
                 <option value="Strikeouts" data-template="Over __ Strikeouts">Strikeouts (K)</option>
@@ -938,7 +938,7 @@ function buildParlayLegs() {
                 <option value="First Team to Score" data-template="First Team to Score" data-gameprop="true" data-noline="true">First Team to Score</option>
                 <option value="Race to Runs" data-template="Race to __ Runs" data-gameprop="true">Race to X Runs</option>
               </optgroup>
-              <optgroup label="🏀 Basketball (NBA)">
+              <optgroup label="Basketball (NBA)">
                 <option value="Last Basket" data-template="Last Basket" data-noline="true">Last Basket</option>
                 <option value="First Basket" data-template="First Basket" data-noline="true">First Basket</option>
                 <option value="Points" data-template="Over __ Points">Points</option>
@@ -955,7 +955,7 @@ function buildParlayLegs() {
                 <option value="Race to Points" data-template="Race to __ Points" data-gameprop="true">Race to X Points</option>
                 <option value="First Team to Score" data-template="First Team to Score" data-gameprop="true" data-noline="true">First Team to Score</option>
               </optgroup>
-              <optgroup label="🏒 Hockey">
+              <optgroup label="Hockey">
                 <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                 <option value="Goals" data-template="Over __ Goals">Goals</option>
                 <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
@@ -966,7 +966,7 @@ function buildParlayLegs() {
                 <option value="Shots on Goal" data-template="Over __ Shots on Goal">Shots on Goal</option>
                 <option value="Saves" data-template="Over __ Saves">Saves (Goalie)</option>
               </optgroup>
-              <optgroup label="⚽ Soccer">
+              <optgroup label="Soccer">
                 <option value="Last Goal Scorer" data-template="Last Goal Scorer" data-noline="true">Last Goal Scorer</option>
                 <option value="First Goal Scorer" data-template="First Goal Scorer" data-noline="true">First Goal Scorer</option>
                 <option value="Anytime Goal Scorer" data-template="Anytime Goal Scorer" data-noline="true">Anytime Goal Scorer</option>
@@ -974,7 +974,7 @@ function buildParlayLegs() {
                 <option value="Goals" data-template="Over __ Goals">Goals</option>
                 <option value="Assists" data-template="Over __ Assists">Assists</option>
               </optgroup>
-              <optgroup label="🏈 Football">
+              <optgroup label="Football">
                 <option value="Last TD Scorer" data-template="Last TD Scorer" data-noline="true">Last TD Scorer</option>
                 <option value="First TD Scorer" data-template="First TD Scorer" data-noline="true">First TD Scorer</option>
                 <option value="Passing Yards" data-template="Over __ Passing Yards">Passing Yards</option>
@@ -1711,7 +1711,7 @@ async function handleSubmit(e) {
       document.getElementById('guild-select').required = true;
       document.getElementById('bet-type').disabled = false;
       // Restore slip header
-      document.getElementById('slip-title').textContent = '🎟️ New Bet Slip';
+      document.getElementById('slip-title').textContent = 'New Bet Slip';
       document.getElementById('slip-subtitle').textContent = 'Fill out your bet details below';
       // Restore hidden rows
       document.getElementById('server-channel-row').classList.remove('hidden');
@@ -1771,7 +1771,7 @@ function resetForm() {
   document.getElementById('bet-type').disabled = false;
 
   // Restore slip header
-  document.getElementById('slip-title').textContent = '🎟️ New Bet Slip';
+  document.getElementById('slip-title').textContent = 'New Bet Slip';
   document.getElementById('slip-subtitle').textContent = 'Fill out your bet details below';
 
   // Restore hidden rows
@@ -1914,7 +1914,7 @@ async function handleSlipFile(e) {
 
     // Log raw scan data for troubleshooting
     const rawJson = JSON.stringify(finalData, null, 2);
-    console.log('📸 OCR Scan Result:', rawJson);
+    console.log('OCR Scan Result:', rawJson);
 
     // Show debug panel with raw data (site owner only)
     if (currentUser && currentUser.discordId === '1338301556973633577') {
@@ -2477,26 +2477,6 @@ function showToast(msg, duration = 4000) {
 //  Sidebar & Navigation
 // ═══════════════════════════════════════════════
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebar-overlay').classList.toggle('open');
-}
-
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sidebar-overlay').classList.remove('open');
-}
-
-function toggleAdminMenu() {
-  document.getElementById('admin-items').classList.toggle('hidden');
-  document.getElementById('admin-chevron').classList.toggle('expanded');
-}
-
-function toggleModelsMenu() {
-  document.getElementById('models-items').classList.toggle('hidden');
-  document.getElementById('models-chevron').classList.toggle('expanded');
-}
-
 // ═══════════════════════════════════════════════
 //  Floating Chat Panel (Discord Widgetbot)
 // ═══════════════════════════════════════════════
@@ -2585,14 +2565,6 @@ function switchPage(page) {
     trackActivity(trackablePages[page]);
   }
 
-  // Toggle sidebar links
-  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
-  const activeLink = document.querySelector(`.sidebar-link[data-page="${page}"]`);
-  if (activeLink) activeLink.classList.add('active');
-
-  // Close sidebar
-  closeSidebar();
-
   // All pages
   const pages = {
     slip: document.getElementById('slip-page'),
@@ -2606,12 +2578,8 @@ function switchPage(page) {
     install: document.getElementById('install-page'),
     analytics: document.getElementById('analytics-page'),
     announce: document.getElementById('announce-page'),
-    props: document.getElementById('props-page'),
-    'game-picks': document.getElementById('game-picks-page'),
-    'golf-admin': document.getElementById('golf-admin-page'),
     scoreboard: document.getElementById('scoreboard-page'),
     profile: document.getElementById('profile-page'),
-    'ai-picks': document.getElementById('ai-picks-page'),
     'content-studio': document.getElementById('content-studio-page'),
   };
 
@@ -2632,11 +2600,7 @@ function switchPage(page) {
   if (page === 'following') initFollowingPage();
   if (page === 'closebets') initCloseBetsPage();
   if (page === 'scoreboard') initScoreboardPage();
-  if (page === 'props') initPropsIfNeeded();
-  if (page === 'game-picks') initGamePicksPage();
-  if (page === 'golf-admin') initGolfAdminPage();
   if (page === 'profile') loadProfilePage();
-  if (page === 'ai-picks') initAiPicksPage();
 }
 
 // ═══════════════════════════════════════════════
@@ -2678,7 +2642,7 @@ function initCloseBetsPage() {
       try {
         const membersRes = await fetch(`/api/guilds/${guildId}/members`);
         const members = await membersRes.json();
-        userSel.innerHTML = '<option value="">My Bets</option><option value="all">👑 All Members</option>';
+        userSel.innerHTML = '<option value="">My Bets</option><option value="all">All Members</option>';
         members.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.id;
@@ -2741,7 +2705,7 @@ async function loadCloseBets() {
     const bets = await res.json();
 
     if (!bets || bets.length === 0) {
-      container.innerHTML = '<p class="empty-state">🎉 No open bets! You\'re all caught up.</p>';
+      container.innerHTML = '<p class="empty-state">No open bets! You\'re all caught up.</p>';
       return;
     }
 
@@ -2894,7 +2858,7 @@ function populateTailSection(t) {
   // Streak
   const streakEl = document.getElementById('tail-hl-streak');
   if (t.tail_streak && t.tail_streak.count > 0) {
-    streakEl.textContent = `${t.tail_streak.count} ${t.tail_streak.type === 'win' ? '🔥 W' : '❄️ L'}`;
+    streakEl.textContent = `${t.tail_streak.count} ${t.tail_streak.type === 'win' ? 'W' : 'L'}`;
     streakEl.className = `sp-metric-value ${t.tail_streak.type === 'win' ? 'positive' : 'negative'}`;
   } else {
     streakEl.textContent = '—';
@@ -2974,7 +2938,7 @@ function renderStats(data) {
   const s = data.streak;
   const streakEl = document.getElementById('hl-streak');
   if (s.count > 0) {
-    streakEl.textContent = `${s.count} ${s.type === 'win' ? '🔥 W' : '❄️ L'}`;
+    streakEl.textContent = `${s.count} ${s.type === 'win' ? 'W' : 'L'}`;
     streakEl.className = `sp-metric-value ${s.type === 'win' ? 'positive' : 'negative'}`;
   } else {
     streakEl.textContent = '—';
@@ -2999,8 +2963,8 @@ function renderStats(data) {
 
   // Bet type breakdown
   renderBreakdown('bet-type-breakdown', [
-    { name: '🎰 Singles', ...data.singles },
-    { name: '🎲 Parlays', ...data.parlays },
+    { name: 'Singles', ...data.singles },
+    { name: 'Parlays', ...data.parlays },
   ].filter(r => r.total > 0), data.overview.total);
 
   // By sport
@@ -3013,8 +2977,8 @@ function renderStats(data) {
   const whaleSec = document.getElementById('whale-section');
   if (data.whaleStats) {
     whaleSec.classList.remove('hidden');
-    const whaleRows = [{ name: '🐋 Whale Bets', ...data.whaleStats }];
-    if (data.normalStats.total > 0) whaleRows.push({ name: '📋 Normal Bets', ...data.normalStats });
+    const whaleRows = [{ name: 'Whale Bets', ...data.whaleStats }];
+    if (data.normalStats.total > 0) whaleRows.push({ name: 'Normal Bets', ...data.normalStats });
     renderBreakdown('whale-breakdown', whaleRows, data.overview.total);
   } else {
     whaleSec.classList.add('hidden');
@@ -3300,10 +3264,10 @@ async function toggleFollow(bettorDiscordId, guildId) {
     const data = await res.json();
     if (data.followed) {
       followedBettors.add(bettorDiscordId);
-      showToast('✅ Following!');
+      showToast('Following!');
     } else {
       followedBettors.delete(bettorDiscordId);
-      showToast('🔕 Unfollowed');
+      showToast('Unfollowed');
     }
     // Re-render any visible follow buttons
     document.querySelectorAll(`.follow-btn[data-discord-id="${bettorDiscordId}"]`).forEach(btn => {
@@ -3416,11 +3380,11 @@ function renderMembersList(members) {
   const guildId = document.getElementById('following-guild').value;
   let html = '';
   filtered.forEach(user => {
-    const avatarUrl = user.avatar || '/TheGamblingKing.jpg';
+    const avatarUrl = user.avatar || '/TheGamblingKing.jpg?v=2';
     const isFollowed = followedBettors.has(user.discordId);
     const kingBadge = user.isKing ? '<span class="king-badge">👑</span>' : '';
     const followBtnClass = isFollowed ? 'btn-following-toggle following' : 'btn-following-toggle';
-    const followBtnText = isFollowed ? '🔔 Following' : '🔕 Follow';
+    const followBtnText = isFollowed ? 'Following' : 'Follow';
 
     html += `
       <div class="following-card" data-discord-id="${user.discordId}">
@@ -3449,10 +3413,10 @@ async function toggleFollowFromPage(discordId, guildId) {
 
     if (data.followed) {
       followedBettors.add(discordId);
-      showToast('✅ Following!');
+      showToast('Following!');
     } else {
       followedBettors.delete(discordId);
-      showToast('🔕 Unfollowed');
+      showToast('Unfollowed');
     }
 
     // Update the member cache
@@ -3464,7 +3428,7 @@ async function toggleFollowFromPage(discordId, guildId) {
     if (card) {
       const btn = card.querySelector('.btn-following-toggle');
       btn.classList.toggle('following', data.followed);
-      btn.textContent = data.followed ? '🔔 Following' : '🔕 Follow';
+      btn.textContent = data.followed ? 'Following' : 'Follow';
     }
 
     // Update any follow buttons on other pages
@@ -3536,7 +3500,7 @@ function initBetsPage() {
         const membersRes = await fetch(`/api/guilds/${guildId}/members`);
         const members = await membersRes.json();
         // Keep the first two options (My Bets, All Members), then add members
-        userSel.innerHTML = '<option value="">My Bets</option><option value="all">👑 All Members</option>';
+        userSel.innerHTML = '<option value="">My Bets</option><option value="all">All Members</option>';
         members.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.id;
@@ -3605,7 +3569,7 @@ function renderTailedBetCard(bet) {
   const date = bet.createdAt ? new Date(bet.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const isParlay = bet.betType === 'parlay';
   let pickText = esc(bet.pick) || (isParlay ? `${bet.legs?.length || 0}-Leg Parlay` : '—');
-  const whaleTag = bet.isWhale ? '<span class="ticket-tag tag-whale">🐋 WHALE</span>' : '';
+  const whaleTag = bet.isWhale ? '<span class="ticket-tag tag-whale">WHALE</span>' : '';
 
   const oddsDisplay = bet.oddsAmerican ? (bet.oddsAmerican > 0 ? `+${bet.oddsAmerican}` : `${bet.oddsAmerican}`) : '—';
   const tailedUnits = bet.tailed_units != null ? bet.tailed_units : null;
@@ -3639,7 +3603,7 @@ function renderTailedBetCard(bet) {
 
   div.innerHTML = `
     <div class="ticket-header">
-      <div class="ticket-brand"><img src="/TheGamblingKing.jpg" alt="GK" class="ticket-brand-logo"><span class="ticket-brand-sep">│</span><span class="ticket-brand-user">${esc(bet.displayName) || 'Unknown'}</span></div>
+      <div class="ticket-brand"><img src="/TheGamblingKing.jpg?v=2" alt="GK" class="ticket-brand-logo"><span class="ticket-brand-sep">│</span><span class="ticket-brand-user">${esc(bet.displayName) || 'Unknown'}</span></div>
       <div class="ticket-status ticket-status-${bet.status}">${statusText}</div>
     </div>
     <div class="ticket-divider"></div>
@@ -3648,7 +3612,7 @@ function renderTailedBetCard(bet) {
         <span class="ticket-sport-badge">${esc(sportName)}</span>
         ${wagerLabel ? `<span class="ticket-wager-type">${esc(wagerLabel)}</span>` : ''}
         ${whaleTag}
-        <span class="ticket-tag" style="background:rgba(100,181,246,0.12);color:#64b5f6;">🔗 Tailing ${esc(bet.displayName) || 'Unknown'}${tailedUnits != null ? ` (${tailedUnits}u)` : ''}</span>
+        <span class="ticket-tag" style="background:rgba(233, 195, 90,0.12);color:#E9C35A;">Tailing ${esc(bet.displayName) || 'Unknown'}${tailedUnits != null ? ` (${tailedUnits}u)` : ''}</span>
       </div>
       <div class="ticket-pick">${pickText}</div>
       ${bet.teamA && bet.teamB ? `<div class="ticket-matchup">${esc(bet.teamA)} vs ${esc(bet.teamB)}</div>` : ''}
@@ -3746,7 +3710,7 @@ function renderBetCard(bet, showOwner = false) {
   }
 
   let pickText = esc(bet.pick) || (isParlay ? `${bet.legs?.length || 0}-Leg Parlay` : '—');
-  const whaleTag = bet.isWhale ? '<span class="ticket-tag tag-whale">🐋 WHALE</span>' : '';
+  const whaleTag = bet.isWhale ? '<span class="ticket-tag tag-whale">WHALE</span>' : '';
   const retroTag = bet.isRetro ? '<span class="ticket-tag tag-retro">RETRO</span>' : '';
 
   const displayName = showOwner && bet.displayName ? esc(bet.displayName) : (currentUser?.displayName || currentUser?.username || '');
@@ -3779,22 +3743,22 @@ function renderBetCard(bet, showOwner = false) {
   if (canManage && bet.status === 'open') {
     actionsHtml = `
       <div class="ticket-actions">
-        <button class="ticket-btn ticket-btn-win" onclick="event.stopPropagation();closeBet('${bet.id}')">💰 Close</button>
+        <button class="ticket-btn ticket-btn-win" onclick="event.stopPropagation();closeBet('${bet.id}')">Close</button>
         ${scoreboardBtnHtml}
-        <button class="ticket-btn ticket-btn-edit" onclick="event.stopPropagation();openEditModal('${bet.id}')">✏️</button>
-        <button class="ticket-btn ticket-btn-del" onclick="event.stopPropagation();confirmDeleteBet('${bet.id}')">🗑️</button>
+        <button class="ticket-btn ticket-btn-edit" onclick="event.stopPropagation();openEditModal('${bet.id}')">Edit</button>
+        <button class="ticket-btn ticket-btn-del" onclick="event.stopPropagation();confirmDeleteBet('${bet.id}')">Delete</button>
       </div>`;
   } else if (betsGuildPerms.isAdmin && ['win', 'loss', 'push', 'void', 'cashout'].includes(bet.status)) {
     actionsHtml = `
       <div class="ticket-actions">
-        <button class="ticket-btn ticket-btn-reopen" onclick="event.stopPropagation();reopenBet('${bet.id}')">🔓 Reopen</button>
+        <button class="ticket-btn ticket-btn-reopen" onclick="event.stopPropagation();reopenBet('${bet.id}')">Reopen</button>
       </div>`;
   } else if (canManage && isParlay && bet.legs?.some(l => l.status === 'open')) {
     actionsHtml = `
       <div class="ticket-actions">
         ${scoreboardBtnHtml}
-        <button class="ticket-btn ticket-btn-edit" onclick="event.stopPropagation();openEditModal('${bet.id}')">✏️</button>
-        <button class="ticket-btn ticket-btn-del" onclick="event.stopPropagation();confirmDeleteBet('${bet.id}')">🗑️</button>
+        <button class="ticket-btn ticket-btn-edit" onclick="event.stopPropagation();openEditModal('${bet.id}')">Edit</button>
+        <button class="ticket-btn ticket-btn-del" onclick="event.stopPropagation();confirmDeleteBet('${bet.id}')">Delete</button>
       </div>`;
   }
 
@@ -3893,7 +3857,7 @@ function renderBetCard(bet, showOwner = false) {
   div.innerHTML = `
     <div class="ticket-header">
       <div class="ticket-brand">
-        <img src="/TheGamblingKing.jpg" alt="GK" class="ticket-brand-logo">
+        <img src="/TheGamblingKing.jpg?v=2" alt="GK" class="ticket-brand-logo">
         <span class="ticket-brand-sep">│</span>
         <span class="ticket-brand-user">${esc(displayName)}</span>
         ${!isOwnBet ? buildFollowBtn(bet.discordId) : ''}
@@ -4092,9 +4056,9 @@ function renderMatchPlayTracker(el, mp) {
     const hd = mp.holeData;
     const holeLabel = `Hole ${hd.holeNum}`;
     const statusHtml = isLive
-      ? `<span class="tracker-status tracker-live">🔴 LIVE — ${holeLabel}</span>`
+      ? `<span class="tracker-status tracker-live">LIVE — ${holeLabel}</span>`
       : isFinal
-        ? `<span class="tracker-status tracker-final">🏁 FINAL — ${holeLabel}</span>`
+        ? `<span class="tracker-status tracker-final">FINAL — ${holeLabel}</span>`
         : `<span class="tracker-status">⏳ ${holeLabel} — Waiting...</span>`;
 
     const holeGroupRow = (group, holeStrokes) => {
@@ -4129,10 +4093,10 @@ function renderMatchPlayTracker(el, mp) {
 
   // ── Round matchup mode ──
   const statusHtml = isLive
-    ? `<span class="tracker-status tracker-live">🔴 LIVE — R${mp.roundNum || ''}</span>`
+    ? `<span class="tracker-status tracker-live">LIVE — R${mp.roundNum || ''}</span>`
     : isFinal
-      ? `<span class="tracker-status tracker-final">🏁 FINAL — R${mp.roundNum || ''}</span>`
-      : `<span class="tracker-status">⏳ R${mp.roundNum || ''} — ${esc(mp.tournamentName || 'Golf')}</span>`;
+      ? `<span class="tracker-status tracker-final">FINAL — R${mp.roundNum || ''}</span>`
+      : `<span class="tracker-status">R${mp.roundNum || ''} — ${esc(mp.tournamentName || 'Golf')}</span>`;
 
   const groupRow = (group, showThru = false) => {
     if (!group) return '';
@@ -4186,8 +4150,8 @@ function renderBetTracker(el, gameData, isLeg) {
 
   // Status indicator
   const statusHtml = isLive
-    ? `<span class="tracker-status tracker-live">🔴 LIVE${detail ? ' — ' + esc(detail) : ''}</span>`
-    : `<span class="tracker-status tracker-final">🏁 FINAL</span>`;
+    ? `<span class="tracker-status tracker-live">LIVE${detail ? ' — ' + esc(detail) : ''}</span>`
+    : `<span class="tracker-status tracker-final">FINAL</span>`;
 
   // Score line
   const scoreHtml = `<div class="tracker-score">${esc(away.abbreviation)} ${away.score} — ${esc(home.abbreviation)} ${home.score}</div>`;
@@ -4611,7 +4575,7 @@ async function fetchBetForEdit(betId) {
     submitBtn.dataset.editMode = betId;
 
     // Update header to show slip number
-    document.getElementById('slip-title').textContent = `✏️ Edit Slip #${bet.slipNumber || ''}`;
+    document.getElementById('slip-title').textContent = `Edit Slip #${bet.slipNumber || ''}`;
     document.getElementById('slip-subtitle').textContent = 'Edit your bet details below — changes update the ticket on Discord, and changing the channel moves it';
 
     // Hide non-editable fields
@@ -4924,7 +4888,7 @@ let pendingDeleteBetId = null;
 
 function confirmDeleteBet(betId) {
   pendingDeleteBetId = betId;
-  document.getElementById('confirm-title').textContent = '🗑️ Delete Bet';
+  document.getElementById('confirm-title').textContent = 'Delete Bet';
   document.getElementById('confirm-message').textContent = 'Are you sure you want to permanently delete this bet? This cannot be undone.';
   const btn = document.getElementById('confirm-action-btn');
   btn.textContent = 'Delete';
@@ -5333,7 +5297,7 @@ async function submitReminder(e) {
   }
 
   sendBtn.disabled = true;
-  sendBtn.textContent = '⏳ Creating...';
+  sendBtn.textContent = 'Creating...';
   statusDiv.classList.add('hidden');
 
   try {
@@ -5348,13 +5312,13 @@ async function submitReminder(e) {
       statusDiv.textContent = '❌ ' + data.error;
       statusDiv.classList.remove('hidden');
       sendBtn.disabled = false;
-      sendBtn.textContent = '⏰ Create';
+      sendBtn.textContent = 'Create';
       return;
     }
 
     // Success
     statusDiv.className = 'announce-status announce-success';
-    statusDiv.textContent = '✅ Reminder created!';
+    statusDiv.textContent = 'Reminder created!';
     statusDiv.classList.remove('hidden');
 
     // Reset form
@@ -5369,12 +5333,12 @@ async function submitReminder(e) {
     loadReminders();
   } catch (e) {
     statusDiv.className = 'announce-status announce-error';
-    statusDiv.textContent = '❌ Failed to create reminder.';
+    statusDiv.textContent = 'Failed to create reminder.';
     statusDiv.classList.remove('hidden');
   }
 
   sendBtn.disabled = false;
-  sendBtn.textContent = '⏰ Create';
+  sendBtn.textContent = 'Create';
 }
 
 // Client-side time parser (mirrors server parseTime)
@@ -5615,1677 +5579,22 @@ async function convertOdds(e) {
 }
 
 // ═══════════════════════════════════════════════
-//  NBA PLAYER PROPS ANALYZER (Tools Page)
-// ═══════════════════════════════════════════════
-
-let propsGames = [];
-let propsSelectedGame = null;
-let propsSelectedPlayer = null;
-let propsInitialized = false;
-
-// Called when Tools page becomes visible
-function initPropsIfNeeded() {
-  if (propsInitialized) return;
-  propsInitialized = true;
-  propsLoadGames();
-  propsLoadAccuracy();
-}
-
-let gamePicksPageInitialized = false;
-function initGamePicksPage() {
-  if (gamePicksPageInitialized) return;
-  gamePicksPageInitialized = true;
-  gpLoadDailyHistory();
-}
-
-async function propsLoadGames() {
-  const list = document.getElementById('props-games-list');
-  const noGames = document.getElementById('props-no-games');
-  if (!list) return;
-
-  list.innerHTML = '<div class="props-loading">Loading today\'s games...</div>';
-  noGames.classList.add('hidden');
-
-  try {
-    const res = await fetch('/api/props/games', {
-      headers: { 'Content-Type': 'application/json' }
-    });
-    const games = await res.json();
-    propsGames = games;
-
-    if (!games.length) {
-      list.innerHTML = '';
-      noGames.classList.remove('hidden');
-      return;
-    }
-
-    list.innerHTML = games.map((g, i) => {
-      const time = new Date(g.startTime);
-      const isLive = g.state === 'in';
-      const isPre = g.state === 'pre';
-      const timeStr = isLive ? '🔴 LIVE' : isPre
-        ? time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-        : 'Final';
-      const oddsStr = g.odds ? `O/U ${g.odds.overUnder || '—'} | ${g.odds.spread || ''}` : '';
-      return `
-        <div class="props-game-card" onclick="propsSelectGame(${i})" data-idx="${i}">
-          <div class="matchup">${g.away.abbreviation} @ ${g.home.abbreviation}</div>
-          <div class="game-time ${isLive ? 'live' : ''}">${timeStr}</div>
-          ${oddsStr ? `<div class="game-odds">${oddsStr}</div>` : ''}
-        </div>
-      `;
-    }).join('');
-  } catch (err) {
-    list.innerHTML = '<div class="props-empty">Failed to load games. Try again.</div>';
-  }
-}
-
-async function propsSelectGame(idx) {
-  const game = propsGames[idx];
-  if (!game) return;
-  propsSelectedGame = game;
-
-  // Highlight selected
-  document.querySelectorAll('.props-game-card').forEach(c => c.classList.remove('active'));
-  document.querySelector(`.props-game-card[data-idx="${idx}"]`)?.classList.add('active');
-
-  // Show step 2
-  document.getElementById('props-step-player').classList.remove('hidden');
-  document.getElementById('props-step-results').classList.add('hidden');
-
-  // Game banner
-  document.getElementById('props-game-banner').textContent = `${game.away.name} @ ${game.home.name}`;
-
-  // Load rosters
-  document.getElementById('props-away-team-name').textContent = game.away.name;
-  document.getElementById('props-home-team-name').textContent = game.home.name;
-  document.getElementById('props-away-roster').innerHTML = '<div class="props-loading">Loading...</div>';
-  document.getElementById('props-home-roster').innerHTML = '<div class="props-loading">Loading...</div>';
-
-  const [awayRoster, homeRoster] = await Promise.all([
-    fetch(`/api/props/roster/${game.away.id}`).then(r => r.json()).catch(() => []),
-    fetch(`/api/props/roster/${game.home.id}`).then(r => r.json()).catch(() => []),
-  ]);
-
-  document.getElementById('props-away-roster').innerHTML = propsRenderRoster(awayRoster, game.home.id);
-  document.getElementById('props-home-roster').innerHTML = propsRenderRoster(homeRoster, game.away.id);
-
-  // Scroll to step 2
-  document.getElementById('props-step-player').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function propsRenderRoster(players, opponentId) {
-  if (!players.length) return '<div class="props-empty">No roster data</div>';
-  return players.map(p => {
-    const img = p.headshot || '';
-    return `
-      <button class="props-player-btn" onclick="propsSelectPlayer('${p.id}', '${opponentId}', '${p.name.replace(/'/g, "\\'")}', '${img}', '${p.position}')">
-        ${img ? `<img src="${img}" alt="" loading="lazy">` : '<span style="width:28px;height:28px;border-radius:50%;background:var(--bg-card);display:inline-block"></span>'}
-        <span>${p.name}</span>
-        <span class="props-player-pos">${p.position}</span>
-      </button>
-    `;
-  }).join('');
-}
-
-async function propsSelectPlayer(playerId, opponentId, name, headshot, position) {
-  propsSelectedPlayer = { id: playerId, opponentId, name, headshot, position };
-
-  // Determine player's team ID (opposite of opponent)
-  const playerTeamId = propsSelectedGame.home.id === opponentId ? propsSelectedGame.away.id : propsSelectedGame.home.id;
-  const homeAway = propsSelectedGame.home.id === opponentId ? 'away' : 'home';
-
-  // Show step 3
-  document.getElementById('props-step-results').classList.remove('hidden');
-
-  // Player banner
-  document.getElementById('props-player-banner').innerHTML = `
-    ${headshot ? `<img src="${headshot}" alt="">` : ''}
-    <div class="player-info">
-      <div class="player-name">${name}</div>
-      <div class="player-meta">${position} · vs ${propsSelectedGame.away.id === opponentId ? propsSelectedGame.away.name : propsSelectedGame.home.name}</div>
-    </div>
-  `;
-
-  // Analyze — pass game context for matchup analysis
-  const grid = document.getElementById('props-analysis-cards');
-  grid.innerHTML = '<div class="props-loading">Analyzing player stats...</div>';
-  document.getElementById('props-game-log').classList.add('hidden');
-
-  try {
-    const qs = new URLSearchParams({
-      opponentId,
-      playerName: name,
-      playerTeamId,
-      homeAway,
-    });
-    if (propsSelectedGame.odds?.overUnder) qs.set('overUnder', propsSelectedGame.odds.overUnder);
-    if (propsSelectedGame.odds?.spread) qs.set('spread', propsSelectedGame.odds.spread);
-
-    const res = await fetch(`/api/props/analyze/${playerId}?${qs.toString()}`);
-    const data = await res.json();
-
-    if (data.error) {
-      grid.innerHTML = `<div class="props-empty">${data.error}</div>`;
-      return;
-    }
-
-    // Render analysis cards
-    const analyses = data.analyses || {};
-    const keys = Object.keys(analyses);
-    if (!keys.length) {
-      grid.innerHTML = '<div class="props-empty">Not enough data to analyze this player.</div>';
-      return;
-    }
-
-    // Render matchup context banner (if available)
-    let matchupBanner = '';
-    if (data.matchupContext) {
-      const mc = data.matchupContext;
-      const tags = [];
-      // Pace
-      const paceIcon = mc.paceLabel === 'fast' ? '🏃' : mc.paceLabel === 'slow' ? '🐢' : '⚖️';
-      tags.push(`<span class="props-matchup-tag ${mc.paceLabel}">${paceIcon} Pace: ${mc.gamePace}</span>`);
-      // Defense
-      const defIcon = mc.defLabel === 'weak defense' ? '🎯' : mc.defLabel === 'strong defense' ? '🛡️' : '⚖️';
-      tags.push(`<span class="props-matchup-tag ${mc.defLabel === 'weak defense' ? 'fast' : mc.defLabel === 'strong defense' ? 'slow' : ''}">${defIcon} ${mc.oppPtsAllowed} PPG Allowed</span>`);
-      // Implied total
-      if (mc.impliedTotal) {
-        tags.push(`<span class="props-matchup-tag">📊 Implied: ${mc.impliedTotal}</span>`);
-      }
-      // B2B
-      if (mc.isB2B) {
-        tags.push(`<span class="props-matchup-tag slow">⚠️ Back-to-Back</span>`);
-      }
-      matchupBanner = `<div class="props-matchup-banner">${tags.join('')}</div>`;
-    }
-
-    grid.innerHTML = matchupBanner + keys.map(key => propsRenderAnalysisCard(analyses[key])).join('');
-
-    // Render game log
-    propsRenderGameLog(data.gameLog || []);
-
-    // Scroll to results
-    document.getElementById('props-step-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (err) {
-    grid.innerHTML = '<div class="props-empty">Failed to analyze player. Try again.</div>';
-  }
-}
-
-function propsRenderAnalysisCard(a) {
-  const recClass = a.recommendation.toLowerCase().replace(' ', '-');
-  const hitColor = a.hitRateSeason >= 60 ? '#22c55e' : a.hitRateSeason >= 45 ? '#f59e0b' : '#ef4444';
-  const trendIcon = a.trending === 'up' ? '📈' : a.trending === 'down' ? '📉' : '➡️';
-  const vsOppRow = a.vsOpponent
-    ? `<div class="props-stat-row"><span class="label">vs Opponent (${a.vsOpponent.games}g)</span><span class="value">${a.vsOpponent.avg} avg · ${a.vsOpponent.hitRate}% over</span></div>`
-    : '';
-
-  // Line source badge (same style as top picks)
-  const lineSource = a.lineSource && a.lineSource !== 'generated' ? a.lineSource : '';
-  const bookBadge = lineSource ? `<span class="props-book-badge">${lineSource}</span>` : '<span class="props-book-badge est">estimated</span>';
-  const oddsRow = a.bookOdds ? `<div class="props-stat-row"><span class="label">Book Odds</span><span class="value">O ${a.bookOdds.over > 0 ? '+' : ''}${a.bookOdds.over} / U ${a.bookOdds.under > 0 ? '+' : ''}${a.bookOdds.under}</span></div>` : '';
-
-  // Matchup context rows
-  let matchupRows = '';
-  if (a.matchup) {
-    const m = a.matchup;
-    // Projected value
-    matchupRows += `<div class="props-stat-row"><span class="label">Projected Value</span><span class="value ${a.projectedValue > a.propLine ? 'green' : a.projectedValue < a.propLine ? 'red' : ''}">${a.projectedValue}</span></div>`;
-    // Pace
-    const paceColor = m.paceLabel === 'fast' ? 'green' : m.paceLabel === 'slow' ? 'red' : '';
-    matchupRows += `<div class="props-stat-row"><span class="label">Game Pace</span><span class="value ${paceColor}">${m.gamePace} (${m.paceLabel})</span></div>`;
-    // Defense
-    const defColor = m.defLabel === 'weak defense' ? 'green' : m.defLabel === 'strong defense' ? 'red' : '';
-    matchupRows += `<div class="props-stat-row"><span class="label">Opp Defense</span><span class="value ${defColor}">${m.oppPtsAllowed} PPG allowed (${m.defLabel})</span></div>`;
-    // Implied total
-    if (m.impliedTotal) {
-      matchupRows += `<div class="props-stat-row"><span class="label">Implied Team Total</span><span class="value">${m.impliedTotal}</span></div>`;
-    }
-    // B2B
-    if (m.isB2B) {
-      matchupRows += `<div class="props-stat-row"><span class="label">Back-to-Back</span><span class="value red">⚠️ Yes (-6%)</span></div>`;
-    }
-  }
-
-  return `
-    <div class="props-result-card ${a.confidence}">
-      <div class="props-stat-header">
-        <span class="props-stat-label">${a.shortLabel} — ${a.label}</span>
-        <span class="props-recommendation ${recClass}">${a.recommendation}</span>
-      </div>
-      <div class="props-line-display">
-        <div class="props-line-number">${a.propLine}</div>
-        <div class="props-line-caption">Prop Line ${bookBadge}</div>
-      </div>
-      <div class="props-stats-rows">
-        ${oddsRow}
-        ${matchupRows}
-        <div class="props-stat-row" style="border-top:1px solid rgba(255,255,255,0.06);padding-top:6px;margin-top:4px"><span class="label">Season Avg</span><span class="value">${a.seasonAvg}</span></div>
-        <div class="props-stat-row"><span class="label">Last 5 Avg</span><span class="value ${a.avg5 > a.propLine ? 'green' : a.avg5 < a.propLine ? 'red' : ''}">${a.avg5} ${trendIcon}</span></div>
-        <div class="props-stat-row"><span class="label">Last 10 Avg</span><span class="value">${a.avg10}</span></div>
-        <div class="props-stat-row"><span class="label">Home / Away Avg</span><span class="value">${a.homeAvg} / ${a.awayAvg}</span></div>
-        ${vsOppRow}
-        <div class="props-stat-row"><span class="label">Hit Rate (Season)</span><span class="value ${a.hitRateSeason >= 55 ? 'green' : a.hitRateSeason <= 40 ? 'red' : 'yellow'}">${a.hitRateSeason}% over (${a.gamesPlayed}g)</span></div>
-        <div class="props-stat-row"><span class="label">Hit Rate (L10)</span><span class="value">${a.hitRate10}%</span></div>
-        <div class="props-stat-row"><span class="label">Consistency (StdDev)</span><span class="value">${a.stdDev}</span></div>
-      </div>
-      <div class="props-hit-bar">
-        <div class="props-hit-bar-fill" style="width: ${a.overProbability}%; background: ${hitColor};"></div>
-      </div>
-      <div class="props-confidence-bar">
-        <span class="props-confidence-label">Over ${a.overProbability}%</span>
-        <span class="props-confidence-label" style="margin-left:auto">Under ${a.underProbability}%</span>
-      </div>
-    </div>
-  `;
-}
-
-function propsRenderGameLog(games) {
-  if (!games.length) return;
-
-  const section = document.getElementById('props-game-log');
-  section.classList.remove('hidden');
-
-  // Determine which stat columns to show
-  const statKeys = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'min', 'fg3'];
-  const statLabels = { pts: 'PTS', reb: 'REB', ast: 'AST', stl: 'STL', blk: 'BLK', to: 'TO', min: 'MIN', fg3: '3PM' };
-
-  // Filter to stat keys that have data
-  const availableKeys = statKeys.filter(k => games.some(g => {
-    const keys = Object.keys(g.stats || {});
-    return keys.some(sk => sk.toLowerCase() === k || (k === 'fg3' && (sk === '3pm' || sk === 'fg3')));
-  }));
-
-  const head = document.getElementById('props-gamelog-head');
-  head.innerHTML = `<th>Date</th><th>Opp</th><th>Result</th>${availableKeys.map(k => `<th>${statLabels[k] || k.toUpperCase()}</th>`).join('')}`;
-
-  const body = document.getElementById('props-gamelog-body');
-  body.innerHTML = games.map(g => {
-    const date = g.date ? new Date(g.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '—';
-    const result = g.result || '—';
-    const resultClass = result.startsWith('W') ? 'green' : result.startsWith('L') ? 'red' : '';
-    const stats = g.stats || {};
-
-    const getVal = (key) => {
-      const aliases = { fg3: ['3pm', 'fg3'], pts: ['pts'], reb: ['reb'], ast: ['ast'], stl: ['stl'], blk: ['blk'], to: ['to'], min: ['min'] };
-      for (const alias of (aliases[key] || [key])) {
-        if (stats[alias] !== undefined) return stats[alias];
-        if (stats[alias.toLowerCase()] !== undefined) return stats[alias.toLowerCase()];
-      }
-      return '—';
-    };
-
-    return `
-      <tr>
-        <td>${date}</td>
-        <td>${g.opponent || '—'}</td>
-        <td class="${resultClass}">${result}</td>
-        ${availableKeys.map(k => `<td>${getVal(k)}</td>`).join('')}
-      </tr>
-    `;
-  }).join('');
-}
-
-function propsBackToGames() {
-  document.getElementById('props-step-player').classList.add('hidden');
-  document.getElementById('props-step-results').classList.add('hidden');
-  propsSelectedGame = null;
-  document.querySelectorAll('.props-game-card').forEach(c => c.classList.remove('active'));
-}
-
-function propsBackToPlayer() {
-  document.getElementById('props-step-results').classList.add('hidden');
-  propsSelectedPlayer = null;
-}
-
-// ── Top Picks ──
-
-async function propsGenerateTopPicks() {
-  const btn = document.getElementById('props-top-picks-btn');
-  const content = document.getElementById('props-top-picks-content');
-  const loading = document.getElementById('props-top-picks-loading');
-
-  btn.disabled = true;
-  btn.textContent = 'Scanning...';
-  content.classList.add('hidden');
-  loading.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/props/top-picks');
-    const data = await res.json();
-
-    if (data.error) {
-      loading.innerHTML = `<div class="props-empty">${data.error}</div>`;
-      return;
-    }
-
-    loading.classList.add('hidden');
-    content.classList.remove('hidden');
-
-    // Render overs
-    const oversList = document.getElementById('props-overs-list');
-    oversList.innerHTML = data.overs.length
-      ? data.overs.map((p, i) => propsRenderPickCard(p, i + 1, 'over')).join('')
-      : '<div class="props-empty">No strong OVER picks found today</div>';
-
-    // Render unders
-    const undersList = document.getElementById('props-unders-list');
-    undersList.innerHTML = data.unders.length
-      ? data.unders.map((p, i) => propsRenderPickCard(p, i + 1, 'under')).join('')
-      : '<div class="props-empty">No strong UNDER picks found today</div>';
-
-    // Meta info
-    const meta = document.getElementById('props-top-picks-meta');
-    const time = data.generatedAt ? new Date(data.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    const lineLabel = data.usingRealLines ? '✅ Using real sportsbook lines' : '⚠️ Using estimated lines (no API key)';
-    meta.innerHTML = `${lineLabel} · Scanned ${data.gamesScanned} games · ${data.playersScanned} players · ${data.totalAnalyzed} props · ${time}`;
-
-    btn.textContent = 'Refresh Picks';
-    // Show share button
-    const shareBtn = document.getElementById('props-share-btn');
-    if (shareBtn) shareBtn.classList.remove('hidden');
-    // Refresh pick tracker to reflect the new/updated picks
-    propsLoadDailyHistory();
-  } catch (err) {
-    loading.innerHTML = '<div class="props-empty">Failed to generate picks. Try again.</div>';
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function propsRenderPickCard(pick, rank, type) {
-  const a = pick.analysis;
-  const prob = type === 'over' ? a.overProbability : a.underProbability;
-  const direction = type === 'over' ? 'OVER' : 'UNDER';
-  const headshot = pick.player.headshot || '';
-  const trendIcon = a.trending === 'up' ? '📈' : a.trending === 'down' ? '📉' : '➡️';
-  const vsOppStr = a.vsOpponent ? ` · vs opp: ${a.vsOpponent.avg} (${a.vsOpponent.games}g)` : '';
-  const hitRate = type === 'over' ? a.hitRateSeason : (100 - a.hitRateSeason);
-  const lineSource = pick.lineSource && pick.lineSource !== 'generated' ? pick.lineSource : '';
-  const bookBadge = lineSource ? `<span class="props-book-badge">${lineSource}</span>` : '<span class="props-book-badge est">estimated</span>';
-  const oddsStr = pick.bookOdds ? ` (${type === 'over' ? formatOdds(pick.bookOdds.over) : formatOdds(pick.bookOdds.under)})` : '';
-
-  // Format pick label: whole numbers use "1+ 3PM" style, .5 lines use "OVER 1.5 3PM"
-  const line = a.propLine;
-  const isWholeNumber = line % 1 === 0;
-  let pickLabel;
-  if (type === 'over' && isWholeNumber) {
-    pickLabel = `${pick.stat.shortLabel} ${Math.round(line)}+`;
-  } else if (type === 'under' && isWholeNumber) {
-    pickLabel = `${pick.stat.shortLabel} ${direction} ${line}`;
-  } else {
-    pickLabel = `${pick.stat.shortLabel} ${direction} ${line}`;
-  }
-
-  // Volatility badge
-  const vol = a.volatility;
-  let volClass = 'vol-stable';
-  let volIcon = '🔒';
-  if (vol > 0.50) { volClass = 'vol-high'; volIcon = '⚠️'; }
-  else if (vol > 0.30) { volClass = 'vol-med'; volIcon = '🟡'; }
-  else if (vol > 0.15) { volClass = 'vol-low'; volIcon = '🟢'; }
-  const volBadge = vol != null ? `<span class="props-vol-badge ${volClass}" title="Role Volatility: ${vol} (${a.volatilityLabel})">${volIcon} ${a.volatilityLabel}</span>` : '';
-
-  // Matchup context tags
-  let matchupLine = '';
-  if (a.matchup) {
-    const m = a.matchup;
-    const tags = [];
-    // Projected value
-    const projColor = a.projectedValue > a.propLine ? 'green' : a.projectedValue < a.propLine ? 'red' : '';
-    tags.push(`<span class="props-matchup-chip ${projColor}">Proj: ${a.projectedValue}</span>`);
-    // Pace
-    const paceColor = m.paceLabel === 'fast' ? 'green' : m.paceLabel === 'slow' ? 'red' : '';
-    tags.push(`<span class="props-matchup-chip ${paceColor}">${m.paceLabel === 'fast' ? '🏃' : m.paceLabel === 'slow' ? '🐢' : '⚖️'} ${m.gamePace} pace</span>`);
-    // Defense
-    const defColor = m.defLabel === 'weak defense' ? 'green' : m.defLabel === 'strong defense' ? 'red' : '';
-    tags.push(`<span class="props-matchup-chip ${defColor}">${m.defLabel === 'weak defense' ? '🎯' : m.defLabel === 'strong defense' ? '🛡️' : '⚖️'} ${m.oppPtsAllowed} PPG</span>`);
-    // Implied total
-    if (m.impliedTotal) {
-      tags.push(`<span class="props-matchup-chip">📊 IT ${m.impliedTotal}</span>`);
-    }
-    // B2B
-    if (m.isB2B) {
-      tags.push(`<span class="props-matchup-chip red">⚠️ B2B</span>`);
-    }
-    matchupLine = `<div class="props-pick-matchup">${tags.join('')}</div>`;
-  }
-
-  return `
-    <div class="props-pick-card ${type}">
-      <span class="props-pick-rank">${rank}</span>
-      ${headshot ? `<img class="props-pick-avatar" src="${headshot}" alt="" loading="lazy">` : ''}
-      <div class="props-pick-info">
-        <div class="props-pick-name">${pick.player.name}</div>
-        <div class="props-pick-detail">${pick.teamAbbr} · ${pick.matchup} · ${pickLabel}${oddsStr} ${bookBadge}</div>
-        <div class="props-pick-detail">Avg: ${a.seasonAvg} · L5: ${a.avg5} ${trendIcon} · Hit: ${hitRate}%${vsOppStr} ${volBadge}</div>
-        ${matchupLine}
-      </div>
-      <div class="props-pick-right">
-        <div class="props-pick-prob ${type}">${prob}%</div>
-        <div class="props-pick-line">${a.confidence}</div>
-      </div>
-    </div>
-  `;
-}
-
-function formatOdds(odds) {
-  if (odds === null || odds === undefined) return '';
-  return odds > 0 ? `+${odds}` : `${odds}`;
-}
-
-// ═══════════════════════════════════════════════
-//  Prop Picks — Share as Image
-// ═══════════════════════════════════════════════
-
-async function propsShareTopPicks() {
-  const shareBtn = document.getElementById('props-share-btn');
-  const content = document.getElementById('props-top-picks-content');
-  if (!content || content.classList.contains('hidden')) return;
-
-  shareBtn.disabled = true;
-  shareBtn.textContent = '⏳ Capturing...';
-
-  try {
-    // Build a standalone clone for cleaner image capture
-    const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:800px;padding:28px;background:#1a1a2e;border-radius:12px;font-family:Inter,system-ui,sans-serif;color:#e0e0e0;z-index:-1;';
-    
-    // Branded header
-    const header = document.createElement('div');
-    header.style.cssText = 'text-align:center;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.1);';
-    header.innerHTML = `
-      <div style="font-size:24px;font-weight:800;color:#fff;margin-bottom:4px;">🔥 Today's Top Picks</div>
-      <div style="font-size:12px;color:#888;">TheGamblingKingApp.com · ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</div>
-    `;
-    wrapper.appendChild(header);
-
-    // Clone the picks grid — but force single column for cleaner image
-    const gridClone = content.querySelector('.props-top-picks-grid').cloneNode(true);
-    gridClone.style.cssText = 'display:flex;flex-direction:column;gap:20px;';
-    wrapper.appendChild(gridClone);
-
-    // Clone meta info
-    const meta = document.getElementById('props-top-picks-meta');
-    if (meta && meta.textContent) {
-      const metaClone = meta.cloneNode(true);
-      metaClone.style.cssText = 'font-size:10px;color:#666;text-align:center;margin-top:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);';
-      wrapper.appendChild(metaClone);
-    }
-
-    document.body.appendChild(wrapper);
-
-    // Apply styles to cloned elements
-    const styleSheet = document.createElement('style');
-    styleSheet.textContent = `
-      .props-top-picks-grid { display:flex; flex-direction:column; gap:20px; }
-      .props-picks-col-title { font-size:15px; font-weight:700; margin-bottom:10px; text-align:center; }
-      .props-picks-col-title.over { color:#22c55e; }
-      .props-picks-col-title.under { color:#ef4444; }
-      .props-picks-list { display:flex; flex-direction:column; gap:8px; }
-      .props-pick-card { display:flex; align-items:center; padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); gap:10px; }
-      .props-pick-card.over { border-left:3px solid #22c55e; }
-      .props-pick-card.under { border-left:3px solid #ef4444; }
-      .props-pick-rank { font-size:15px; font-weight:800; min-width:22px; color:#888; text-align:center; flex-shrink:0; }
-      .props-pick-avatar { width:38px; height:38px; border-radius:50%; object-fit:cover; flex-shrink:0; }
-      .props-pick-info { flex:1; min-width:0; }
-      .props-pick-name { font-size:14px; font-weight:700; color:#fff; }
-      .props-pick-detail { font-size:11px; color:#aaa; margin-top:3px; line-height:1.4; word-break:break-word; }
-      .props-pick-right { text-align:right; margin-left:10px; flex-shrink:0; }
-      .props-pick-prob { font-size:18px; font-weight:800; }
-      .props-pick-prob.over { color:#22c55e; }
-      .props-pick-prob.under { color:#ef4444; }
-      .props-pick-line { font-size:9px; color:#888; margin-top:2px; }
-      .props-book-badge { font-size:8px; font-weight:600; text-transform:uppercase; padding:1px 4px; border-radius:3px; background:rgba(34,197,94,0.15); color:#22c55e; }
-      .props-book-badge.est { background:rgba(245,158,11,0.15); color:#f59e0b; }
-      .props-matchup-banner { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; margin-bottom:12px; background:rgba(255,255,255,0.03); border-radius:10px; border:1px solid rgba(255,255,255,0.06); grid-column:1/-1; }
-      .props-matchup-tag { font-size:11px; font-weight:600; padding:4px 8px; border-radius:6px; background:rgba(255,255,255,0.06); color:#ccc; white-space:nowrap; }
-      .props-matchup-tag.fast { background:rgba(34,197,94,0.12); color:#22c55e; }
-      .props-matchup-tag.slow { background:rgba(239,68,68,0.12); color:#ef4444; }
-      .props-pick-matchup { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-      .props-matchup-chip { font-size:9px; font-weight:600; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.06); color:#aaa; white-space:nowrap; }
-      .props-matchup-chip.green { background:rgba(34,197,94,0.12); color:#22c55e; }
-      .props-matchup-chip.red { background:rgba(239,68,68,0.12); color:#ef4444; }
-      .props-vol-badge { font-size:8px; font-weight:600; padding:1px 4px; border-radius:3px; margin-left:4px; }
-      .props-vol-badge.vol-stable { background:rgba(34,197,94,0.12); color:#22c55e; }
-      .props-vol-badge.vol-low { background:rgba(34,197,94,0.12); color:#22c55e; }
-      .props-vol-badge.vol-med { background:rgba(245,158,11,0.12); color:#f59e0b; }
-      .props-vol-badge.vol-high { background:rgba(239,68,68,0.12); color:#ef4444; }
-    `;
-    wrapper.appendChild(styleSheet);
-
-    const canvas = await html2canvas(wrapper, {
-      backgroundColor: '#1a1a2e',
-      scale: 2,
-      useCORS: true,
-      logging: false,
-    });
-
-    document.body.removeChild(wrapper);
-
-    // Convert to blob and trigger download
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-
-      // Try clipboard first (modern browsers)
-      try {
-        if (navigator.clipboard && navigator.clipboard.write) {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': blob })
-          ]);
-          shareBtn.textContent = '✅ Copied!';
-          setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-          return;
-        }
-      } catch (clipErr) {
-        // Clipboard not available, fall through to download
-      }
-
-      // Fallback: download the image
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `top-picks-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      shareBtn.textContent = '✅ Saved!';
-      setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-    }, 'image/png');
-
-  } catch (err) {
-    console.error('[Props] Share error:', err);
-    shareBtn.textContent = '❌ Error';
-    setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-  } finally {
-    shareBtn.disabled = false;
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  Prop Picks — Tab Switching & Model Analytics
-// ═══════════════════════════════════════════════
-
-let propsAnalyticsLoaded = false;
-
-function propsTrackerTab(tab) {
-  document.querySelectorAll('.props-tracker-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  document.getElementById('props-tab-history').classList.toggle('hidden', tab !== 'history');
-  document.getElementById('props-tab-analytics').classList.toggle('hidden', tab !== 'analytics');
-  if (tab === 'analytics' && !propsAnalyticsLoaded) {
-    propsLoadAnalytics();
-  }
-}
-
-async function propsLoadAnalytics() {
-  const container = document.getElementById('props-analytics-content');
-  if (!container) return;
-  container.innerHTML = '<div class="props-loading">Loading model analytics...</div>';
-
-  try {
-    const res = await fetch('/api/props/accuracy', { headers: { 'Content-Type': 'application/json' } });
-    if (!res.ok) throw new Error('Failed to load');
-    const s = await res.json();
-    propsAnalyticsLoaded = true;
-
-    if (!s.totalPicks) {
-      container.innerHTML = '<div class="ma-empty"><p>No resolved picks yet. Come back after games finish and you\'ve checked results!</p></div>';
-      return;
-    }
-
-    const rateColor = (rate) => rate >= 57 ? 'ma-green' : rate >= 52.4 ? 'ma-yellow' : 'ma-red';
-    const roiColor = s.roi.pct > 0 ? 'ma-green' : s.roi.pct < 0 ? 'ma-red' : '';
-    const roiSign = s.roi.units > 0 ? '+' : '';
-
-    // Build breakdown tables helper
-    const breakdownTable = (title, data) => {
-      const rows = Object.values(data);
-      if (!rows.length) return '';
-      return `
-        <div class="ma-breakdown">
-          <h5 class="ma-breakdown-title">${title}</h5>
-          <div class="ma-table">
-            ${rows.map(r => {
-              const pct = r.rate;
-              const barW = Math.max(pct, 2);
-              const color = rateColor(pct);
-              return `
-                <div class="ma-row">
-                  <span class="ma-row-label">${r.label || ''}</span>
-                  <div class="ma-row-bar-wrap">
-                    <div class="ma-row-bar ${color}" style="width:${barW}%"></div>
-                  </div>
-                  <span class="ma-row-val ${color}">${pct}%</span>
-                  <span class="ma-row-record">${r.hits}-${r.misses} (${r.total})</span>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>`;
-    };
-
-    // Calibration table
-    let calibrationHtml = '';
-    if (s.calibration && s.calibration.length) {
-      calibrationHtml = `
-        <div class="ma-breakdown">
-          <h5 class="ma-breakdown-title">Calibration — Is the model well-calibrated?</h5>
-          <p class="ma-hint">If predicted % matches actual %, the model is calibrated. Big gaps mean over/under-confidence.</p>
-          <div class="ma-table">
-            ${s.calibration.map(c => {
-              const diff = c.actual - c.predicted;
-              const diffStr = diff > 0 ? `+${diff}%` : `${diff}%`;
-              const diffColor = Math.abs(diff) <= 5 ? 'ma-green' : Math.abs(diff) <= 10 ? 'ma-yellow' : 'ma-red';
-              return `
-                <div class="ma-row">
-                  <span class="ma-row-label">${c.bucket}</span>
-                  <span class="ma-row-val">Predicted: ${c.predicted}%</span>
-                  <span class="ma-row-val ${rateColor(c.actual)}">Actual: ${c.actual}%</span>
-                  <span class="ma-row-val ${diffColor}">${diffStr}</span>
-                  <span class="ma-row-record">(${c.count} picks)</span>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>`;
-    }
-
-    // Daily log chart (simple text sparkline)
-    let dailyLogHtml = '';
-    if (s.dailyLog && s.dailyLog.length) {
-      dailyLogHtml = `
-        <div class="ma-breakdown">
-          <h5 class="ma-breakdown-title">Daily Performance Log</h5>
-          <div class="ma-daily-log">
-            ${s.dailyLog.map(d => {
-              const dateObj = new Date(d.date + 'T12:00:00');
-              const label = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-              const color = rateColor(d.rate);
-              return `
-                <div class="ma-daily-entry">
-                  <span class="ma-daily-date">${label}</span>
-                  <div class="ma-daily-bar-wrap">
-                    <div class="ma-daily-bar ${color}" style="width:${Math.max(d.rate, 2)}%"></div>
-                  </div>
-                  <span class="ma-daily-val ${color}">${d.rate}%</span>
-                  <span class="ma-daily-record">${d.hits}/${d.total}</span>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>`;
-    }
-
-    // Add labels to confidence data
-    const confLabels = { high: '🟢 High Conf', medium: '🟡 Medium Conf', low: '🟠 Low Conf' };
-    for (const [k, v] of Object.entries(s.byConfidence)) {
-      if (v) v.label = confLabels[k] || k;
-    }
-
-    container.innerHTML = `
-      <!-- Hero summary -->
-      <div class="ma-hero">
-        <div class="ma-hero-main">
-          <div class="ma-hero-pct ${rateColor(s.hitRate)}">${s.hitRate}%</div>
-          <div class="ma-hero-label">Overall Hit Rate</div>
-          <div class="ma-hero-record">${s.totalHits}-${s.totalPicks - s.totalHits} across ${s.totalPicks} picks</div>
-        </div>
-        <div class="ma-hero-cards">
-          <div class="ma-card">
-            <span class="ma-card-val ${rateColor(s.overStats.rate)}">${s.overStats.rate}%</span>
-            <span class="ma-card-lbl">OVERs (${s.overStats.total})</span>
-          </div>
-          <div class="ma-card">
-            <span class="ma-card-val ${rateColor(s.underStats.rate)}">${s.underStats.rate}%</span>
-            <span class="ma-card-lbl">UNDERs (${s.underStats.total})</span>
-          </div>
-          <div class="ma-card">
-            <span class="ma-card-val ${roiColor}">${roiSign}${s.roi.units}u</span>
-            <span class="ma-card-lbl">ROI: ${s.roi.pct > 0 ? '+' : ''}${s.roi.pct}%</span>
-          </div>
-          <div class="ma-card">
-            <span class="ma-card-val ${rateColor(s.last7Days.rate)}">${s.last7Days.total ? s.last7Days.rate + '%' : '—'}</span>
-            <span class="ma-card-lbl">Last 7d (${s.last7Days.total})</span>
-          </div>
-          <div class="ma-card">
-            <span class="ma-card-val ${rateColor(s.last30Days.rate)}">${s.last30Days.total ? s.last30Days.rate + '%' : '—'}</span>
-            <span class="ma-card-lbl">Last 30d (${s.last30Days.total})</span>
-          </div>
-          <div class="ma-card">
-            <span class="ma-card-val">${s.streak.type === 'hit' ? '🔥' : '❄️'} ${s.streak.current}</span>
-            <span class="ma-card-lbl">Streak</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Break-even reference -->
-      <div class="ma-reference">
-        <span class="ma-ref-label">📏 Break-even at -110:</span>
-        <span class="ma-ref-val">52.4%</span>
-        <span class="ma-ref-label">· Profit zone:</span>
-        <span class="ma-ref-val ma-green">53%+</span>
-        <span class="ma-ref-label">· Strong edge:</span>
-        <span class="ma-ref-val ma-green">55%+</span>
-        <span class="ma-ref-label">· Elite:</span>
-        <span class="ma-ref-val ma-green">58%+</span>
-      </div>
-
-      <!-- Breakdowns -->
-      ${breakdownTable('By Confidence Level', s.byConfidence)}
-      ${breakdownTable('By Stat Category', s.byStat)}
-      ${breakdownTable('By Probability Bucket', s.byProbBucket)}
-      ${breakdownTable('By Volatility Tier', s.byVolatility)}
-      ${breakdownTable('By Matchup Factor', s.byMatchup)}
-      ${calibrationHtml}
-      ${dailyLogHtml}
-
-      <button class="btn btn-sm btn-outline" style="margin-top:12px;" onclick="propsAnalyticsLoaded=false;propsLoadAnalytics();">↻ Refresh Analytics</button>
-    `;
-  } catch (err) {
-    console.error('[Props] Analytics load error:', err);
-    container.innerHTML = '<div class="ma-empty"><p>Error loading analytics. Try again later.</p></div>';
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  Prop Picks — Daily History & Pick Tracker
-// ═══════════════════════════════════════════════
-
-async function propsLoadAccuracy() {
-  // Now delegated to daily history view
-  await propsLoadDailyHistory();
-}
-
-async function propsLoadDailyHistory() {
-  try {
-    const res = await fetch('/api/props/daily-history', {
-      headers: { 'Content-Type': 'application/json' }
-    });
-    if (!res.ok) return;
-    const days = await res.json();
-    propsRenderDailyHistory(days);
-  } catch (err) {
-    console.error('[Props] Daily history load error:', err);
-  }
-}
-
-function propsRenderDailyHistory(days) {
-  const emptyEl = document.getElementById('props-accuracy-empty');
-  const heroStats = document.getElementById('props-hero-stats');
-  const historyEl = document.getElementById('props-daily-history');
-
-  if (!days || !days.length) {
-    if (emptyEl) emptyEl.classList.remove('hidden');
-    if (heroStats) heroStats.classList.add('hidden');
-    if (historyEl) historyEl.classList.add('hidden');
-    return;
-  }
-
-  if (emptyEl) emptyEl.classList.add('hidden');
-  if (heroStats) heroStats.classList.remove('hidden');
-  if (historyEl) historyEl.classList.remove('hidden');
-
-  // Calculate overall stats
-  let totalResolved = 0, totalHits = 0;
-  let overResolved = 0, overHits = 0;
-  let underResolved = 0, underHits = 0;
-  for (const day of days) {
-    for (const p of day.picks) {
-      if (p.hit !== null) {
-        totalResolved++;
-        if (p.hit) totalHits++;
-        if (p.direction === 'over') { overResolved++; if (p.hit) overHits++; }
-        else { underResolved++; if (p.hit) underHits++; }
-      }
-    }
-  }
-
-  // Hero stats
-  const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setEl('hero-hit-pct', totalResolved ? Math.round((totalHits / totalResolved) * 100) + '%' : '—');
-  setEl('hero-record', totalResolved ? `${totalHits}-${totalResolved - totalHits} (${totalResolved} picks)` : '');
-  setEl('hero-over-pct', overResolved ? Math.round((overHits / overResolved) * 100) + '%' : '—');
-  setEl('hero-under-pct', underResolved ? Math.round((underHits / underResolved) * 100) + '%' : '—');
-
-  // Streak
-  const allPicks = days.flatMap(d => d.picks).filter(p => p.hit !== null);
-  let streak = { count: 0, type: null };
-  for (const p of allPicks) {
-    const t = p.hit ? 'hit' : 'miss';
-    if (!streak.type) { streak.type = t; streak.count = 1; }
-    else if (t === streak.type) streak.count++;
-    else break;
-  }
-  if (streak.count > 0) {
-    setEl('hero-streak', (streak.type === 'hit' ? '🔥 ' : '❄️ ') + streak.count);
-  } else {
-    setEl('hero-streak', '—');
-  }
-
-  // Render daily sections
-  historyEl.innerHTML = days.map(day => {
-    const dateObj = new Date(day.date + 'T12:00:00');
-    const dateLabel = dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const pctText = day.hitRate !== null ? `${day.hitRate}%` : 'Pending';
-    const pctClass = day.hitRate !== null ? (day.hitRate >= 60 ? 'good' : day.hitRate >= 40 ? 'ok' : 'bad') : 'pending';
-    const recordText = day.resolved ? `${day.hits}-${day.misses}` : '';
-    const pendingBadge = day.pending > 0 ? `<span class="dh-pending-badge">${day.pending} pending</span>` : '';
-    const dnpBadge = day.dnps > 0 ? `<span class="dh-pending-badge" style="background:rgba(255,135,50,0.15);color:#ff8732">${day.dnps} DNP</span>` : '';
-
-    const overs = day.picks.filter(p => p.direction === 'over');
-    const unders = day.picks.filter(p => p.direction === 'under');
-
-    return `
-      <div class="dh-day" data-date="${day.date}">
-        <div class="dh-day-header" onclick="this.parentElement.classList.toggle('open')">
-          <span class="dh-day-date">${dateLabel}</span>
-          <span class="dh-day-record">${recordText}</span>
-          ${pendingBadge}
-          ${dnpBadge}
-          <span class="dh-day-pct ${pctClass}">${pctText}</span>
-          <span class="dh-chevron">▸</span>
-        </div>
-        <div class="dh-day-body">
-          ${overs.length ? `<h5 class="dh-section-title over">📈 OVERs</h5>` : ''}
-          ${overs.map(p => propsRenderHistoryPick(p)).join('')}
-          ${unders.length ? `<h5 class="dh-section-title under">📉 UNDERs</h5>` : ''}
-          ${unders.map(p => propsRenderHistoryPick(p)).join('')}
-        </div>
-      </div>`;
-  }).join('');
-}
-
-function propsRenderHistoryPick(p) {
-  if (p.dnp) {
-    const dir = p.direction.toUpperCase();
-    return `
-      <div class="dh-pick dnp">
-        <div class="dh-pick-main">
-          <span class="dh-pick-icon">🚫</span>
-          ${p.headshot ? `<img class="dh-pick-avatar" src="${p.headshot}" alt="" loading="lazy" style="opacity:0.4">` : ''}
-          <div class="dh-pick-info">
-            <span class="dh-pick-name" style="opacity:0.5">${p.playerName}</span>
-            <span class="dh-pick-detail">${p.teamAbbr} · ${p.matchup}</span>
-          </div>
-          <div class="dh-pick-prop">
-            <span class="dh-pick-dir ${p.direction}" style="opacity:0.4">${dir} ${p.statLabel} ${p.propLine}</span>
-          </div>
-          <div class="dh-pick-result">
-            <span class="dh-pick-verdict dnp">DNP</span>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  const icon = p.hit === true ? '✅' : p.hit === false ? '❌' : '⏳';
-  const resultClass = p.hit === true ? 'hit' : p.hit === false ? 'miss' : 'pending';
-  const dir = p.direction.toUpperCase();
-  const actualText = p.actualValue !== null ? `Actual: ${p.actualValue}` : '';
-  const hitMissLabel = p.hit === true ? 'HIT' : p.hit === false ? 'MISS' : '';
-
-  return `
-    <div class="dh-pick ${resultClass}">
-      <div class="dh-pick-main" onclick="propsToggleBreakdown(this.parentElement)">
-        <span class="dh-pick-icon">${icon}</span>
-        ${p.headshot ? `<img class="dh-pick-avatar" src="${p.headshot}" alt="" loading="lazy">` : ''}
-        <div class="dh-pick-info">
-          <span class="dh-pick-name">${p.playerName}</span>
-          <span class="dh-pick-detail">${p.teamAbbr} · ${p.matchup}</span>
-        </div>
-        <div class="dh-pick-prop">
-          <span class="dh-pick-dir ${p.direction}">${dir} ${p.statLabel} ${p.propLine}</span>
-          <span class="dh-pick-conf">${p.confidence}</span>
-        </div>
-        <div class="dh-pick-result">
-          ${actualText ? `<span class="dh-pick-actual">${actualText}</span>` : ''}
-          ${hitMissLabel ? `<span class="dh-pick-verdict ${resultClass}">${hitMissLabel}</span>` : ''}
-        </div>
-        <span class="dh-pick-expand">▸</span>
-      </div>
-      <div class="dh-pick-breakdown">
-        ${propsGenerateSummary(p)}
-      </div>
-    </div>`;
-}
-
-function propsToggleBreakdown(el) {
-  el.classList.toggle('expanded');
-}
-
-function propsGenerateSummary(p) {
-  const lines = [];
-  const dir = p.direction === 'over' ? 'OVER' : 'UNDER';
-  const stat = p.statLabel;
-  const line = p.propLine;
-
-  // Main thesis
-  if (p.direction === 'over') {
-    if (p.seasonAvg !== null && p.seasonAvg > line) {
-      lines.push(`${p.playerName} averages ${p.seasonAvg} ${stat} this season, already above the ${line} line.`);
-    } else if (p.seasonAvg !== null) {
-      lines.push(`${p.playerName} averages ${p.seasonAvg} ${stat} this season with a line set at ${line}.`);
-    }
-  } else {
-    if (p.seasonAvg !== null && p.seasonAvg < line) {
-      lines.push(`${p.playerName} averages ${p.seasonAvg} ${stat} this season, already under the ${line} line.`);
-    } else if (p.seasonAvg !== null) {
-      lines.push(`${p.playerName} averages ${p.seasonAvg} ${stat} this season with a line set at ${line}.`);
-    }
-  }
-
-  // Recent trend
-  if (p.l5Avg !== null && p.seasonAvg !== null) {
-    const diff = p.l5Avg - p.seasonAvg;
-    if (p.direction === 'over' && diff > 0) {
-      lines.push(`He's trending up — averaging ${p.l5Avg} over his last 5 games, ${Math.abs(diff).toFixed(1)} above his season average.`);
-    } else if (p.direction === 'over' && diff < 0) {
-      lines.push(`His last 5 average of ${p.l5Avg} is slightly below his season mark, but the probability model still favors the over.`);
-    } else if (p.direction === 'under' && diff < 0) {
-      lines.push(`He's trending down — averaging just ${p.l5Avg} over his last 5 games, ${Math.abs(diff).toFixed(1)} below his season average.`);
-    } else if (p.direction === 'under' && diff > 0) {
-      lines.push(`His recent 5-game average of ${p.l5Avg} is slightly higher, but the matchup and consistency favor the under.`);
-    }
-  }
-
-  // Hit rate
-  if (p.hitRateSeason !== null) {
-    const hitsOver = Math.round(p.hitRateSeason);
-    if (p.direction === 'over') {
-      lines.push(`He's gone over this line in ${hitsOver}% of games this season.`);
-    } else {
-      lines.push(`He's stayed under this line in ${100 - hitsOver}% of games this season.`);
-    }
-  }
-
-  // Matchup history
-  if (p.vsOpponentAvg !== null && p.vsOpponentGames > 0) {
-    lines.push(`Against this opponent he's averaged ${p.vsOpponentAvg} ${stat} across ${p.vsOpponentGames} game${p.vsOpponentGames > 1 ? 's' : ''} this season.`);
-  }
-
-  // Confidence
-  if (p.confidence === 'high') {
-    lines.push(`This was flagged as a high-confidence pick at ${p.probability}% probability.`);
-  } else if (p.confidence === 'medium') {
-    lines.push(`Rated as medium confidence at ${p.probability}% probability.`);
-  }
-
-  // Volatility
-  if (p.volatility != null) {
-    if (p.volatility <= 0.15) {
-      lines.push(`🔒 Very stable role (volatility ${p.volatility}) — this player's minutes and usage are extremely consistent.`);
-    } else if (p.volatility <= 0.30) {
-      lines.push(`🟢 Stable role (volatility ${p.volatility}) — minutes and usage are consistent enough to trust the numbers.`);
-    } else if (p.volatility <= 0.50) {
-      lines.push(`🟡 Moderate volatility (${p.volatility}) — this player's role can swing, which adds risk to the pick.`);
-    } else {
-      lines.push(`⚠️ High volatility (${p.volatility}) — minutes and usage are inconsistent. This player's role is unpredictable.`);
-    }
-  }
-
-  // Matchup context
-  if (p.projectedValue != null) {
-    const projDir = p.projectedValue > p.propLine ? 'above' : p.projectedValue < p.propLine ? 'below' : 'right at';
-    lines.push(`📊 Matchup-adjusted projection: ${p.projectedValue} ${stat} — ${projDir} the ${line} line.`);
-  }
-  if (p.gamePace != null && p.paceLabel) {
-    const paceEmoji = p.paceLabel === 'fast' ? '🏃' : p.paceLabel === 'slow' ? '🐢' : '⚖️';
-    lines.push(`${paceEmoji} Game pace: ${p.gamePace} (${p.paceLabel}) — ${p.paceLabel === 'fast' ? 'uptempo game should boost counting stats.' : p.paceLabel === 'slow' ? 'slower pace could limit opportunities.' : 'average pace expected.'}`);
-  }
-  if (p.oppPtsAllowed != null && p.defLabel) {
-    const defEmoji = p.defLabel === 'weak defense' ? '🎯' : p.defLabel === 'strong defense' ? '🛡️' : '⚖️';
-    lines.push(`${defEmoji} Opponent allows ${p.oppPtsAllowed} PPG (${p.defLabel}) — ${p.defLabel === 'weak defense' ? 'favorable matchup for stat production.' : p.defLabel === 'strong defense' ? 'tough defensive matchup could suppress numbers.' : 'average defensive matchup.'}`);
-  }
-  if (p.impliedTotal != null) {
-    lines.push(`📈 Implied team total: ${p.impliedTotal} — ${p.impliedTotal > 112 ? 'Vegas expects a higher-scoring game.' : p.impliedTotal < 108 ? 'Vegas expects a lower-scoring game.' : 'average scoring environment expected.'}`);
-  }
-  if (p.isB2B) {
-    lines.push(`⚠️ Back-to-back game — fatigue factor applied. Players on B2Bs see roughly a 6% reduction in production.`);
-  }
-
-  // Result
-  if (p.actualValue !== null) {
-    if (p.hit) {
-      lines.push(`✅ Result: He finished with ${p.actualValue} ${stat} — pick hit.`);
-    } else {
-      lines.push(`❌ Result: He finished with ${p.actualValue} ${stat} — pick missed.`);
-    }
-  }
-
-  return `<div class="dh-summary">${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
-}
-
-async function propsCheckResults() {
-  const btn = document.getElementById('props-resolve-btn');
-  const loading = document.getElementById('props-resolve-loading');
-  if (btn) btn.disabled = true;
-  if (loading) loading.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/props/resolve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    const data = await res.json();
-
-    if (data.resolved > 0) {
-      const dnpNote = data.dnpCount ? ` (${data.dnpCount} DNP)` : '';
-      showToast(`Resolved ${data.resolved} picks!${dnpNote}`);
-    } else if (data.unresolved === 0) {
-      showToast('No pending picks to resolve');
-    } else {
-      showToast(`Games not finished yet (${data.unresolved} pending)`);
-    }
-
-    await propsLoadDailyHistory();
-  } catch (err) {
-    console.error('[Props] Resolve error:', err);
-    showToast('Error checking results');
-  } finally {
-    if (btn) btn.disabled = false;
-    if (loading) loading.classList.add('hidden');
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  NBA Game Picks (ML, Spread, O/U)
-// ═══════════════════════════════════════════════
-
-async function gamePicksGenerate() {
-  const btn = document.getElementById('game-picks-generate-btn');
-  const content = document.getElementById('game-picks-content');
-  const loading = document.getElementById('game-picks-loading');
-  const allGamesSection = document.getElementById('game-picks-all-games');
-
-  btn.disabled = true;
-  btn.textContent = 'Analyzing...';
-  content.classList.add('hidden');
-  allGamesSection.classList.add('hidden');
-  loading.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/game-picks/top');
-    const data = await res.json();
-
-    if (data.error) {
-      loading.innerHTML = `<div class="props-empty">${data.error}</div>`;
-      return;
-    }
-
-    loading.classList.add('hidden');
-    content.classList.remove('hidden');
-
-    // Render ML picks
-    const mlList = document.getElementById('game-picks-ml-list');
-    mlList.innerHTML = data.moneyline.length
-      ? data.moneyline.map((p, i) => renderGamePickCard(p, i + 1, 'ml')).join('')
-      : '<div class="props-empty">No strong ML picks today</div>';
-
-    // Render Spread picks
-    const spreadList = document.getElementById('game-picks-spread-list');
-    spreadList.innerHTML = data.spread.length
-      ? data.spread.map((p, i) => renderGamePickCard(p, i + 1, 'spread')).join('')
-      : '<div class="props-empty">No strong spread picks today</div>';
-
-    // Render O/U picks
-    const ouList = document.getElementById('game-picks-ou-list');
-    ouList.innerHTML = data.overUnder.length
-      ? data.overUnder.map((p, i) => renderGamePickCard(p, i + 1, 'ou')).join('')
-      : '<div class="props-empty">No strong O/U picks today</div>';
-
-    // Meta info
-    const meta = document.getElementById('game-picks-meta');
-    const time = data.generatedAt ? new Date(data.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    meta.innerHTML = `Analyzed ${data.gamesScanned} games · Generated ${time} · All data from ESPN (free)`;
-
-    // Render all-games breakdown
-    if (data.allGames && data.allGames.length) {
-      allGamesSection.classList.remove('hidden');
-      const gamesGrid = document.getElementById('game-picks-games-grid');
-      gamesGrid.innerHTML = data.allGames.map(g => renderGameBreakdown(g)).join('');
-    }
-
-    btn.textContent = 'Refresh Picks';
-    const shareBtn = document.getElementById('game-picks-share-btn');
-    if (shareBtn) shareBtn.classList.remove('hidden');
-  } catch (err) {
-    console.error('[GamePicks] Generate error:', err);
-    loading.innerHTML = '<div class="props-empty">Failed to generate picks. Try again.</div>';
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-function renderGamePickCard(pick, rank, type) {
-  const prob = pick.probability;
-  const conf = pick.confidence;
-
-  // Determine display info based on type
-  let pickLabel, typeClass, typeIcon;
-  if (type === 'ml') {
-    pickLabel = pick.pick;
-    typeClass = 'ml';
-    typeIcon = '💰';
-  } else if (type === 'spread') {
-    pickLabel = pick.pick;
-    typeClass = 'spread';
-    typeIcon = '📏';
-  } else {
-    pickLabel = pick.pick;
-    typeClass = pick.pickDirection === 'over' ? 'over' : 'under';
-    typeIcon = pick.pickDirection === 'over' ? '📈' : '📉';
-  }
-
-  // Game info
-  const game = pick.game;
-  const matchup = `${game.away.abbreviation} @ ${game.home.abbreviation}`;
-
-  // Value badge for ML
-  const valueBadge = pick.value
-    ? `<span class="gp-value-badge">+${pick.value.edge}% edge (${pick.value.ml > 0 ? '+' : ''}${pick.value.ml})</span>`
-    : '';
-
-  // Key factors
-  const topFactors = (pick.factors || []).slice(0, 3).map(f => {
-    const impactClass = f.impact === 'home' || f.impact === 'over' ? 'green' : f.impact === 'away' || f.impact === 'under' ? 'red' : '';
-    return `<span class="props-matchup-chip ${impactClass}" title="${f.detail}">${f.label}</span>`;
-  }).join('');
-
-  // Spread-specific: projected margin
-  const projLine = type === 'spread' && pick.projectedMargin != null
-    ? `<span class="gp-proj">Proj: ${pick.projectedMargin > 0 ? '+' : ''}${pick.projectedMargin}</span>`
-    : '';
-
-  // O/U-specific: projected total
-  const projTotal = type === 'ou' && pick.projectedTotal != null
-    ? `<span class="gp-proj">Proj: ${pick.projectedTotal}</span>`
-    : '';
-
-  // Home/Away logos
-  const homeLogo = game.home.logo ? `<img class="gp-team-logo" src="${game.home.logo}" alt="" loading="lazy">` : '';
-  const awayLogo = game.away.logo ? `<img class="gp-team-logo" src="${game.away.logo}" alt="" loading="lazy">` : '';
-
-  return `
-    <div class="gp-pick-card ${typeClass}">
-      <span class="props-pick-rank">${rank}</span>
-      <div class="gp-pick-logos">
-        ${awayLogo}
-        <span class="gp-at">@</span>
-        ${homeLogo}
-      </div>
-      <div class="gp-pick-info">
-        <div class="gp-pick-matchup">${matchup}</div>
-        <div class="gp-pick-label">${typeIcon} ${pickLabel} ${valueBadge}</div>
-        <div class="gp-pick-factors">${topFactors} ${projLine} ${projTotal}</div>
-      </div>
-      <div class="gp-pick-right">
-        <div class="gp-pick-prob ${typeClass}">${prob}%</div>
-        <div class="gp-pick-conf">${conf}</div>
-      </div>
-    </div>
-  `;
-}
-
-function renderGameBreakdown(gameData) {
-  const g = gameData.game;
-  const ml = gameData.moneyline;
-  const sp = gameData.spread;
-  const ou = gameData.overUnder;
-  const ha = gameData.homeAnalysis;
-  const aa = gameData.awayAnalysis;
-
-  const homeLogo = g.home.logo ? `<img class="gp-breakdown-logo" src="${g.home.logo}" alt="" loading="lazy">` : '';
-  const awayLogo = g.away.logo ? `<img class="gp-breakdown-logo" src="${g.away.logo}" alt="" loading="lazy">` : '';
-
-  // Injury lists
-  const homeInj = ha.injuries.length
-    ? `<div class="gp-injuries">🚑 OUT: ${ha.injuries.map(i => i.playerName).join(', ')}</div>`
-    : '';
-  const awayInj = aa.injuries.length
-    ? `<div class="gp-injuries">🚑 OUT: ${aa.injuries.map(i => i.playerName).join(', ')}</div>`
-    : '';
-
-  // ML probabilities
-  const mlBar = `
-    <div class="gp-prob-bar">
-      <div class="gp-prob-fill home" style="width:${ml.homeProb}%">${g.home.abbreviation} ${ml.homeProb}%</div>
-      <div class="gp-prob-fill away" style="width:${ml.awayProb}%">${g.away.abbreviation} ${ml.awayProb}%</div>
-    </div>
-  `;
-
-  // Spread
-  const spreadLine = sp.pick
-    ? `<div class="gp-breakdown-pick"><strong>Spread:</strong> ${sp.pick} <span class="gp-prob-inline ${sp.confidence}">${sp.probability}% (${sp.confidence})</span></div>`
-    : '<div class="gp-breakdown-pick"><strong>Spread:</strong> N/A</div>';
-
-  // O/U
-  const ouLine = ou.pick
-    ? `<div class="gp-breakdown-pick"><strong>O/U:</strong> ${ou.pick} (projected ${ou.projectedTotal}) <span class="gp-prob-inline ${ou.confidence}">${ou.probability}% (${ou.confidence})</span></div>`
-    : '<div class="gp-breakdown-pick"><strong>O/U:</strong> N/A</div>';
-
-  // H2H
-  const h2h = gameData.h2h
-    ? `<div class="gp-breakdown-h2h">H2H: ${gameData.h2h.wins}-${gameData.h2h.losses} · Avg margin: ${gameData.h2h.avgMargin > 0 ? '+' : ''}${gameData.h2h.avgMargin}</div>`
-    : '';
-
-  // Rest
-  const restInfo = [];
-  if (ha.isB2B) restInfo.push(`${g.home.abbreviation}: B2B ⚠️`);
-  else if (ha.rest != null) restInfo.push(`${g.home.abbreviation}: ${ha.rest}d rest`);
-  if (aa.isB2B) restInfo.push(`${g.away.abbreviation}: B2B ⚠️`);
-  else if (aa.rest != null) restInfo.push(`${g.away.abbreviation}: ${aa.rest}d rest`);
-  const restStr = restInfo.length ? `<div class="gp-breakdown-rest">${restInfo.join(' · ')}</div>` : '';
-
-  // Key factors for all 3 analyses
-  const allFactors = [...(ml.factors || []), ...(sp.factors || []), ...(ou.factors || [])];
-  const uniqueFactors = [];
-  const seen = new Set();
-  for (const f of allFactors) {
-    if (!seen.has(f.label)) {
-      seen.add(f.label);
-      uniqueFactors.push(f);
-    }
-  }
-
-  return `
-    <div class="gp-breakdown-card">
-      <div class="gp-breakdown-header">
-        <div class="gp-breakdown-teams">
-          ${awayLogo}
-          <span class="gp-breakdown-team">${g.away.abbreviation}</span>
-          <span class="gp-breakdown-record">(${aa.record || ''}${aa.isB2B ? ' · B2B' : ''})</span>
-          <span class="gp-breakdown-at">@</span>
-          ${homeLogo}
-          <span class="gp-breakdown-team">${g.home.abbreviation}</span>
-          <span class="gp-breakdown-record">(${ha.record || ''}${ha.isB2B ? ' · B2B' : ''})</span>
-        </div>
-        <div class="gp-breakdown-odds">${g.odds ? `${g.odds.spread} · O/U ${g.odds.overUnder}` : 'No odds'}</div>
-      </div>
-
-      <div class="gp-breakdown-body">
-        <div class="gp-breakdown-section">
-          <div class="gp-breakdown-pick"><strong>Moneyline:</strong> ${ml.pick} <span class="gp-prob-inline ${ml.confidence}">${ml.probability}% (${ml.confidence})</span></div>
-          ${mlBar}
-        </div>
-        ${spreadLine}
-        ${ouLine}
-        ${h2h}
-        ${restStr}
-        ${homeInj}
-        ${awayInj}
-
-        <div class="gp-breakdown-factors">
-          ${uniqueFactors.slice(0, 5).map(f => {
-            const cls = f.impact === 'home' || f.impact === 'over' ? 'green' : f.impact === 'away' || f.impact === 'under' ? 'red' : '';
-            return `<span class="props-matchup-chip ${cls}" title="${f.detail}">${f.label}</span>`;
-          }).join('')}
-        </div>
-
-        <div class="gp-form-row">
-          <div class="gp-form-col">
-            <div class="gp-form-label">${g.home.abbreviation} L10</div>
-            <div class="gp-form-value">${ha.recentForm ? `${ha.recentForm.wins}-${ha.recentForm.losses} (${ha.recentForm.streak})` : '—'}</div>
-            <div class="gp-form-sub">${ha.recentForm ? `${ha.recentForm.avgPtsFor} PPG · ${ha.recentForm.avgMargin > 0 ? '+' : ''}${ha.recentForm.avgMargin} margin` : ''}</div>
-          </div>
-          <div class="gp-form-col">
-            <div class="gp-form-label">${g.away.abbreviation} L10</div>
-            <div class="gp-form-value">${aa.recentForm ? `${aa.recentForm.wins}-${aa.recentForm.losses} (${aa.recentForm.streak})` : '—'}</div>
-            <div class="gp-form-sub">${aa.recentForm ? `${aa.recentForm.avgPtsFor} PPG · ${aa.recentForm.avgMargin > 0 ? '+' : ''}${aa.recentForm.avgMargin} margin` : ''}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-async function gamePicksShare() {
-  const shareBtn = document.getElementById('game-picks-share-btn');
-  const content = document.getElementById('game-picks-content');
-  if (!content || content.classList.contains('hidden')) return;
-
-  shareBtn.disabled = true;
-  shareBtn.textContent = '⏳ Capturing...';
-
-  try {
-    const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:900px;padding:28px;background:#1a1a2e;border-radius:12px;font-family:Inter,system-ui,sans-serif;color:#e0e0e0;z-index:-1;';
-
-    const header = document.createElement('div');
-    header.style.cssText = 'text-align:center;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.1);';
-    header.innerHTML = `
-      <div style="font-size:24px;font-weight:800;color:#fff;margin-bottom:4px;">🏀 Today's NBA Game Picks</div>
-      <div style="font-size:12px;color:#888;">TheGamblingKingApp.com · ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</div>
-    `;
-    wrapper.appendChild(header);
-
-    const gridClone = content.querySelector('.game-picks-top-grid').cloneNode(true);
-    gridClone.style.cssText = 'display:grid;grid-template-columns:1fr;gap:20px;';
-    wrapper.appendChild(gridClone);
-
-    const meta = document.getElementById('game-picks-meta');
-    if (meta && meta.textContent) {
-      const metaClone = meta.cloneNode(true);
-      metaClone.style.cssText = 'font-size:10px;color:#666;text-align:center;margin-top:12px;';
-      wrapper.appendChild(metaClone);
-    }
-
-    document.body.appendChild(wrapper);
-
-    const canvas = await html2canvas(wrapper, {
-      backgroundColor: '#1a1a2e',
-      scale: 2,
-      useCORS: true,
-      logging: false,
-    });
-
-    document.body.removeChild(wrapper);
-
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      try {
-        if (navigator.clipboard && navigator.clipboard.write) {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          shareBtn.textContent = '✅ Copied!';
-          setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-          return;
-        }
-      } catch (e) { /* fallthrough */ }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `game-picks-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      shareBtn.textContent = '✅ Saved!';
-      setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-    }, 'image/png');
-  } catch (err) {
-    console.error('[GamePicks] Share error:', err);
-    shareBtn.textContent = '❌ Error';
-    setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2000);
-  } finally {
-    shareBtn.disabled = false;
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  Game Picks — Pick Tracker (Daily History)
-// ═══════════════════════════════════════════════
-
-async function gpLoadDailyHistory() {
-  try {
-    const res = await fetch('/api/game-picks/daily-history', {
-      headers: { 'Content-Type': 'application/json' }
-    });
-    if (!res.ok) return;
-    const days = await res.json();
-    gpRenderDailyHistory(days);
-  } catch (err) {
-    console.error('[GamePicks] Daily history load error:', err);
-  }
-}
-
-function gpRenderDailyHistory(days) {
-  const emptyEl = document.getElementById('gp-tracker-empty');
-  const heroStats = document.getElementById('gp-hero-stats');
-  const historyEl = document.getElementById('gp-daily-history');
-
-  if (!days || !days.length) {
-    if (emptyEl) emptyEl.classList.remove('hidden');
-    if (heroStats) heroStats.classList.add('hidden');
-    if (historyEl) historyEl.innerHTML = '';
-    return;
-  }
-
-  if (emptyEl) emptyEl.classList.add('hidden');
-  if (heroStats) heroStats.classList.remove('hidden');
-
-  // Calculate overall stats per type
-  let totalResolved = 0, totalHits = 0;
-  let mlResolved = 0, mlHits = 0;
-  let spreadResolved = 0, spreadHits = 0;
-  let ouResolved = 0, ouHits = 0;
-  for (const day of days) {
-    for (const p of day.picks) {
-      if (p.hit !== null) {
-        totalResolved++;
-        if (p.hit) totalHits++;
-        if (p.pickType === 'ml') { mlResolved++; if (p.hit) mlHits++; }
-        else if (p.pickType === 'spread') { spreadResolved++; if (p.hit) spreadHits++; }
-        else if (p.pickType === 'ou') { ouResolved++; if (p.hit) ouHits++; }
-      }
-    }
-  }
-
-  // Hero stats
-  const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  setEl('gp-hero-hit-pct', totalResolved ? Math.round((totalHits / totalResolved) * 100) + '%' : '—');
-  setEl('gp-hero-record', totalResolved ? `${totalHits}-${totalResolved - totalHits} (${totalResolved} picks)` : '');
-  setEl('gp-hero-ml-pct', mlResolved ? Math.round((mlHits / mlResolved) * 100) + '%' : '—');
-  setEl('gp-hero-spread-pct', spreadResolved ? Math.round((spreadHits / spreadResolved) * 100) + '%' : '—');
-  setEl('gp-hero-ou-pct', ouResolved ? Math.round((ouHits / ouResolved) * 100) + '%' : '—');
-
-  // Render daily sections
-  historyEl.innerHTML = days.map(day => {
-    const dateObj = new Date(day.date + 'T12:00:00');
-    const dateLabel = dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const pctText = day.hitRate !== null ? `${day.hitRate}%` : 'Pending';
-    const pctClass = day.hitRate !== null ? (day.hitRate >= 60 ? 'good' : day.hitRate >= 40 ? 'ok' : 'bad') : 'pending';
-    const recordText = day.resolved ? `${day.hits}-${day.misses}` : '';
-    const pendingBadge = day.pending > 0 ? `<span class="dh-pending-badge">${day.pending} pending</span>` : '';
-
-    const mlPicks = day.picks.filter(p => p.pickType === 'ml');
-    const spreadPicks = day.picks.filter(p => p.pickType === 'spread');
-    const ouPicks = day.picks.filter(p => p.pickType === 'ou');
-
-    return `
-      <div class="dh-day" data-date="${day.date}">
-        <div class="dh-day-header" onclick="this.parentElement.classList.toggle('open')">
-          <span class="dh-day-date">${dateLabel}</span>
-          <span class="dh-day-record">${recordText}</span>
-          ${pendingBadge}
-          <span class="dh-day-pct ${pctClass}">${pctText}</span>
-          <span class="dh-chevron">▸</span>
-        </div>
-        <div class="dh-day-body">
-          ${mlPicks.length ? `<h5 class="dh-section-title" style="color:#ffd700">💰 Moneyline</h5>` : ''}
-          ${mlPicks.map(p => gpRenderHistoryPick(p)).join('')}
-          ${spreadPicks.length ? `<h5 class="dh-section-title" style="color:#4fc3f7">📏 Spread</h5>` : ''}
-          ${spreadPicks.map(p => gpRenderHistoryPick(p)).join('')}
-          ${ouPicks.length ? `<h5 class="dh-section-title" style="color:#ab47bc">📊 Over/Under</h5>` : ''}
-          ${ouPicks.map(p => gpRenderHistoryPick(p)).join('')}
-        </div>
-      </div>`;
-  }).join('');
-}
-
-function gpRenderHistoryPick(p) {
-  const icon = p.hit === true ? '✅' : p.hit === false ? '❌' : '⏳';
-  const resultClass = p.hit === true ? 'hit' : p.hit === false ? 'miss' : 'pending';
-  const hitMissLabel = p.hit === true ? 'HIT' : p.hit === false ? 'MISS' : '';
-
-  // Score display
-  let scoreText = '';
-  if (p.homeFinal != null && p.awayFinal != null) {
-    scoreText = `${p.awayTeam} ${p.awayFinal} - ${p.homeTeam} ${p.homeFinal}`;
-  }
-
-  // Type labels
-  const typeLabels = { ml: 'ML', spread: 'Spread', ou: 'O/U' };
-  const typeLabel = typeLabels[p.pickType] || p.pickType;
-
-  return `
-    <div class="dh-pick ${resultClass}">
-      <div class="dh-pick-main" onclick="gpToggleBreakdown(this.parentElement)">
-        <span class="dh-pick-icon">${icon}</span>
-        <div class="gp-pick-logos-sm">
-          ${p.awayLogo ? `<img class="gp-team-logo-sm" src="${p.awayLogo}" alt="" loading="lazy">` : ''}
-          <span class="gp-at-sm">@</span>
-          ${p.homeLogo ? `<img class="gp-team-logo-sm" src="${p.homeLogo}" alt="" loading="lazy">` : ''}
-        </div>
-        <div class="dh-pick-info">
-          <span class="dh-pick-name">${p.gameName}</span>
-          <span class="dh-pick-detail">${typeLabel}</span>
-        </div>
-        <div class="dh-pick-prop">
-          <span class="dh-pick-dir ${p.pickType}">${p.pick}</span>
-          <span class="dh-pick-conf">${p.confidence}</span>
-        </div>
-        <div class="dh-pick-result">
-          ${scoreText ? `<span class="dh-pick-actual">${scoreText}</span>` : ''}
-          ${hitMissLabel ? `<span class="dh-pick-verdict ${resultClass}">${hitMissLabel}</span>` : ''}
-        </div>
-        <span class="dh-pick-expand">▸</span>
-      </div>
-      <div class="dh-pick-breakdown">
-        ${gpGenerateSummary(p)}
-      </div>
-    </div>`;
-}
-
-function gpToggleBreakdown(el) {
-  el.classList.toggle('expanded');
-}
-
-function gpGenerateSummary(p) {
-  const lines = [];
-
-  // Context
-  if (p.homeRecord && p.awayRecord) {
-    lines.push(`${p.homeTeam} (${p.homeRecord}) vs ${p.awayTeam} (${p.awayRecord})`);
-  }
-  if (p.homeForm && p.awayForm) {
-    lines.push(`L10 Form — ${p.homeTeam}: ${p.homeForm} · ${p.awayTeam}: ${p.awayForm}`);
-  }
-  if (p.homePower && p.awayPower) {
-    lines.push(`Power Ratings — ${p.homeTeam}: ${p.homePower} · ${p.awayTeam}: ${p.awayPower}`);
-  }
-  if (p.projectedMargin != null && (p.pickType === 'ml' || p.pickType === 'spread')) {
-    const favTeam = p.projectedMargin > 0 ? p.homeTeam : p.awayTeam;
-    lines.push(`📊 Projected margin: ${favTeam} ${p.projectedMargin > 0 ? '+' : ''}${p.projectedMargin}`);
-  }
-  if (p.projectedTotal != null && p.pickType === 'ou') {
-    lines.push(`📊 Projected total: ${p.projectedTotal} points`);
-  }
-  if (p.restAdvantage) {
-    lines.push(`Rest: ${p.restAdvantage}`);
-  }
-  if (p.homeInjuries > 0 || p.awayInjuries > 0) {
-    lines.push(`🚑 Injuries — ${p.homeTeam}: ${p.homeInjuries} OUT · ${p.awayTeam}: ${p.awayInjuries} OUT`);
-  }
-
-  // Confidence
-  if (p.confidence === 'high') {
-    lines.push(`🔥 High-confidence pick at ${p.probability}% probability.`);
-  } else if (p.confidence === 'medium') {
-    lines.push(`Medium confidence at ${p.probability}% probability.`);
-  }
-
-  // Key analysis factors
-  if (p.factors && p.factors.length) {
-    const factorLines = p.factors.slice(0, 4).map(f => `• ${f.label}: ${f.detail}`);
-    lines.push(...factorLines);
-  }
-
-  // Result
-  if (p.homeFinal != null && p.awayFinal != null) {
-    const total = p.homeFinal + p.awayFinal;
-    const margin = p.homeFinal - p.awayFinal;
-    const winner = margin > 0 ? p.homeTeam : p.awayTeam;
-    lines.push(`Final Score: ${p.awayTeam} ${p.awayFinal} - ${p.homeTeam} ${p.homeFinal} (${winner} by ${Math.abs(margin)}, Total: ${total})`);
-
-    if (p.hit === true) {
-      lines.push('✅ Pick hit!');
-    } else if (p.hit === false) {
-      lines.push('❌ Pick missed.');
-    }
-  }
-
-  return `<div class="dh-summary">${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
-}
-
-async function gpCheckResults() {
-  const btn = document.getElementById('gp-resolve-btn');
-  const loading = document.getElementById('gp-resolve-loading');
-  if (btn) btn.disabled = true;
-  if (loading) loading.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/game-picks/resolve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    const data = await res.json();
-
-    if (data.resolved > 0) {
-      showToast(`Resolved ${data.resolved} game picks!`);
-    } else if (data.unresolved === 0) {
-      showToast('No pending game picks to resolve');
-    } else {
-      showToast(`Games not finished yet (${data.unresolved} pending)`);
-    }
-
-    await gpLoadDailyHistory();
-  } catch (err) {
-    console.error('[GamePicks] Resolve error:', err);
-    showToast('Error checking results');
-  } finally {
-    if (btn) btn.disabled = false;
-    if (loading) loading.classList.add('hidden');
-  }
-}
-
-// Auto-load game picks tracker on page load
-(function() {
-  const origSwitchPage = window.switchPage;
-  if (origSwitchPage) {
-    window.switchPage = function(page) {
-      origSwitchPage(page);
-      if (page === 'props') {
-        gpLoadDailyHistory();
-      }
-    };
-  }
-})();
-
-// ═══════════════════════════════════════════════
 //  Admin Analytics
 // ═══════════════════════════════════════════════
 
 async function checkOwnerFeatures() {
-  // Analytics + Models: owner-only (try the endpoint)
+  // Which admin tools the More page shows
+  const access = window.gkAccess = { owner: false, admin: false };
   try {
-    const res = await fetch('/api/analytics');
-    if (res.ok) {
-      const navLink = document.getElementById('nav-analytics');
-      if (navLink) navLink.classList.remove('hidden');
-      const csLink = document.getElementById('nav-content-studio');
-      if (csLink) csLink.classList.remove('hidden');
-      // Show Models section (Props + Games)
-      const modelsSection = document.getElementById('sidebar-models');
-      const modelsDivider = document.getElementById('models-divider');
-      if (modelsSection) modelsSection.classList.remove('hidden');
-      if (modelsDivider) modelsDivider.classList.remove('hidden');
-    }
+    access.owner = (await fetch('/api/analytics')).ok;
   } catch (e) {}
 
   // Announce + Reminders: admin in any guild
   for (const g of currentUser.guilds) {
     try {
       const data = await fetch(`/api/guilds/${g.id}/roles`).then(r => r.json());
-      if (data.isAdmin) {
-        const announceLink = document.getElementById('nav-announce');
-        if (announceLink) announceLink.classList.remove('hidden');
-        const remindersLink = document.getElementById('nav-reminders');
-        if (remindersLink) remindersLink.classList.remove('hidden');
-        break;
-      }
+      if (data.isAdmin) { access.admin = true; break; }
     } catch (e) {}
-  }
-
-  // Show admin section if any admin link is visible
-  const adminSection = document.getElementById('sidebar-admin');
-  const adminDivider = document.getElementById('admin-divider');
-  const adminLinks = document.querySelectorAll('#admin-items .sidebar-link');
-  const anyVisible = [...adminLinks].some(l => !l.classList.contains('hidden'));
-  if (anyVisible && adminSection) {
-    adminSection.classList.remove('hidden');
-    if (adminDivider) adminDivider.classList.remove('hidden');
   }
 }
 
@@ -7508,26 +5817,26 @@ function switchAnalyticsTab(tab) {
 
 function parseDevice(ua) {
   if (!ua) return '—';
-  if (/iPhone|iPad/i.test(ua)) return '🍎 iOS';
-  if (/Android/i.test(ua)) return '🤖 Android';
-  if (/Windows/i.test(ua)) return '🖥️ Windows';
-  if (/Mac/i.test(ua)) return '💻 Mac';
-  if (/Linux/i.test(ua)) return '🐧 Linux';
-  return '🌐 Other';
+  if (/iPhone|iPad/i.test(ua)) return 'iOS';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Windows/i.test(ua)) return 'Windows';
+  if (/Mac/i.test(ua)) return 'Mac';
+  if (/Linux/i.test(ua)) return 'Linux';
+  return 'Other';
 }
 
 function eventLabel(type) {
   const labels = {
-    login: '🔑 Login',
-    pwa_install: '📱 Install',
-    pwa_launch: '📱 App Open',
-    bet_placed: '🎰 Bet Placed',
-    view_leaderboard: '🏆 Leaderboard',
-    view_stats: '📊 Stats',
-    view_bets: '📋 Bets',
-    view_tools: '🔧 Tools',
-    view_reminders: '⏰ Reminders',
-    page_view: '🎟️ Slip',
+    login: 'Login',
+    pwa_install: 'Install',
+    pwa_launch: 'App Open',
+    bet_placed: 'Bet Placed',
+    view_leaderboard: 'Leaderboard',
+    view_stats: 'Stats',
+    view_bets: 'Bets',
+    view_tools: 'Tools',
+    view_reminders: 'Reminders',
+    page_view: 'Slip',
   };
   return labels[type] || type;
 }
@@ -7593,12 +5902,12 @@ function initAnnouncePage() {
 
 async function loadAnnounceMembers(guildId) {
   const targetSelect = document.getElementById('announce-target');
-  targetSelect.innerHTML = '<option value="all">📢 All Members</option><option disabled>Loading members...</option>';
+  targetSelect.innerHTML = '<option value="all">All Members</option><option disabled>Loading members...</option>';
 
   try {
     const res = await fetch(`/api/guilds/${guildId}/members`);
     const data = await res.json();
-    targetSelect.innerHTML = '<option value="all">📢 All Members</option>';
+    targetSelect.innerHTML = '<option value="all">All Members</option>';
     if (res.ok && Array.isArray(data)) {
       data.forEach(m => {
         const opt = document.createElement('option');
@@ -7615,7 +5924,7 @@ async function loadAnnounceMembers(guildId) {
     }
   } catch (e) {
     console.error('Members fetch error:', e);
-    targetSelect.innerHTML = '<option value="all">📢 All Members</option><option disabled>Failed to load members</option>';
+    targetSelect.innerHTML = '<option value="all">All Members</option><option disabled>Failed to load members</option>';
   }
 }
 
@@ -7670,7 +5979,7 @@ async function sendAnnouncement() {
   if (!confirm(`Send this DM to ${targetName}?`)) return;
 
   sendBtn.disabled = true;
-  sendBtn.textContent = '⏳ Sending...';
+  sendBtn.textContent = 'Sending...';
   statusDiv.className = 'announce-status announce-info';
   statusDiv.textContent = 'Sending...';
   statusDiv.classList.remove('hidden');
@@ -7685,21 +5994,21 @@ async function sendAnnouncement() {
 
     if (data.sending) {
       statusDiv.className = 'announce-status announce-success';
-      statusDiv.textContent = `📤 Sending DMs to ${data.totalMembers} members in the background. Check server logs for results.`;
+      statusDiv.textContent = `Sending DMs to ${data.totalMembers} members in the background. Check server logs for results.`;
     } else if (data.success) {
       statusDiv.className = 'announce-status announce-success';
-      statusDiv.textContent = `✅ DM sent successfully! (${data.sent} sent, ${data.failed} failed)`;
+      statusDiv.textContent = `DM sent successfully! (${data.sent} sent, ${data.failed} failed)`;
     } else {
       statusDiv.className = 'announce-status announce-error';
       statusDiv.textContent = `❌ ${data.error || 'Failed to send'}`;
     }
   } catch (e) {
     statusDiv.className = 'announce-status announce-error';
-    statusDiv.textContent = '❌ Failed to send announcement.';
+    statusDiv.textContent = 'Failed to send announcement.';
   }
 
   sendBtn.disabled = false;
-  sendBtn.textContent = '📤 Send';
+  sendBtn.textContent = 'Send';
 }
 
 // ── Welcome Message Editor ──
@@ -7779,14 +6088,14 @@ async function saveWelcomeMessage() {
     const data = await res.json();
     if (res.ok) {
       statusDiv.className = 'announce-status announce-success';
-      statusDiv.textContent = '✅ Welcome message saved!';
+      statusDiv.textContent = 'Welcome message saved!';
     } else {
       statusDiv.className = 'announce-status announce-error';
       statusDiv.textContent = `❌ ${data.error || 'Failed to save'}`;
     }
   } catch (e) {
     statusDiv.className = 'announce-status announce-error';
-    statusDiv.textContent = '❌ Failed to save welcome message.';
+    statusDiv.textContent = 'Failed to save welcome message.';
   }
   statusDiv.classList.remove('hidden');
 }
@@ -7803,7 +6112,7 @@ async function testWelcomeMessage() {
   }
 
   statusDiv.className = 'announce-status announce-info';
-  statusDiv.textContent = '📩 Sending test DM...';
+  statusDiv.textContent = 'Sending test DM...';
   statusDiv.classList.remove('hidden');
 
   try {
@@ -7815,14 +6124,14 @@ async function testWelcomeMessage() {
     const data = await res.json();
     if (data.success) {
       statusDiv.className = 'announce-status announce-success';
-      statusDiv.textContent = '✅ Test DM sent! Check your DMs.';
+      statusDiv.textContent = 'Test DM sent! Check your DMs.';
     } else {
       statusDiv.className = 'announce-status announce-error';
       statusDiv.textContent = `❌ ${data.error || 'Failed to send test'}`;
     }
   } catch (e) {
     statusDiv.className = 'announce-status announce-error';
-    statusDiv.textContent = '❌ Failed to send test DM.';
+    statusDiv.textContent = 'Failed to send test DM.';
   }
 }
 document.addEventListener('DOMContentLoaded', function() {
@@ -8001,7 +6310,7 @@ async function openShareModal(pageType) {
   // Capture screenshot
   try {
     const canvas = await html2canvas(wrapper, {
-      backgroundColor: '#0d0d0d',
+      backgroundColor: '#0C0903',
       scale: 2,
       useCORS: true,
       allowTaint: true,
@@ -8265,7 +6574,7 @@ function filterScoreboardSport(sport) {
   renderScoreboardGames();
 }
 
-// ── Toggle scoreboard on a bet (called from bet card 📡 button) ──
+// ── Toggle scoreboard on a bet (called from bet card button) ──
 async function toggleScoreboard(betId) {
   const btn = document.getElementById(`sb-btn-${betId}`);
   if (!btn) return;
@@ -8472,15 +6781,15 @@ async function loadProfilePage(targetDiscordId) {
         <div class="pf-section-title">PERFORMANCE</div>
         <div class="pf-rows">
           <div class="pf-row">
-            <span class="pf-row-label">🏆 Best Sport</span>
+            <span class="pf-row-label">Best Sport</span>
             <span class="pf-row-value" style="color:var(--color-win)">${best.name} ${best.record} (${best.winPct}%)</span>
           </div>
           <div class="pf-row">
-            <span class="pf-row-label">💀 Worst Sport</span>
+            <span class="pf-row-label">Worst Sport</span>
             <span class="pf-row-value" style="color:var(--color-loss)">${worst.name} ${worst.record} (${worst.winPct}%)</span>
           </div>
           <div class="pf-row">
-            <span class="pf-row-label">🎯 Favorite Bet</span>
+            <span class="pf-row-label">Favorite Bet</span>
             <span class="pf-row-value" style="color:var(--color-accent)">${fav.name} (${fav.count} bets)</span>
           </div>
         </div>
@@ -8497,19 +6806,19 @@ async function loadProfilePage(targetDiscordId) {
         <div class="pf-section-title">HIGHLIGHTS</div>
         <div class="pf-rows">
           <div class="pf-row">
-            <span class="pf-row-label">📊 Current Streak</span>
+            <span class="pf-row-label">Current Streak</span>
             <span class="pf-row-value" style="color:${streakColor}">${streakIcon} ${streakText}</span>
           </div>
           <div class="pf-row">
-            <span class="pf-row-label">🔥 Best Win Streak</span>
+            <span class="pf-row-label">Best Win Streak</span>
             <span class="pf-row-value" style="color:var(--color-win)">${bestStr}</span>
           </div>
           <div class="pf-row">
-            <span class="pf-row-label">❄️ Worst Loss Streak</span>
+            <span class="pf-row-label">Worst Loss Streak</span>
             <span class="pf-row-value" style="color:var(--color-loss)">${worstStr}</span>
           </div>
           <div class="pf-row">
-            <span class="pf-row-label">💰 Biggest Win</span>
+            <span class="pf-row-label">Biggest Win</span>
             <span class="pf-row-value" style="color:var(--color-gold)">${bigWinText}${bigWinPick ? ` <span class="pf-muted">${bigWinPick}</span>` : ''}</span>
           </div>
         </div>
@@ -8534,979 +6843,6 @@ async function loadProfilePage(targetDiscordId) {
 function viewProfile(discordId) {
   switchPage('profile');
   loadProfilePage(discordId);
-}
-
-// ═══════════════════════════════════════════════
-//  AI Picks Page
-// ═══════════════════════════════════════════════
-
-let aiPicksInitialized = false;
-let aiPicksData = [];
-let aiPicksGuildId = null;
-let aiCurrentMonth = null; // null = show all
-
-const SPORT_LABELS = { nba: 'NBA', nfl: 'NFL', mlb: 'MLB', nhl: 'NHL', cfb: 'NCAAF', cbb: 'NCAAB', wnba: 'WNBA', mma: 'MMA', ncaa_mbb: 'NCAAB', ncaa_football: 'NCAAF', mixed: 'Multi-sport' };
-const WAGER_LABELS = { parlay: 'Parlay', moneyline: 'ML', spread: 'Spread', total: 'O/U', player_prop: 'Prop', team_prop: 'Team Prop' };
-
-function initAiPicksPage() {
-  if (!currentUser || !currentUser.guilds || currentUser.guilds.length === 0) return;
-  aiPicksGuildId = currentUser.guilds[0].id;
-  if (aiPicksInitialized) {
-    // Refresh data on re-visit
-    fetchAiPicks();
-    return;
-  }
-  aiPicksInitialized = true;
-  fetchAiPicks();
-}
-
-async function fetchAiPicks() {
-  if (!aiPicksGuildId) return;
-  try {
-    const [picksRes, recordRes] = await Promise.all([
-      fetch(`/api/guilds/${aiPicksGuildId}/ai-picks`),
-      fetch(`/api/guilds/${aiPicksGuildId}/ai-picks/record`),
-    ]);
-    const picks = await picksRes.json();
-    const recordData = await recordRes.json();
-    aiPicksData = picks;
-
-    // Render summary
-    const r = recordData.record || { wins: 0, losses: 0, pushes: 0 };
-    const streak = recordData.streak || 0;
-    const totalBets = r.wins + r.losses;
-    const units = recordData.fullRecord?.reduce((sum, p) => {
-      if (p.status === 'win') {
-        const odds = p.odds_american;
-        return sum + (odds > 0 ? odds / 100 : 100 / Math.abs(odds));
-      }
-      if (p.status === 'loss') return sum - 1;
-      return sum;
-    }, 0) || 0;
-    const roi = totalBets > 0 ? ((units / totalBets) * 100).toFixed(1) : '0.0';
-
-    document.getElementById('ai-record').textContent = `${r.wins}-${r.losses}-${r.pushes}`;
-
-    const unitsEl = document.getElementById('ai-units');
-    unitsEl.textContent = `${units >= 0 ? '+' : ''}${units.toFixed(1)}u`;
-    unitsEl.className = 'ai-summary-value ' + (units >= 0 ? 'positive' : 'negative');
-
-    const streakEl = document.getElementById('ai-streak');
-    streakEl.textContent = streak > 0 ? `🔥 ${streak}W` : streak < 0 ? `${Math.abs(streak)}L` : '—';
-
-    document.getElementById('ai-roi').textContent = roi + '%';
-
-    // Build month selector
-    buildAiMonthSelector(picks);
-    renderAiPicks(picks);
-  } catch (err) {
-    console.error('AI Picks error:', err);
-    document.getElementById('ai-picks-list').innerHTML = '<p class="muted-text">Failed to load picks.</p>';
-  }
-}
-
-function buildAiMonthSelector(picks) {
-  const container = document.getElementById('ai-month-selector');
-  const months = new Set();
-  picks.forEach(p => {
-    const d = new Date(p.pick_date || p.created_at);
-    months.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-  });
-  const sorted = [...months].sort().reverse();
-
-  container.innerHTML = '';
-  // "All" button
-  const allBtn = document.createElement('button');
-  allBtn.className = 'ai-month-btn' + (aiCurrentMonth === null ? ' active' : '');
-  allBtn.textContent = 'All';
-  allBtn.onclick = () => { aiCurrentMonth = null; renderAiPicks(aiPicksData); highlightMonthBtn(container, null); };
-  container.appendChild(allBtn);
-
-  sorted.forEach(m => {
-    const [y, mo] = m.split('-');
-    const label = new Date(y, mo - 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
-    const btn = document.createElement('button');
-    btn.className = 'ai-month-btn' + (aiCurrentMonth === m ? ' active' : '');
-    btn.textContent = label;
-    btn.dataset.month = m;
-    btn.onclick = () => { aiCurrentMonth = m; renderAiPicks(aiPicksData); highlightMonthBtn(container, m); };
-    container.appendChild(btn);
-  });
-}
-
-function highlightMonthBtn(container, month) {
-  container.querySelectorAll('.ai-month-btn').forEach(b => b.classList.remove('active'));
-  if (month === null) {
-    container.querySelector('.ai-month-btn').classList.add('active');
-  } else {
-    const btn = container.querySelector(`.ai-month-btn[data-month="${month}"]`);
-    if (btn) btn.classList.add('active');
-  }
-}
-
-function renderAiPicks(picks) {
-  const list = document.getElementById('ai-picks-list');
-  let filtered = picks;
-  if (aiCurrentMonth) {
-    const [y, m] = aiCurrentMonth.split('-').map(Number);
-    filtered = picks.filter(p => {
-      const d = new Date(p.pick_date || p.created_at);
-      return d.getFullYear() === y && d.getMonth() + 1 === m;
-    });
-  }
-
-  if (filtered.length === 0) {
-    list.innerHTML = '<p class="muted-text">No picks for this period.</p>';
-    return;
-  }
-
-  list.innerHTML = filtered.map(p => {
-    const d = new Date(p.pick_date || p.created_at);
-    const day = d.getDate();
-    const month = d.toLocaleString('en-US', { month: 'short' });
-    const status = p.status || 'pending';
-    const sportLabel = SPORT_LABELS[p.sport] || p.sport?.toUpperCase() || '';
-    const wagerLabel = WAGER_LABELS[p.wager_type] || '';
-    const oddsStr = p.odds_american > 0 ? `+${p.odds_american}` : `${p.odds_american}`;
-    const matchup = (p.team_a && p.team_b) ? `${p.team_a} vs ${p.team_b}` : '';
-    const conf = p.confidence ? `${p.confidence}%` : '';
-
-    return `
-      <div class="ai-pick-card ${status}">
-        <div class="ai-pick-date">
-          <div class="ai-pick-date-day">${day}</div>
-          <div class="ai-pick-date-month">${month}</div>
-        </div>
-        <div class="ai-pick-info">
-          <div class="ai-pick-title">${esc(p.pick || '—')}</div>
-          <div class="ai-pick-meta">
-            ${sportLabel ? `<span>🏟️ ${sportLabel}</span>` : ''}
-            ${wagerLabel ? `<span>📊 ${wagerLabel}</span>` : ''}
-            ${matchup ? `<span>⚔️ ${esc(matchup)}</span>` : ''}
-            ${conf ? `<span>🎯 ${conf}</span>` : ''}
-            ${p.tail_count ? `<span>🤝 ${p.tail_count} tails</span>` : ''}
-          </div>
-        </div>
-        <div class="ai-pick-odds">${oddsStr}</div>
-        <div class="ai-pick-result">
-          <span class="ai-pick-result-badge ${status}">${status === 'pending' ? '⏳ PENDING' : status.toUpperCase()}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function switchAiTab(tab) {
-  document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`.ai-tab[data-aitab="${tab}"]`).classList.add('active');
-  document.getElementById('ai-tab-picks').classList.toggle('hidden', tab !== 'picks');
-  document.getElementById('ai-tab-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
-  if (tab === 'leaderboard') fetchAiLeaderboard();
-}
-
-async function fetchAiLeaderboard() {
-  if (!aiPicksGuildId) return;
-  const list = document.getElementById('ai-leaderboard-list');
-  try {
-    const res = await fetch(`/api/guilds/${aiPicksGuildId}/ai-picks/leaderboard`);
-    const lb = await res.json();
-    if (!lb || lb.length === 0) {
-      list.innerHTML = '<p class="muted-text">No tail/fade data yet. Minimum 3 picks required.</p>';
-      return;
-    }
-    list.innerHTML = lb.map((row, i) => {
-      const rank = i + 1;
-      const rankDisplay = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank;
-      const pct = row.total > 0 ? ((row.correct / row.total) * 100).toFixed(0) : 0;
-      return `
-        <div class="ai-lb-row">
-          <div class="ai-lb-rank">${rankDisplay}</div>
-          <div class="ai-lb-name">${esc(row.username)}</div>
-          <div class="ai-lb-stat">${row.total} picks</div>
-          <div class="ai-lb-stat correct">${pct}% correct</div>
-        </div>
-      `;
-    }).join('');
-  } catch (err) {
-    console.error('AI leaderboard error:', err);
-    list.innerHTML = '<p class="muted-text">Failed to load leaderboard.</p>';
-  }
-}
-
-// ═══════════════════════════════════════════════
-//  AI Top-Tab Switching (Daily Lock / MLB tabs)
-// ═══════════════════════════════════════════════
-
-const MLB_MARKET_LABELS = { nrfi: 'NRFI', f5ml: 'First 5 ML', teamtotal: 'Team Totals' };
-const MLB_MARKET_COLORS = { nrfi: '#3fb950', f5ml: '#58a6ff', teamtotal: '#f0a500' };
-let currentAiTopTab = 'daily-lock';
-
-function switchAiTopTab(tab) {
-  currentAiTopTab = tab;
-  document.querySelectorAll('.ai-top-tabs .ai-tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`.ai-top-tabs .ai-tab[data-aitoptab="${tab}"]`).classList.add('active');
-
-  // Hide all sections
-  document.querySelectorAll('.ai-top-section').forEach(s => s.classList.add('hidden'));
-
-  if (tab === 'daily-lock') {
-    document.getElementById('ai-section-daily-lock').classList.remove('hidden');
-  } else {
-    document.getElementById(`ai-section-${tab}`).classList.remove('hidden');
-    // Set date to today if not set
-    const dateInput = document.getElementById(`mlb-date-${tab}`);
-    if (!dateInput.value) {
-      dateInput.value = getTodayEST();
-    }
-    loadMlbAnalysis(tab);
-  }
-}
-
-function getTodayEST() {
-  const now = new Date();
-  const est = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-  return est.getFullYear() + '-' + String(est.getMonth() + 1).padStart(2, '0') + '-' + String(est.getDate()).padStart(2, '0');
-}
-
-function mlbDateNav(market, delta) {
-  const dateInput = document.getElementById(`mlb-date-${market}`);
-  const d = new Date(dateInput.value + 'T12:00:00');
-  d.setDate(d.getDate() + delta);
-  dateInput.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  loadMlbAnalysis(market);
-}
-
-function mlbDateToday(market) {
-  document.getElementById(`mlb-date-${market}`).value = getTodayEST();
-  loadMlbAnalysis(market);
-}
-
-async function loadMlbAnalysis(market) {
-  if (!aiPicksGuildId) return;
-  const date = document.getElementById(`mlb-date-${market}`).value;
-  if (!date) return;
-
-  const entriesEl = document.getElementById(`mlb-entries-${market}`);
-  const recordEl = document.getElementById(`mlb-record-${market}`);
-  entriesEl.innerHTML = '<p class="muted-text">Loading...</p>';
-
-  try {
-    const res = await fetch(`/api/guilds/${aiPicksGuildId}/mlb-analysis?date=${date}&market_type=${market}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed');
-
-    const { entries, record, todayRecord, streak } = data;
-    const color = MLB_MARKET_COLORS[market];
-
-    // Render record bar
-    const streakStr = streak > 0 ? `🔥 ${streak}W` : streak < 0 ? `${Math.abs(streak)}L` : '—';
-    recordEl.innerHTML = `
-      <div class="mlb-record-pills">
-        <span class="mlb-pill" style="border-color: ${color}">
-          Season: <strong>${record.hits}-${record.misses}-${record.pushes}</strong>
-        </span>
-        <span class="mlb-pill" style="border-color: ${color}">
-          Today: <strong>${todayRecord.hits}-${todayRecord.misses}-${todayRecord.pushes}</strong>
-        </span>
-        <span class="mlb-pill" style="border-color: ${color}">
-          Streak: <strong>${streakStr}</strong>
-        </span>
-      </div>
-    `;
-
-    if (!entries || entries.length === 0) {
-      entriesEl.innerHTML = '<p class="muted-text">No analysis for this date.</p>';
-      return;
-    }
-
-    entriesEl.innerHTML = entries.map(e => renderMlbEntry(e, market)).join('');
-  } catch (err) {
-    console.error(`MLB analysis (${market}) error:`, err);
-    entriesEl.innerHTML = '<p class="muted-text">Failed to load analysis.</p>';
-  }
-}
-
-function renderMlbEntry(e, market) {
-  const color = MLB_MARKET_COLORS[market];
-  const statusIcon = e.status === 'hit' ? '✅' : e.status === 'miss' ? '❌' : e.status === 'push' ? '🟡' : e.status === 'postponed' ? '🚫' : '⏳';
-  const statusClass = e.status === 'hit' ? 'hit' : e.status === 'miss' ? 'miss' : e.status === 'push' ? 'push' : 'pending';
-
-  // Format game time
-  let gameTime = '';
-  if (e.event_start_time) {
-    try {
-      const dt = new Date(e.event_start_time);
-      gameTime = dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-    } catch { gameTime = e.event_start_time; }
-  }
-
-  // Build suggestion pill based on market
-  let suggestionPill = '';
-  if (market === 'nrfi') {
-    const pillColor = e.suggestion === 'NRFI' ? '#3fb950' : '#f85149';
-    suggestionPill = `<span class="mlb-suggestion-pill" style="background: ${pillColor}20; color: ${pillColor}; border: 1px solid ${pillColor}40">${esc(e.suggestion)}</span>`;
-  } else if (market === 'f5ml') {
-    const pillColor = '#58a6ff';
-    suggestionPill = `<span class="mlb-suggestion-pill" style="background: ${pillColor}20; color: ${pillColor}; border: 1px solid ${pillColor}40">${esc(e.suggestion)}</span>`;
-  } else if (market === 'teamtotal') {
-    const isOver = (e.suggestion || '').toLowerCase().includes('over');
-    const pillColor = isOver ? '#3fb950' : '#f85149';
-    suggestionPill = `<span class="mlb-suggestion-pill" style="background: ${pillColor}20; color: ${pillColor}; border: 1px solid ${pillColor}40">${esc(e.suggestion)}</span>`;
-  }
-
-  // Confidence bar
-  const confColor = e.confidence >= 75 ? '#3fb950' : e.confidence >= 55 ? '#FFD700' : '#f85149';
-
-  return `
-    <div class="mlb-entry-card ${statusClass}" style="border-left-color: ${color}">
-      <div class="mlb-entry-top">
-        <div class="mlb-matchup">
-          <span class="mlb-team away">${esc(e.away_abbr || e.away_team)}</span>
-          <span class="mlb-vs">@</span>
-          <span class="mlb-team home">${esc(e.home_abbr || e.home_team)}</span>
-          ${gameTime ? `<span class="mlb-game-time">${gameTime}</span>` : ''}
-        </div>
-        <div class="mlb-entry-status">
-          <span class="mlb-status-icon">${statusIcon}</span>
-          ${e.actual_result ? `<span class="mlb-actual-result">${esc(e.actual_result)}</span>` : ''}
-        </div>
-      </div>
-      <div class="mlb-entry-body">
-        <div class="mlb-suggestion-row">
-          ${suggestionPill}
-          ${e.odds ? `<span class="mlb-odds">${esc(e.odds)}</span>` : ''}
-          <span class="mlb-confidence" style="color: ${confColor}">${e.confidence}%</span>
-        </div>
-        ${e.reasoning ? `<div class="mlb-reasoning">${esc(e.reasoning)}</div>` : ''}
-        <div class="mlb-pitchers">
-          ${market === 'teamtotal'
-            ? (e.espn_game_id && e.espn_game_id.endsWith('_home')
-                ? (e.away_pitcher ? `<span>vs SP: ${esc(e.away_pitcher)}</span>` : '')
-                : (e.home_pitcher ? `<span>vs SP: ${esc(e.home_pitcher)}</span>` : ''))
-            : `${e.away_pitcher ? `<span>⚾ ${esc(e.away_pitcher)}</span>` : ''}
-               ${e.home_pitcher ? `<span>vs ${esc(e.home_pitcher)}</span>` : ''}`
-          }
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-// ═══════════════════════════════════════════════
-//  MLB Analytics
-// ═══════════════════════════════════════════════
-
-const mlbAnalyticsCache = {};
-
-function switchMlbView(market, view) {
-  document.querySelectorAll(`.mlb-view-tab[data-market="${market}"]`).forEach(t => {
-    t.classList.toggle('active', t.dataset.view === view);
-  });
-  document.getElementById(`mlb-view-games-${market}`).classList.toggle('hidden', view !== 'games');
-  document.getElementById(`mlb-view-analytics-${market}`).classList.toggle('hidden', view !== 'analytics');
-  if (view === 'analytics' && !mlbAnalyticsCache[market]) {
-    loadMlbAnalytics(market);
-  }
-}
-
-async function loadMlbAnalytics(market) {
-  if (!aiPicksGuildId) return;
-  const el = document.getElementById(`mlb-analytics-${market}`);
-  el.innerHTML = '<p class="muted-text">Loading analytics...</p>';
-  try {
-    const res = await fetch(`/api/guilds/${aiPicksGuildId}/mlb-analysis/analytics?market_type=${market}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed');
-    mlbAnalyticsCache[market] = data;
-    el.innerHTML = renderMlbAnalytics(market, data);
-  } catch (err) {
-    console.error(`MLB analytics (${market}) error:`, err);
-    el.innerHTML = '<p class="muted-text">Failed to load analytics.</p>';
-  }
-}
-
-function pctColor(pct) {
-  if (pct === null || pct === undefined) return 'var(--text-muted)';
-  if (pct >= 65) return '#3fb950';
-  if (pct >= 55) return '#FFD700';
-  return '#f85149';
-}
-
-function analyticsStatBar(pct) {
-  if (pct === null || pct === undefined) return '';
-  const color = pctColor(pct);
-  return `<div class="mlb-stat-bar"><div class="mlb-stat-bar-fill" style="width:${Math.min(pct, 100)}%;background:${color}"></div></div>`;
-}
-
-function analyticsTable(headers, rows) {
-  return `<table class="mlb-analytics-table">
-    <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${rows.join('')}</tbody>
-  </table>`;
-}
-
-function renderConfidenceTiers(byConfidence) {
-  if (!byConfidence || byConfidence.length === 0) return '<p class="muted-text">Not enough data yet.</p>';
-  const rows = byConfidence.map(t => `<tr>
-    <td class="mlb-at-label">${t.tier}</td>
-    <td class="hit-val">${t.hits}</td>
-    <td class="miss-val">${t.misses}</td>
-    <td style="color:${pctColor(t.pct)};font-weight:800">${t.pct !== null ? t.pct + '%' : '—'}</td>
-    <td>${analyticsStatBar(t.pct)}</td>
-  </tr>`);
-  return analyticsTable(['Confidence', 'Hits', 'Misses', 'Hit %', ''], rows);
-}
-
-function renderMlbAnalytics(market, data) {
-  if (!data || data.totalResolved === 0) {
-    return `<div class="mlb-analytics-panel"><p class="muted-text" style="padding:24px 0">Not enough resolved picks yet to show analytics.</p></div>`;
-  }
-  const { overall } = data;
-  const pctCol = pctColor(overall.pct);
-
-  // ── Summary grid ──
-  let summaryCards = `
-    <div class="mlb-stat-card">
-      <div class="mlb-stat-value">${data.totalResolved}</div>
-      <div class="mlb-stat-label">Total Resolved</div>
-    </div>
-    <div class="mlb-stat-card">
-      <div class="mlb-stat-value" style="color:${pctCol}">${overall.pct !== null ? overall.pct + '%' : '—'}</div>
-      <div class="mlb-stat-label">Overall Hit Rate</div>
-    </div>
-    <div class="mlb-stat-card">
-      <div class="mlb-stat-value" style="color:#3fb950">${overall.hits}</div>
-      <div class="mlb-stat-label">Hits</div>
-    </div>
-    <div class="mlb-stat-card">
-      <div class="mlb-stat-value" style="color:#f85149">${overall.misses}</div>
-      <div class="mlb-stat-label">Misses</div>
-    </div>`;
-
-  if (market === 'nrfi' && data.bySuggestion) {
-    const nr = data.bySuggestion.find(s => s.suggestion === 'NRFI');
-    const yr = data.bySuggestion.find(s => s.suggestion === 'YRFI');
-    if (nr) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(nr.pct)}">${nr.pct !== null ? nr.pct + '%' : '—'}</div><div class="mlb-stat-label">NRFI Hit %</div></div>`;
-    if (yr) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(yr.pct)}">${yr.pct !== null ? yr.pct + '%' : '—'}</div><div class="mlb-stat-label">YRFI Hit %</div></div>`;
-  } else if (market === 'f5ml' && data.bySide) {
-    const home = data.bySide.find(s => s.side === 'home');
-    const away = data.bySide.find(s => s.side === 'away');
-    if (home) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(home.pct)}">${home.pct !== null ? home.pct + '%' : '—'}</div><div class="mlb-stat-label">Home Pick %</div></div>`;
-    if (away) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(away.pct)}">${away.pct !== null ? away.pct + '%' : '—'}</div><div class="mlb-stat-label">Away Pick %</div></div>`;
-  } else if (market === 'teamtotal' && data.byDirection) {
-    const ov = data.byDirection.find(d => d.direction === 'Over');
-    const un = data.byDirection.find(d => d.direction === 'Under');
-    if (ov) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(ov.pct)}">${ov.pct !== null ? ov.pct + '%' : '—'}</div><div class="mlb-stat-label">Over Hit %</div></div>`;
-    if (un) summaryCards += `<div class="mlb-stat-card"><div class="mlb-stat-value" style="color:${pctColor(un.pct)}">${un.pct !== null ? un.pct + '%' : '—'}</div><div class="mlb-stat-label">Under Hit %</div></div>`;
-  }
-
-  let html = `<div class="mlb-analytics-panel">
-    <div class="mlb-analytics-grid">${summaryCards}</div>
-    <div class="mlb-analytics-section">
-      <h4 class="mlb-analytics-title">📈 Hit Rate by Confidence</h4>
-      ${renderConfidenceTiers(data.byConfidence)}
-    </div>`;
-
-  // ── NRFI sections ──
-  if (market === 'nrfi') {
-    if (data.bySuggestion && data.bySuggestion.length > 0) {
-      const rows = data.bySuggestion.map(s => `<tr>
-        <td><span class="mlb-suggestion-pill" style="background:${s.suggestion === 'NRFI' ? '#3fb95020' : '#f8514920'};color:${s.suggestion === 'NRFI' ? '#3fb950' : '#f85149'};border:1px solid ${s.suggestion === 'NRFI' ? '#3fb95040' : '#f8514940'}">${s.suggestion}</span></td>
-        <td class="hit-val">${s.hits}</td><td class="miss-val">${s.misses}</td>
-        <td style="color:${pctColor(s.pct)};font-weight:800">${s.pct !== null ? s.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(s.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">⚾ NRFI vs YRFI Split</h4>${analyticsTable(['Pick', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.byTeam && data.byTeam.length > 0) {
-      const homeTeams = data.byTeam.filter(t => t.role === 'home').slice(0, 20);
-      const awayTeams = data.byTeam.filter(t => t.role === 'away').slice(0, 20);
-      if (homeTeams.length > 0) {
-        const rows = homeTeams.map(t => `<tr>
-          <td class="mlb-at-label"><strong>${t.team}</strong></td>
-          <td class="hit-val">${t.nrfiHits}-${t.nrfiMisses}</td>
-          <td style="color:${pctColor(t.nrfiPct)};font-weight:700">${t.nrfiPct !== null ? t.nrfiPct + '%' : '—'}</td>
-          <td class="hit-val">${t.yrfiHits}-${t.yrfiMisses}</td>
-          <td style="color:${pctColor(t.yrfiPct)};font-weight:700">${t.yrfiPct !== null ? t.yrfiPct + '%' : '—'}</td>
-        </tr>`);
-        html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🏠 By Home Team</h4>${analyticsTable(['Team', 'NRFI W-L', 'NRFI %', 'YRFI W-L', 'YRFI %'], rows)}</div>`;
-      }
-      if (awayTeams.length > 0) {
-        const rows = awayTeams.map(t => `<tr>
-          <td class="mlb-at-label"><strong>${t.team}</strong></td>
-          <td class="hit-val">${t.nrfiHits}-${t.nrfiMisses}</td>
-          <td style="color:${pctColor(t.nrfiPct)};font-weight:700">${t.nrfiPct !== null ? t.nrfiPct + '%' : '—'}</td>
-          <td class="hit-val">${t.yrfiHits}-${t.yrfiMisses}</td>
-          <td style="color:${pctColor(t.yrfiPct)};font-weight:700">${t.yrfiPct !== null ? t.yrfiPct + '%' : '—'}</td>
-        </tr>`);
-        html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">✈️ By Away Team</h4>${analyticsTable(['Team', 'NRFI W-L', 'NRFI %', 'YRFI W-L', 'YRFI %'], rows)}</div>`;
-      }
-    } else {
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🏟️ By Team</h4><p class="muted-text">Need 3+ resolved games per team to show.</p></div>`;
-    }
-
-  // ── F5 ML sections ──
-  } else if (market === 'f5ml') {
-    if (data.bySide && data.bySide.length > 0) {
-      const rows = data.bySide.map(s => `<tr>
-        <td class="mlb-at-label">${s.side === 'home' ? '🏠 Home pick' : '✈️ Away pick'}</td>
-        <td class="hit-val">${s.hits}</td><td class="miss-val">${s.misses}</td>
-        <td style="color:${pctColor(s.pct)};font-weight:800">${s.pct !== null ? s.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(s.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🏠 Home vs Away Picks</h4>${analyticsTable(['Side', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.byOddsRange && data.byOddsRange.length > 0) {
-      const rows = data.byOddsRange.map(r => `<tr>
-        <td class="mlb-at-label">${r.range}</td>
-        <td class="hit-val">${r.hits}</td><td class="miss-val">${r.misses}</td>
-        <td style="color:${pctColor(r.pct)};font-weight:800">${r.pct !== null ? r.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(r.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">💰 Hit Rate by Odds Range</h4>${analyticsTable(['Odds Range', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.byPickedTeam && data.byPickedTeam.length > 0) {
-      const rows = data.byPickedTeam.slice(0, 20).map(t => `<tr>
-        <td class="mlb-at-label"><strong>${t.team}</strong></td>
-        <td class="hit-val">${t.hits}</td><td class="miss-val">${t.misses}</td>
-        <td style="color:${pctColor(t.pct)};font-weight:800">${t.pct !== null ? t.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(t.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🎯 Hit Rate by Picked Team</h4>${analyticsTable(['Team', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    } else {
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🎯 By Picked Team</h4><p class="muted-text">Need 3+ picks per team to show.</p></div>`;
-    }
-
-  // ── Team Total sections ──
-  } else if (market === 'teamtotal') {
-    if (data.byDirection && data.byDirection.length > 0) {
-      const rows = data.byDirection.map(d => `<tr>
-        <td><span class="mlb-suggestion-pill" style="background:${d.direction === 'Over' ? '#3fb95020' : '#f8514920'};color:${d.direction === 'Over' ? '#3fb950' : '#f85149'};border:1px solid ${d.direction === 'Over' ? '#3fb95040' : '#f8514940'}">${d.direction}</span></td>
-        <td class="hit-val">${d.hits}</td><td class="miss-val">${d.misses}</td>
-        <td style="color:${pctColor(d.pct)};font-weight:800">${d.pct !== null ? d.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(d.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">📈 Over vs Under</h4>${analyticsTable(['Direction', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.bySide && data.bySide.length > 0) {
-      const rows = data.bySide.map(s => `<tr>
-        <td class="mlb-at-label">${s.label}</td>
-        <td class="hit-val">${s.hits}</td><td class="miss-val">${s.misses}</td>
-        <td style="color:${pctColor(s.pct)};font-weight:800">${s.pct !== null ? s.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(s.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🏠 Home vs Away Team Total</h4>${analyticsTable(['Side', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.byLine && data.byLine.length > 0) {
-      const rows = data.byLine.map(r => `<tr>
-        <td class="mlb-at-label">${r.range}</td>
-        <td class="hit-val">${r.hits}</td><td class="miss-val">${r.misses}</td>
-        <td style="color:${pctColor(r.pct)};font-weight:800">${r.pct !== null ? r.pct + '%' : '—'}</td>
-        <td>${analyticsStatBar(r.pct)}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">📏 Hit Rate by Line</h4>${analyticsTable(['Line Range', 'Hits', 'Misses', 'Hit %', ''], rows)}</div>`;
-    }
-    if (data.byTeam && data.byTeam.length > 0) {
-      const rows = data.byTeam.slice(0, 20).map(t => `<tr>
-        <td class="mlb-at-label"><strong>${t.team}</strong></td>
-        <td class="hit-val">${t.overHits}-${t.overMisses}</td>
-        <td style="color:${pctColor(t.overPct)};font-weight:700">${t.overPct !== null ? t.overPct + '%' : '—'}</td>
-        <td class="hit-val">${t.underHits}-${t.underMisses}</td>
-        <td style="color:${pctColor(t.underPct)};font-weight:700">${t.underPct !== null ? t.underPct + '%' : '—'}</td>
-      </tr>`);
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🎯 Over/Under by Team</h4>${analyticsTable(['Team', 'Over W-L', 'Over %', 'Under W-L', 'Under %'], rows)}</div>`;
-    } else {
-      html += `<div class="mlb-analytics-section"><h4 class="mlb-analytics-title">🎯 By Team</h4><p class="muted-text">Need 3+ picks per team to show.</p></div>`;
-    }
-  }
-
-  html += '</div>'; // end panel
-  return html;
-}
-
-// ═══════════════════════════════════════════════
-//  Golf Admin (Screenshot → GPT-4o → Discord)
-// ═══════════════════════════════════════════════
-
-let golfAdminInitialized = false;
-let golfScreenshots = []; // { file, dataUrl }
-let golfAnalyzedPicks = null;
-let golfSelectedPicks = new Set(); // indices of selected picks
-let golfHistoryLoaded = false;
-
-function initGolfAdminPage() {
-  if (golfAdminInitialized) return;
-  golfAdminInitialized = true;
-
-  const fileInput = document.getElementById('golf-file-input');
-  fileInput.addEventListener('change', golfHandleFiles);
-
-  // Drag and drop
-  const zone = document.getElementById('golf-upload-zone');
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('drag-over');
-    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    if (files.length) golfAddFiles(files);
-  });
-}
-
-function golfSwitchTab(tab) {
-  document.querySelectorAll('.golf-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-  document.getElementById('golf-tab-analyze').classList.toggle('hidden', tab !== 'analyze');
-  document.getElementById('golf-tab-history').classList.toggle('hidden', tab !== 'history');
-  if (tab === 'history' && !golfHistoryLoaded) {
-    golfHistoryLoaded = true;
-    golfLoadTournaments();
-  }
-}
-
-function golfCompressImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const MAX = 2048;
-      let w = img.width, h = img.height;
-      if (w > MAX || h > MAX) {
-        const ratio = Math.min(MAX / w, MAX / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('Failed to read image'));
-      reader.readAsDataURL(file);
-    };
-    img.src = url;
-  });
-}
-
-async function golfHandleFiles(e) {
-  const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
-  if (files.length) await golfAddFiles(files);
-  e.target.value = '';
-}
-
-async function golfAddFiles(files) {
-  const remaining = 10 - golfScreenshots.length;
-  const toAdd = files.slice(0, remaining);
-  if (toAdd.length === 0) {
-    showToast('Maximum 10 screenshots allowed.', 3000);
-    return;
-  }
-  for (const file of toAdd) {
-    const dataUrl = await golfCompressImage(file);
-    golfScreenshots.push({ file, dataUrl });
-  }
-  golfRenderPreviews();
-}
-
-function golfRenderPreviews() {
-  const container = document.getElementById('golf-previews');
-  const prompt = document.getElementById('golf-upload-prompt');
-  const actions = document.getElementById('golf-upload-actions');
-  const analyzeBtn = document.getElementById('golf-analyze-btn');
-  const countEl = document.getElementById('golf-file-count');
-
-  container.innerHTML = golfScreenshots.map((s, i) => `
-    <div class="golf-preview-thumb">
-      <img src="${s.dataUrl}" alt="Screenshot ${i + 1}">
-      <button class="golf-preview-remove" onclick="golfRemoveScreenshot(${i})">✕</button>
-    </div>
-  `).join('');
-
-  if (golfScreenshots.length > 0) {
-    prompt.style.display = 'none';
-    actions.style.display = 'flex';
-    analyzeBtn.disabled = false;
-    countEl.textContent = `${golfScreenshots.length} file${golfScreenshots.length > 1 ? 's' : ''}`;
-  } else {
-    prompt.style.display = '';
-    actions.style.display = 'none';
-    analyzeBtn.disabled = true;
-  }
-}
-
-function golfRemoveScreenshot(idx) {
-  golfScreenshots.splice(idx, 1);
-  golfRenderPreviews();
-}
-
-function golfClearScreenshots() {
-  golfScreenshots = [];
-  golfRenderPreviews();
-}
-
-async function golfAnalyzeScreenshots() {
-  const tournament = document.getElementById('golf-admin-tournament').value.trim();
-  const round = document.getElementById('golf-admin-round').value;
-
-  if (!tournament) {
-    showToast('Enter a tournament name first.', 3000);
-    document.getElementById('golf-admin-tournament').focus();
-    return;
-  }
-  if (golfScreenshots.length === 0) {
-    showToast('Upload at least one screenshot.', 3000);
-    return;
-  }
-
-  const analyzeBtn = document.getElementById('golf-analyze-btn');
-  const status = document.getElementById('golf-analyze-status');
-  analyzeBtn.disabled = true;
-  status.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/golf/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        images: golfScreenshots.map(s => s.dataUrl),
-        tournament,
-        round,
-      }),
-    });
-
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || 'Analysis failed');
-    }
-
-    golfAnalyzedPicks = { picks: data.picks, tournament, round };
-    // Select all by default
-    golfSelectedPicks = new Set(data.picks.map((_, i) => i));
-    golfRenderPicks(data.picks);
-    golfUpdateSelectedCount();
-
-    // Switch to review step
-    document.getElementById('golf-step-upload').classList.add('hidden');
-    document.getElementById('golf-step-review').classList.remove('hidden');
-
-    showToast(`\u2705 ${data.picks.length} picks analyzed!`, 3000);
-  } catch (err) {
-    console.error('Golf analyze error:', err);
-    showToast(`\u274c ${err.message}`, 5000);
-    analyzeBtn.disabled = false;
-  } finally {
-    status.classList.add('hidden');
-  }
-}
-
-function golfRenderPicks(picks) {
-  const list = document.getElementById('golf-picks-list');
-  list.innerHTML = picks.map((p, i) => {
-    const isOver = (p.pick_side || '').toLowerCase().startsWith('over');
-    const sideClass = isOver ? 'over' : 'under';
-    const oddsStr = p.odds_american > 0 ? `+${p.odds_american}` : String(p.odds_american);
-    const selected = golfSelectedPicks.has(i);
-    return `
-      <div class="golf-pick-card ${selected ? '' : 'deselected'}" onclick="golfTogglePick(${i})" data-pick-idx="${i}">
-        <div class="golf-pick-checkbox">${selected ? '✓' : ''}</div>
-        <div class="golf-pick-header">
-          <span class="golf-pick-rank">${i + 1}</span>
-          <span class="golf-pick-player">${esc(p.player_name)}</span>
-          <span class="golf-pick-side ${sideClass}">${esc(p.pick_side)}</span>
-        </div>
-        <div class="golf-pick-meta">
-          <span class="golf-line">Line: ${p.line}</span>
-          <span class="golf-odds">Odds: ${oddsStr}</span>
-        </div>
-        <div class="golf-pick-confidence">
-          <label>Confidence</label>
-          <div class="golf-conf-bar"><div class="golf-conf-fill" style="width:${p.confidence}%"></div></div>
-          <span class="golf-conf-pct">${p.confidence}%</span>
-        </div>
-        <div class="golf-pick-reasoning">${esc(p.reasoning)}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-function golfTogglePick(idx) {
-  if (golfSelectedPicks.has(idx)) {
-    golfSelectedPicks.delete(idx);
-  } else {
-    golfSelectedPicks.add(idx);
-  }
-  const card = document.querySelector(`.golf-pick-card[data-pick-idx="${idx}"]`);
-  if (card) {
-    card.classList.toggle('deselected', !golfSelectedPicks.has(idx));
-    card.querySelector('.golf-pick-checkbox').textContent = golfSelectedPicks.has(idx) ? '✓' : '';
-  }
-  golfUpdateSelectedCount();
-}
-
-function golfSelectAll() {
-  if (!golfAnalyzedPicks) return;
-  golfSelectedPicks = new Set(golfAnalyzedPicks.picks.map((_, i) => i));
-  document.querySelectorAll('.golf-pick-card').forEach(c => {
-    c.classList.remove('deselected');
-    c.querySelector('.golf-pick-checkbox').textContent = '✓';
-  });
-  golfUpdateSelectedCount();
-}
-
-function golfDeselectAll() {
-  golfSelectedPicks.clear();
-  document.querySelectorAll('.golf-pick-card').forEach(c => {
-    c.classList.add('deselected');
-    c.querySelector('.golf-pick-checkbox').textContent = '';
-  });
-  golfUpdateSelectedCount();
-}
-
-function golfUpdateSelectedCount() {
-  const count = golfSelectedPicks.size;
-  document.getElementById('golf-selected-count').textContent = count;
-  document.getElementById('golf-post-btn').disabled = count === 0;
-}
-
-function golfBackToUpload() {
-  document.getElementById('golf-step-review').classList.add('hidden');
-  document.getElementById('golf-step-upload').classList.remove('hidden');
-  document.getElementById('golf-analyze-btn').disabled = false;
-}
-
-async function golfPostToDiscord() {
-  if (!golfAnalyzedPicks || golfSelectedPicks.size === 0) return;
-
-  const selectedPicks = golfAnalyzedPicks.picks.filter((_, i) => golfSelectedPicks.has(i));
-
-  const postBtn = document.getElementById('golf-post-btn');
-  const status = document.getElementById('golf-post-status');
-  postBtn.disabled = true;
-  status.classList.remove('hidden');
-
-  try {
-    const res = await fetch('/api/golf/post', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        picks: selectedPicks,
-        tournament: golfAnalyzedPicks.tournament,
-        round: golfAnalyzedPicks.round,
-      }),
-    });
-
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || 'Failed to post');
-    }
-
-    document.getElementById('golf-step-review').classList.add('hidden');
-    document.getElementById('golf-step-done').classList.remove('hidden');
-    document.getElementById('golf-done-msg').innerHTML = `
-      <p>\u2705 <strong>${data.posted.length} picks</strong> posted to the Golf channel!</p>
-      <p style="color:var(--text-muted);font-size:13px;margin-top:8px">Tournament: ${esc(golfAnalyzedPicks.tournament)} \u2022 ${esc(golfAnalyzedPicks.round)}</p>
-    `;
-
-    // Refresh history if it was loaded
-    golfHistoryLoaded = false;
-
-    showToast(`\u26f3 ${data.posted.length} golf picks posted to Discord!`, 5000);
-  } catch (err) {
-    console.error('Golf post error:', err);
-    showToast(`\u274c ${err.message}`, 5000);
-    postBtn.disabled = false;
-  } finally {
-    status.classList.add('hidden');
-  }
-}
-
-function golfReset() {
-  golfScreenshots = [];
-  golfAnalyzedPicks = null;
-  golfSelectedPicks.clear();
-  golfRenderPreviews();
-  document.getElementById('golf-admin-tournament').value = '';
-  document.getElementById('golf-admin-round').value = 'Round 1';
-  document.getElementById('golf-analyze-btn').disabled = true;
-  document.getElementById('golf-post-btn').disabled = true;
-  document.getElementById('golf-step-done').classList.add('hidden');
-  document.getElementById('golf-step-review').classList.add('hidden');
-  document.getElementById('golf-step-upload').classList.remove('hidden');
-}
-
-// ── Golf History ──
-async function golfLoadTournaments() {
-  try {
-    const res = await fetch('/api/golf/history');
-    const data = await res.json();
-    if (!data.success) return;
-    const sel = document.getElementById('golf-hist-tournament');
-    const tournaments = [...new Set(data.picks.map(p => p.tournament_name).filter(Boolean))];
-    sel.innerHTML = '<option value="">All Tournaments</option>' +
-      tournaments.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
-    // Cache the data for filtering
-    window._golfHistoryData = data.picks;
-    golfRenderHistory(data.picks);
-  } catch (e) {
-    console.error('Golf history error:', e);
-  }
-}
-
-function golfLoadHistory() {
-  const picks = window._golfHistoryData || [];
-  const tournament = document.getElementById('golf-hist-tournament').value;
-  const round = document.getElementById('golf-hist-round').value;
-  const status = document.getElementById('golf-hist-status').value;
-
-  let filtered = picks;
-  if (tournament) filtered = filtered.filter(p => p.tournament_name === tournament);
-  if (round) filtered = filtered.filter(p => p.round_number === parseInt(round));
-  if (status) filtered = filtered.filter(p => p.status === status);
-  golfRenderHistory(filtered);
-}
-
-function golfRenderHistory(picks) {
-  // Summary
-  const wins = picks.filter(p => p.status === 'win').length;
-  const losses = picks.filter(p => p.status === 'loss').length;
-  const pushes = picks.filter(p => p.status === 'push').length;
-  const pending = picks.filter(p => p.status === 'pending').length;
-  const total = wins + losses;
-  const pct = total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0';
-
-  document.getElementById('golf-history-summary').innerHTML = `
-    <div class="golf-hist-stat wins"><span class="golf-hist-stat-val">${wins}</span><span class="golf-hist-stat-label">Hits</span></div>
-    <div class="golf-hist-stat losses"><span class="golf-hist-stat-val">${losses}</span><span class="golf-hist-stat-label">Misses</span></div>
-    <div class="golf-hist-stat"><span class="golf-hist-stat-val">${pushes}</span><span class="golf-hist-stat-label">Pushes</span></div>
-    <div class="golf-hist-stat"><span class="golf-hist-stat-val">${pending}</span><span class="golf-hist-stat-label">Pending</span></div>
-    <div class="golf-hist-stat"><span class="golf-hist-stat-val">${pct}%</span><span class="golf-hist-stat-label">Hit Rate</span></div>
-  `;
-
-  // List
-  const list = document.getElementById('golf-history-list');
-  if (picks.length === 0) {
-    list.innerHTML = '<p class="golf-history-empty">No picks found for this filter.</p>';
-    return;
-  }
-
-  const statusIcons = { win: '✅', loss: '❌', push: '➖', pending: '⏳' };
-  list.innerHTML = picks.map(p => {
-    const date = p.pick_date ? new Date(p.pick_date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-    return `
-      <div class="golf-hist-row">
-        <div class="golf-hist-status ${p.status}">${statusIcons[p.status] || '?'}</div>
-        <span class="golf-hist-pick">${esc(p.pick)}</span>
-        <span class="golf-hist-tournament">${esc(p.tournament_name || '')} R${p.round_number || '?'}</span>
-        <span class="golf-hist-date">${date}</span>
-      </div>
-    `;
-  }).join('');
 }
 
 // ═══════════════════════════════════════════════
