@@ -72,3 +72,4 @@ body.lkon .qs .qs-value input { width:58px; min-width:0; }
 body.lkon .lb-entry .follow-btn, body.lkon .lb-pod .follow-btn { filter:grayscale(1); opacity:.7; }
 body.lkon .lb-page-header { display:flex; flex-direction:column-reverse; align-items:center; }
 body.lkon .lb-page-header h2, body.lkon .lb-page-header .slip-subtitle { display:none; }
+@media (min-width:900px) { body.lkon .gk-nav .gk-fab, body.lkon .gk-nav .gk-fab.on { color:#1B1200; } }

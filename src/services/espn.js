@@ -455,7 +455,8 @@ function resolveTeamRace({ race, backed, teamA, teamB, game, summary }) {
  */
 async function getGameSummary(sport, gameId) {
   const espnPath = ESPN_PATHS[sport];
-  if (!espnPath) return null;
+  // ESPN has no summary page for golf; golf is scored from the leaderboard instead
+  if (!espnPath || sport.startsWith('golf')) return null;
 
   const url = `https://site.api.espn.com/apis/site/v2/sports/${espnPath}/summary?event=${gameId}`;
 

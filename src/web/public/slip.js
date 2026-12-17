@@ -1,6 +1,6 @@
 // Quick slip: photo, single or parlay, then sport, game, pick, and the channel last.
 // Sits in front of the full form, which still handles edits, scanned slips and unusual bets.
-// Loaded only when switched on with ?newslip=1 (see index.html).
+// Loaded after shell.js.
 (function () {
   const SPORTS = [['nfl', 'NFL'], ['nba', 'NBA'], ['nhl', 'NHL'], ['ufc', 'UFC']];
   const MORE = [['mlb', 'MLB'], ['ncaa_football', 'College FB'], ['ncaa_mbb', 'College BB'], ['ncaa_wbb', 'College WBB'], ['wnba', 'WNBA'], ['mls', 'MLS'], ['epl', 'Premier League'], ['la_liga', 'La Liga'], ['ucl', 'Champions Lg']];

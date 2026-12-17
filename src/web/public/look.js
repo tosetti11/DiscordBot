@@ -1,5 +1,5 @@
 // Home, My Bets, The Court, More and the header, as drawn in the approved design.
-// Sits on top of shell.js; loaded only when switched on with ?newslip=1 (see index.html).
+// Sits on top of shell.js.
 (function () {
   const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const CROWN = '<svg class="gk-crown" width="34" height="26" viewBox="0 0 64 50" fill="currentColor" aria-hidden="true"><path d="M4 12l15 13L32 4l13 21 15-13-6 30H10z"/><rect x="10" y="44" width="44" height="6" rx="2"/><circle cx="4" cy="11" r="4"/><circle cx="32" cy="4" r="4"/><circle cx="60" cy="11" r="4"/></svg>';
