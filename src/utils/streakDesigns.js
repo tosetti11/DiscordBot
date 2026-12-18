@@ -22,7 +22,6 @@ function design(id, spec) {
 }
 
 const words = (open, live, win, loss) => ({ open, live, win, loss });
-const shortName = (name) => name.slice(0, 12);
 const ring = (a, b, c) => `linear-gradient(135deg, ${a} 0%, ${b} 35%, ${c} 50%, ${b} 65%, ${a} 100%)`;
 
 const CLOWN = [
@@ -51,7 +50,7 @@ const CLOWN = [
   design('birthday-clown', {
     colors: ['#0D1830', '#13223F', '#192C50', '#9DB4DA', '#FFD400'], frame: 'linear-gradient(135deg, #FF4FA3 0%, #FFD400 35%, #2BB24C 65%, #1E7FE0 100%)',
     pay: ['#E3202E', '#FFFFFF'], backdrop: BG.party, art: ART.balloons,
-    lines: [line((name) => shortName(name), 36, '#FFFFFF'), line('THE CLOWN', 44, '#FFD400')], chip: ['#FFD400', '#241337'],
+    lines: [line((name) => name, 36, '#FFFFFF'), line('THE CLOWN', 44, '#FFD400')], chip: ['#FFD400', '#241337'],
     words: words('WATCH THIS TRICK', 'MID-TRICK', 'TA-DAAA!', 'PIE IN THE FACE'),
     tagline: () => 'AVAILABLE FOR PARTIES. BROKE.',
   }),
@@ -75,7 +74,7 @@ const HEATER = [
   design('on-fire', {
     colors: ['#0A0620', '#140D33', '#1B1243', '#A79BE0', '#4DE8FF'], frame: 'linear-gradient(135deg, #4DE8FF 0%, #7B3FF2 35%, #FF3EA5 65%, #FFC400 100%)',
     pay: ['#4DE8FF', '#0A0620'], backdrop: BG.pixels, centered: true,
-    lines: [line((name) => `${shortName(name)} IS`, 28, '#4DE8FF'), line('ON FIRE', 66, '#FFFFFF', { shadow: '#C4121A' })], chip: ['#000000', '#FFC400'],
+    lines: [line((name) => `${name} IS`, 28, '#4DE8FF'), line('ON FIRE', 66, '#FFFFFF', { shadow: '#C4121A' })], chip: ['#000000', '#FFC400'],
     words: words('HEATING UP', 'CAN’T BE STOPPED', 'BOOMSHAKALAKA', 'GAME OVER'),
     tagline: (n) => `COMBO x${n}`,
   }),

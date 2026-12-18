@@ -262,11 +262,17 @@ function streakHeader({ design, whale, state, status, kind, name }) {
   const picture = design.art && { type: 'img', props: { src: design.art.src, width: design.art.w, height: design.art.h } };
   const align = design.centered ? 'center' : 'flex-start';
   const stripes = design.stripes && { type: 'img', props: { src: design.stripes.src, width: CARD_WIDTH - 10, height: design.stripes.h, style: { objectFit: 'cover' } } };
-  const title = (row) => t(typeof row.text === 'function' ? row.text(up(name)) : row.text, {
-    fontStyle: row.upright ? 'normal' : 'italic', fontWeight: 800, fontSize: row.size, color: row.color, lineHeight: 1,
-    letterSpacing: row.spacing ?? 1,
-    ...(row.shadow === null ? {} : { textShadow: `3px 3px 0 ${row.shadow || '#000000'}` }),
-  });
+  const title = (row) => {
+    const text = typeof row.text === 'function' ? row.text(up(name)) : row.text;
+    // A line with a name in it shrinks to fit rather than cutting the name off (12 letters fit at full size)
+    const extra = text.length - up(name).length;
+    const size = typeof row.text === 'function' ? Math.round(row.size * Math.min(1, (12 + extra) / text.length)) : row.size;
+    return t(text, {
+      fontStyle: row.upright ? 'normal' : 'italic', fontWeight: 800, fontSize: size, color: row.color, lineHeight: 1,
+      letterSpacing: row.spacing ?? 1,
+      ...(row.shadow === null ? {} : { textShadow: `3px 3px 0 ${row.shadow || '#000000'}` }),
+    });
+  };
 
   return col({},
     whale && emojiStrip(design.statA),
