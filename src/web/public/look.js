@@ -15,11 +15,7 @@
   };
   const TITLES = { home: 'The Gambling King', slip: 'Place Bet', bets: 'My Bets', closebets: 'Close a Bet', leaderboard: 'The Court', stats: 'The Court', more: 'More', lines: 'Lines', profile: 'Profile', following: 'Following', tools: 'Tools' };
   const e = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
   const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const num = (n) => (n == null ? '–' : n > 0 ? `+${n}` : `${n}`);
-  const units = (n) => `${n > 0 ? '+' : ''}${Number(n).toFixed(1)}u`;
-  const toWin = (b) => `+${+(Number(b.units) * (b.oddsAmerican > 0 ? b.oddsAmerican / 100 : 100 / Math.abs(b.oddsAmerican))).toFixed(2)}u`;
 
   // A page of our own, next to the one shell.js draws into (which CSS hides)
   function own(pageId) {
@@ -30,50 +26,11 @@
   }
   const wire = (root) => root.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => window.switchPage(b.dataset.go); });
 
-  // ── Home ──
-  function subLine(b) {
-    const match = b.teamA && b.teamB ? `${b.teamA} vs ${b.teamB}` : '';
-    return [b.sportName, b.playerName || match, b.eventStartTime].filter(Boolean).join(' · ');
-  }
-
-  function ticket(b) {
-    return `<button type="button" class="lk-ticket" data-go="bets"><span class="lk-inner">
-      <span class="lk-band">The Gambling King<em>Pending</em></span>
-      <span class="lk-body"><b class="lk-pick">${e(b.pick || b.propDescription || 'Bet')}</b><span class="lk-sub">${e(subLine(b))}</span>
-      <span class="gk-stats">${[['ODDS', num(b.oddsAmerican), ''], ['WAGER', `${b.units}u`, ''], ['TO WIN', toWin(b), 'gk-up']].map(([a, v, c]) => `<span class="gk-stat"><small>${a}</small><b class="${c}">${e(v)}</b></span>`).join('')}</span></span></span></button>`;
-  }
-
-  function parlayRow(b) {
-    const legs = b.legs || [];
-    const hit = legs.filter(l => l.status === 'win').length, open = legs.filter(l => l.status === 'open').length;
-    const sports = [...new Set(legs.map(l => l.sportName).filter(Boolean))].join(', ');
-    return `<button type="button" class="lk-row" data-go="bets"><b>${legs.length}-leg parlay${sports ? ` · ${e(sports)}` : ''}</b><span class="gk-up">${hit} hit · ${open} open</span></button>`;
-  }
-
+  // ── Home (drawn by home.js) ──
   function drawHome() {
-    const root = own('home');
     const g = currentUser.guilds[0];
-    const month = new Date().toLocaleString('en-US', { month: 'long' });
-    root.innerHTML = `
-      ${standalone() ? '' : `<button type="button" class="lk-get" data-go="more">${svg(DOWNLOAD, 28)}<span><b>Get the app</b><small>Add it to your home screen in two taps</small></span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button>`}
-      <div class="gk-box"><div class="gk-h">${month}</div><div class="gk-stats" data-month><span class="gk-sub">Loading…</span></div></div>
-      <div class="gk-row"><div class="gk-h">Open slips</div><button type="button" class="lk-link" data-go="bets">See all</button></div>
-      <div class="lk-list" data-open><span class="gk-sub">Loading…</span></div>`;
-    wire(root);
-    if (!g) return;
-    get(`/api/guilds/${g.id}/stats?period=month`).then(s => {
-      const o = s.overview || {}, net = Number(o.netUnits || 0), streak = s.streak || {};
-      root.querySelector('[data-month]').innerHTML = [
-        ['UNITS', units(net), net >= 0 ? 'gk-up' : 'gk-down'],
-        ['RECORD', `${o.wins || 0}-${o.losses || 0}`, ''],
-        ['STREAK', streak.count ? `${streak.type === 'win' ? 'W' : 'L'}${streak.count}` : '–', streak.type === 'loss' ? 'gk-down' : 'gk-up'],
-      ].map(([a, b, c]) => `<div class="gk-stat"><small>${a}</small><b class="${c}">${e(b)}</b></div>`).join('');
-    }).catch(() => { root.querySelector('[data-month]').innerHTML = '<span class="gk-sub">Stats unavailable right now.</span>'; });
-    get(`/api/guilds/${g.id}/bets?status=open&limit=5`).then(bets => {
-      const list = root.querySelector('[data-open]');
-      list.innerHTML = bets.length ? bets.slice(0, 5).map(b => (b.betType === 'parlay' ? parlayRow(b) : ticket(b))).join('') : '<div class="gk-box gk-sub">No open slips. Tap Place Bet to add one.</div>';
-      wire(list);
-    }).catch(() => { root.querySelector('[data-open]').innerHTML = '<span class="gk-sub">Could not load your slips.</span>'; });
+    const banner = standalone() ? '' : `<button type="button" class="lk-get" data-go="more">${svg(DOWNLOAD, 28)}<span><b>Get the app</b><small>Add it to your home screen in two taps</small></span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button>`;
+    if (g) window.gkHome.draw(own('home'), g.id, banner);
   }
 
   // ── More ──

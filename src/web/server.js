@@ -4293,6 +4293,8 @@ Rules:
     return espn.resolveGameId(sport, teamA, teamB, eventStartTime);
   }
 
+  const trackerTeam = (t) => ({ name: t.name, shortName: t.shortName || null, abbreviation: t.abbreviation, score: t.score, logo: t.logo || null });
+
   app.get('/api/live-tracker/:betId', authMiddleware, async (req, res) => {
     try {
       const bet = await db.getBet(req.params.betId);
@@ -4330,8 +4332,10 @@ Rules:
             period: game.period,
             clock: game.clock,
             detail: game.detail,
-            home: { name: game.home.name, abbreviation: game.home.abbreviation, score: game.home.score },
-            away: { name: game.away.name, abbreviation: game.away.abbreviation, score: game.away.score },
+            home: trackerTeam(game.home),
+            away: trackerTeam(game.away),
+            startTime: game.startTime || null,
+            note: game._raw?.competitions?.[0]?.situation?.downDistanceText || null,
             linescores: game.linescores || { home: [], away: [] },
           };
 
@@ -4387,8 +4391,10 @@ Rules:
               period: game.period,
               clock: game.clock,
               detail: game.detail,
-              home: { name: game.home.name, abbreviation: game.home.abbreviation, score: game.home.score },
-              away: { name: game.away.name, abbreviation: game.away.abbreviation, score: game.away.score },
+              home: trackerTeam(game.home),
+              away: trackerTeam(game.away),
+              startTime: game.startTime || null,
+              note: game._raw?.competitions?.[0]?.situation?.downDistanceText || null,
               linescores: game.linescores || { home: [], away: [] },
             };
 
