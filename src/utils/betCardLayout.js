@@ -243,7 +243,8 @@ function trackers(live = {}, theme, accent) {
       up(`${prop.label} ${prop.rawDisplay || prop.current} · ${over ? 'Over' : 'Under'} ${prop.line}`)));
   }
 
-  if (batting) out.push(t(up(batting), { fontSize: 16, fontWeight: 600, color: '#8BA3C7', marginTop: 6 }));
+  const statLine = prop?.statLine || batting;
+  if (statLine) out.push(t(up(statLine), { fontSize: 16, fontWeight: 600, color: '#8BA3C7', marginTop: 6 }));
 
   return out;
 }

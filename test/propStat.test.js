@@ -56,3 +56,18 @@ test('nothing before the game, and nothing for team bets', async () => {
   assert.equal(await get(leg(), {}, 'pre'), null);
   assert.equal(await get(leg({ player_name: null }), {}), null);
 });
+
+const { formatStatLine } = require('../src/services/propStat');
+
+test('stat lines read the right category for each sport', () => {
+  // McCaffrey: plain "yds" is overwritten by the last category, so only prefixed keys are right
+  const cmc = { rushing_car: '10', rushing_yds: '25', rushing_td: '0', receiving_rec: '6', receiving_yds: '97', receiving_td: '1', receiving_tgts: '6', yds: '97', td: '1' };
+  assert.equal(formatStatLine('nfl', cmc, { espnKey: 'anytime_td' }), '10 CAR · 25 YDS · 0 TD   |   6 REC · 97 YDS · 1 TD · 6 TGT');
+  assert.match(formatStatLine('nfl', cmc, { espnKey: 'receiving_yds' }), /^6 REC/);
+  assert.equal(formatStatLine('nba', { min: '30', pts: '20', reb: '5', ast: '4', stl: '0', blk: '0', '3pt': '2-5', fg: '8-15' }), '30 MIN · 20 PTS · 5 REB · 4 AST · 3PT 2-5 · FG 8-15');
+  assert.equal(formatStatLine('nhl', { g: '1', a: '2', sog: '4', toi: '18:00' }), '1 G · 2 A · 3 PTS · 4 SOG · 18:00 TOI');
+  assert.equal(formatStatLine('nhl', { sv: '20', sa: '22', ga: '2', 'sv%': '.909' }), '20 SV · 22 SA · 2 GA · .909 SV%');
+  assert.equal(formatStatLine('mlb', { batting_h: '2', batting_ab: '4', batting_k: '1' }), '2-FOR-4 · 1 K');
+  assert.equal(formatStatLine('mlb', { pitching_ip: '6.1', pitching_h: '4', pitching_er: '2', pitching_k: '7', pitching_bb: '1' }), '6.1 IP · 4 H · 2 ER · 7 K · 1 BB');
+  assert.equal(formatStatLine('nba', {}), null);
+});

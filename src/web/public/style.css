@@ -2275,6 +2275,13 @@ textarea {
   color: #FF6B74;
 }
 
+.tracker-prop-statline {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--text-muted, #8BA3C7);
+  letter-spacing: 0.3px;
+}
+
 .tracker-prop-bar {
   width: 100%;
   height: 4px;

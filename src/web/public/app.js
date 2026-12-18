@@ -4215,6 +4215,7 @@ function renderBetTracker(el, gameData, isLeg) {
         <span class="tracker-prop-name">${esc(propTracker.playerName)}</span>
         <span class="tracker-prop-stat">${esc(String(propTracker.note || propTracker.rawDisplay || propTracker.current))}${propTracker.note ? '' : ' ' + esc(propTracker.stat)}</span>
         ${hasLine ? `<span class="tracker-prop-line ${paceClass}">${propTracker.direction === 'over' ? 'O' : 'U'} ${propTracker.line}</span>` : ''}
+        ${propTracker.statLine ? `<div class="tracker-prop-statline">${esc(propTracker.statLine)}</div>` : ''}
         <div class="tracker-prop-bar"><div class="tracker-prop-fill ${paceClass}" style="width:${Math.min(pct, 100)}%"></div></div>
       </div>`;
   }

@@ -79,6 +79,78 @@ async function mlbValue({ summary, key, playerName, espnGameId, eventStartTime }
   } catch { return null; }
 }
 
+// ── The player's whole line, so a prop shows how he is playing, not just the one stat ──
+const n = (stats, key) => parseFloat(stats[key]) || 0;
+const has = (stats, ...keys) => keys.some(k => stats[k] !== undefined && stats[k] !== '');
+const join = (parts) => parts.filter(Boolean).join(' · ');
+const plural = (count, word) => `${count} ${word}`;
+
+function footballLine(stats, parsed) {
+  const key = parsed?.espnKey || '';
+  const sections = {
+    passing: has(stats, 'completions', 'pass_attempts') && join([
+      `${stats.completions || 0}/${stats.pass_attempts || 0} PASS`, `${n(stats, 'passing_yds')} YDS`, plural(n(stats, 'passing_td'), 'TD'), n(stats, 'passing_int') ? plural(n(stats, 'passing_int'), 'INT') : '',
+    ]),
+    rushing: has(stats, 'rushing_car') && join([`${n(stats, 'rushing_car')} CAR`, `${n(stats, 'rushing_yds')} YDS`, plural(n(stats, 'rushing_td'), 'TD')]),
+    receiving: has(stats, 'receiving_rec', 'receiving_tgts') && join([
+      `${n(stats, 'receiving_rec')} REC`, `${n(stats, 'receiving_yds')} YDS`, plural(n(stats, 'receiving_td'), 'TD'), has(stats, 'receiving_tgts') ? `${n(stats, 'receiving_tgts')} TGT` : '',
+    ]),
+  };
+  const first = /^(receiving|rec$|tgts)/.test(key) ? 'receiving' : /^(rushing|car$)/.test(key) ? 'rushing'
+    : /^(passing|completions|pass_attempts|times_sacked)/.test(key) ? 'passing' : null;
+  const order = [first, 'passing', 'rushing', 'receiving'].filter((k, i, a) => k && a.indexOf(k) === i);
+  const parts = order.map(k => sections[k]).filter(Boolean);
+  // Scores that aren't passing/rushing/receiving: returns, defense
+  const other = Object.entries(stats).filter(([k, v]) => /_td$/.test(k) && !/^(passing|rushing|receiving)_td$/.test(k) && !/^defensive/.test(k)).reduce((t, [, v]) => t + (parseFloat(v) || 0), 0);
+  const defensiveTd = n(stats, 'defensive_td');
+  if (other + defensiveTd > 0) parts.push(`${other + defensiveTd} RET/DEF TD`);
+  if (has(stats, 'fg_made') && n(stats, 'fg_attempted') + n(stats, 'xp_attempted') > 0) parts.push(`FG ${n(stats, 'fg_made')}/${n(stats, 'fg_attempted')} · XP ${n(stats, 'xp_made')}/${n(stats, 'xp_attempted')}`);
+  return parts.join('   |   ') || null;
+}
+
+function basketballLine(stats) {
+  if (!has(stats, 'pts', 'reb', 'ast')) return null;
+  return join([
+    has(stats, 'min') ? `${stats.min} MIN` : '', `${n(stats, 'pts')} PTS`, `${n(stats, 'reb')} REB`, `${n(stats, 'ast')} AST`,
+    n(stats, 'stl') ? `${n(stats, 'stl')} STL` : '', n(stats, 'blk') ? `${n(stats, 'blk')} BLK` : '',
+    has(stats, '3pt') ? `3PT ${stats['3pt']}` : '', has(stats, 'fg') ? `FG ${stats.fg}` : '',
+  ]);
+}
+
+function hockeyLine(stats) {
+  if (has(stats, 'sv', 'sa')) {
+    return join([`${n(stats, 'sv')} SV`, `${n(stats, 'sa')} SA`, `${n(stats, 'ga')} GA`, has(stats, 'sv%') ? `${stats['sv%']} SV%` : '', has(stats, 'toi') ? `${stats.toi} TOI` : '']);
+  }
+  if (!has(stats, 'g', 'a')) return null;
+  return join([
+    `${n(stats, 'g')} G`, `${n(stats, 'a')} A`, `${n(stats, 'g') + n(stats, 'a')} PTS`, `${n(stats, 'sog')} SOG`,
+    n(stats, 'ht') ? `${n(stats, 'ht')} HIT` : '', n(stats, 'bs') ? `${n(stats, 'bs')} BLK` : '', has(stats, 'toi') ? `${stats.toi} TOI` : '',
+  ]);
+}
+
+function baseballLine(stats) {
+  if (has(stats, 'pitching_ip')) {
+    return join([`${stats.pitching_ip} IP`, `${n(stats, 'pitching_h')} H`, `${n(stats, 'pitching_er')} ER`, `${n(stats, 'pitching_k')} K`, `${n(stats, 'pitching_bb')} BB`, has(stats, 'pitching_pc') ? `${stats.pitching_pc} PC` : '']);
+  }
+  if (!has(stats, 'batting_ab', 'batting_h')) return null;
+  return join([
+    `${n(stats, 'batting_h')}-FOR-${n(stats, 'batting_ab')}`, n(stats, 'batting_r') ? `${n(stats, 'batting_r')} R` : '', n(stats, 'batting_hr') ? `${n(stats, 'batting_hr')} HR` : '',
+    n(stats, 'batting_rbi') ? `${n(stats, 'batting_rbi')} RBI` : '', n(stats, 'batting_bb') ? `${n(stats, 'batting_bb')} BB` : '', n(stats, 'batting_k') ? `${n(stats, 'batting_k')} K` : '',
+  ]);
+}
+
+/** One readable line of the player's stats in this game, or null when ESPN has nothing for this sport */
+function formatStatLine(sport, stats, parsed) {
+  const kind = String(espn.ESPN_PATHS[sport] || '').split('/')[0];
+  try {
+    if (kind === 'football') return footballLine(stats, parsed);
+    if (kind === 'basketball') return basketballLine(stats);
+    if (kind === 'hockey') return hockeyLine(stats);
+    if (kind === 'baseball') return baseballLine(stats);
+  } catch { /* a missing field shouldn't take the card down */ }
+  return null;
+}
+
 /**
  * @param {Object} item - A single bet or a parlay leg
  * @param {Object} [opts]
@@ -133,7 +205,7 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
       espnGameId: item.espn_game_id, eventStartTime: item.event_start_time || opts.eventStartTime,
     }) ?? 0;
   }
-  return { ...base, current, rawDisplay };
+  return { ...base, current, rawDisplay, statLine: formatStatLine(item.sport, stats, parsed) };
 }
 
-module.exports = { getLivePropStat, isPlayerProp, isTeamUnit };
+module.exports = { formatStatLine, getLivePropStat, isPlayerProp, isTeamUnit };
