@@ -89,6 +89,7 @@ body.lkon .hm-tick { flex:1 0 118px; max-width:200px; padding:1.5px; border-radi
 .hm-money { display:flex; justify-content:space-between; border-top:1px solid #3A2E10; padding-top:10px; font-size:13px; color:#B9AD8A; }
 .hm-money b { font:700 21px 'Barlow Condensed',sans-serif; color:#F7F0DC; }
 .hm-money span:last-child b { color:#E9C35A; }
+.hm .hm-money span:last-child b.hm-lost { color:#FF6B74; }
 .hm-foot { font-size:13px; color:#B9AD8A; margin-top:-6px; }
 
 body.lkon .hm-row, .hm-next { display:flex; flex-direction:column; gap:10px; width:100%; box-sizing:border-box; text-align:left; background:#171207; border:1px solid #3A2E10; border-radius:14px; padding:12px; color:#F7F0DC; }

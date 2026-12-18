@@ -6,9 +6,9 @@
   const num = (n) => (n == null ? '–' : n > 0 ? `+${n}` : `${n}`);
   const CROWN = '<svg width="20" height="16" viewBox="0 0 64 50" fill="currentColor" aria-hidden="true"><path d="M4 12l15 13L32 4l13 21 15-13-6 30H10z"/><rect x="10" y="44" width="44" height="6" rx="2"/></svg>';
   const PERIODS = [['today', 'Today'], ['last24h', '24 hours'], ['week', 'Week'], ['month', 'Month']];
-  const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40;
+  const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40, RECENT_DAYS = 7, RECENT_MAX = 8;
 
-  let root, guildId, bets = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false, ticks = 0;
+  let root, guildId, bets = [], recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false, ticks = 0;
 
   // ── What a bet is ──
   const isParlay = (b) => b.betType === 'parlay';
@@ -16,6 +16,13 @@
   const isGolfMatch = (i) => ['2ball', '3ball'].includes(i.wagerType);
   const trackable = (b) => items(b).some(i => i.espnGameId || isGolfMatch(i));
   const payout = (b) => Number(b.units) * (b.oddsAmerican > 0 ? b.oddsAmerican / 100 : 100 / Math.abs(b.oddsAmerican || 100));
+  const settled = (b) => b.status !== 'open';
+  /** How a finished ticket ended: [kind, word, units won or lost] */
+  function result(b) {
+    if (b.status === 'win') return ['won', 'Won', `+${units(payout(b))}`];
+    if (b.status === 'loss') return ['lost', 'Lost', `-${units(Number(b.units))}`];
+    return ['wait', b.status === 'cashout' ? 'Cashed out' : 'Push', b.status === 'cashout' ? '' : '0u'];
+  }
   const units = (n) => `${+n.toFixed(2)}u`;
   const dataFor = (b, i) => {
     const l = live[b.id];
@@ -96,7 +103,11 @@
     if (over) return margin > 0 ? ['won', 'Won'] : margin < 0 ? ['lost', 'Lost'] : ['wait', 'Push'];
     return margin > 0 ? ['good', say[0]] : margin < 0 ? ['bad', say[1]] : ['wait', say[2]];
   }
-  const standOf = (b, i) => standing(i, dataFor(b, i));
+  function standOf(b, i) {
+    const now = standing(i, dataFor(b, i));
+    // Legs that never got graded because the ticket was already decided
+    return settled(b) && now[1] === 'Later' ? ['wait', '–'] : now;
+  }
 
   function when(g) {
     const d = new Date(g.startTime || '');
@@ -122,7 +133,7 @@
       if (d?.matchPlay) { golf.push([i, d.matchPlay]); continue; }
       if (!i.espnGameId) { loose.push(i); continue; }
       if (!map.has(i.espnGameId)) {
-        const blank = { state: 'pre', detail: i.eventStartTime || 'Later', away: { abbreviation: i.teamB || '', name: i.teamB }, home: { abbreviation: i.teamA || '', name: i.teamA } };
+        const blank = { state: settled(b) ? 'post' : 'pre', detail: i.eventStartTime || 'Later', away: { abbreviation: i.teamB || '', name: i.teamB }, home: { abbreviation: i.teamA || '', name: i.teamA } };
         map.set(i.espnGameId, { g: d || blank, on: [] });
       }
       map.get(i.espnGameId).on.push(i);
@@ -188,6 +199,7 @@
   }
 
   function summary(b) {
+    if (settled(b)) return result(b)[1];
     if (!isParlay(b)) return standOf(b, b)[1];
     const kinds = items(b).map(i => standOf(b, i)[0]);
     return `${kinds.filter(k => k === 'won').length} of ${kinds.length} hit`;
@@ -202,7 +214,7 @@
       ${one ? bigBoard(list[0].g, items(b).find(i => i.espnGameId).sport) : list.length ? `<div class="hm-grid">${list.map(x => smallBoard(b, x)).join('')}</div>` : ''}
       ${golf.map(golfRow).join('')}${teamLegs(b, one ? [...list[0].on, ...loose] : loose)}
       ${props.length === 1 ? prop(b, props[0], true) : props.length ? `<div class="hm-rings" style="--n:${Math.min(3, props.length)}">${props.map(i => prop(b, i)).join('')}</div>` : ''}
-      <div class="hm-money">${[['Odds', num(b.oddsAmerican)], ['Wager', `${b.units}u`], ['To win', units(payout(b))]].map(([a, v]) => `<span>${a} <b>${e(v)}</b></span>`).join('')}</div>
+      <div class="hm-money">${[['Odds', num(b.oddsAmerican)], ['Wager', `${b.units}u`], settled(b) ? [result(b)[1], result(b)[2]] : ['To win', units(payout(b))]].map(([a, v]) => `<span>${a} <b class="${settled(b) && b.status === 'loss' && a === 'Lost' ? 'hm-lost' : ''}">${e(v)}</b></span>`).join('')}</div>
       <div class="hm-foot">${e([b.slipNumber && `Ticket ${b.slipNumber}`, b.displayName].filter(Boolean).join(' · '))}</div></div></div></article>`;
   }
 
@@ -229,8 +241,9 @@
       const s = on.map(i => sideOf(i, g)).find(Boolean);
       return s ? [g[s]] : [g.away, g.home];
     }).slice(0, 3);
+    const [k, , net] = settled(b) ? result(b) : ['', '', units(payout(b))];
     const who = scope === 'all' ? `${b.displayName} · ` : '';
-    return `<button type="button" class="hm-row" data-pick="${e(b.id)}"><span class="hm-row-top"><span class="hm-logos">${teams.map(t => logo(t, 34)).join('')}</span><span class="hm-row-text"><b>${e(title(b))}</b><small>${e(who + rowLine(b))}</small></span><b class="hm-win">${units(payout(b))}</b></span>${pips(b)}</button>`;
+    return `<button type="button" class="hm-row" data-pick="${e(b.id)}"><span class="hm-row-top"><span class="hm-logos">${teams.map(t => logo(t, 34)).join('')}</span><span class="hm-row-text"><b>${e(title(b))}</b><small>${e(who + rowLine(b))}</small></span><b class="hm-win ${k ? `hm-${k}` : ''}">${e(net)}</b></span>${pips(b)}</button>`;
   }
 
   // ── Which tickets, in what order: still alive first, then live, then soonest, then biggest payout ──
@@ -251,25 +264,29 @@
 
   function render() {
     const mine = shown(), tracked = mine.filter(trackable).sort(order), untracked = mine.length - tracked.length;
-    const main = tracked.find(b => String(b.id) === picked) || tracked[0];
+    const past = scope === 'mine' ? recent : [];
+    const main = [...tracked, ...past].find(b => String(b.id) === picked) || tracked[0] || past.find(trackable) || past[0];
     const others = bets.some(b => b.discordId !== currentUser.discordId);
     put('scope', others ? `<div class="gk-seg">${[['mine', 'My tickets'], ['all', 'Whole server']].map(([v, l]) => `<button type="button" data-scope="${v}" aria-pressed="${scope === v}" class="${scope === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '');
 
     const all = new Map();
-    for (const b of tracked) for (const x of games(b).list) { const id = x.on[0].espnGameId; if (!all.has(id)) all.set(id, { g: x.g, b }); }
+    for (const b of tracked.length ? tracked : past) for (const x of games(b).list) { const id = x.on[0].espnGameId; if (!all.has(id)) all.set(id, { g: x.g, b }); }
     const pos = { in: 0, pre: 1, post: 2 };
-    const board = [...all.values()].sort((a, b) => pos[a.g.state] - pos[b.g.state] || String(a.g.startTime).localeCompare(String(b.g.startTime)));
+    const board = [...all.values()].sort((a, b) => pos[a.g.state] - pos[b.g.state] || String(a.g.startTime).localeCompare(String(b.g.startTime)) * (a.g.state === 'post' ? -1 : 1))
+      .slice(0, tracked.length ? undefined : 10);
     const line = (g, t, o) => `<span class="hm-tick-team ${g.state !== 'pre' && +t.score > +o.score ? 'on' : ''}"><span>${e(t.abbreviation)}</span><span>${g.state === 'pre' ? '' : e(t.score)}</span></span>`;
     put('strip', board.map(({ g, b }) => `<button type="button" class="hm-tick" data-pick="${e(b.id)}"><span>${line(g, g.away, g.home)}${line(g, g.home, g.away)}${clock(g)}</span></button>`).join(''));
     root.querySelector('[data-hm="strip"]').hidden = !board.length;
 
-    const featured = !!main && rank(main) % 4 === 2;
-    const heading = !main ? '' : main !== tracked[0] ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
-    if (main) put('main', `<div class="gk-row"><h2 class="hm-h">${heading}</h2><span class="lk-sub">Pays ${units(payout(main))}</span></div>${mainTicket(main)}`);
+    const featured = !!main && !settled(main) && rank(main) % 4 === 2;
+    const heading = !main ? '' : settled(main) ? (picked ? 'Past ticket' : 'Latest result') : main !== tracked[0] ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
+    if (main) put('main', `<div class="gk-row"><h2 class="hm-h">${heading}</h2><span class="lk-sub">${settled(main) ? (tracked.length ? '' : 'Nothing open right now') : `Pays ${units(payout(main))}`}</span></div>${mainTicket(main)}`);
     else put('main', loaded ? `<div class="gk-box"><span class="gk-sub">${untracked ? 'No games to watch right now.' : 'No open tickets. Tap Place Bet to add one.'}</span></div>` : '<span class="gk-sub">Loading…</span>');
     const rest = tracked.filter(b => b !== main);
     put('rest', rest.length || untracked ? `<div class="gk-row"><h2 class="hm-h">Other tickets</h2>${rest.length ? '<span class="lk-sub">To win</span>' : ''}</div>${rest.map(ticketRow).join('')}
       ${untracked ? `<div class="hm-row is-flat"><span class="hm-row-text"><b>${untracked} without a game to follow</b><small>Futures and bets with no game attached</small></span></div>` : ''}` : '');
+    const older = past.filter(b => b !== main);
+    put('past', older.length ? `<div class="gk-row"><h2 class="hm-h">My recent results</h2><button type="button" class="lk-link" data-go="bets">See all</button></div>${older.map(ticketRow).join('')}` : '');
     const next = board.find(x => x.g.state === 'pre' && x.g.startTime);
     put('next', next && featured ? `<div class="hm-next"><span class="hm-logos">${logo(next.g.away, 34)}${logo(next.g.home, 34)}</span><span class="hm-row-text"><b>Next up: ${e(next.g.away.shortName || next.g.away.abbreviation)} at ${e(next.g.home.shortName || next.g.home.abbreviation)}</b><small>${e(when(next.g))}, ${e(title(next.b))}</small></span></div>` : '');
   }
@@ -280,12 +297,15 @@
   const done = (id) => parts(id).length > 0 && parts(id).every(g => stateOf(g) === 'post');
   const busy = (id) => parts(id).some(g => stateOf(g) === 'in' || (g.state === 'pre' && new Date(g.startTime) - Date.now() < 60000));
 
+  // A ticket gets one more look after it is graded, so its final numbers are right
+  const keyOf = (b) => `${b.id}:${settled(b)}`;
+
   async function refresh(mine) {
-    const due = shown().filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[b.id] || (!done(b.id) && Date.now() - checked[b.id] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
+    const due = [...shown(), ...(scope === 'mine' ? recent : [])].filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[keyOf(b)] || (!settled(b) && !done(b.id) && Date.now() - checked[keyOf(b)] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
     const work = async () => {
       for (let b = due.shift(); b && mine === run; b = due.shift()) {
         try { live[b.id] = await get(`/api/live-tracker/${b.id}`); } catch { /* keep the last score we had */ }
-        checked[b.id] = Date.now();
+        checked[keyOf(b)] = Date.now();
       }
     };
     await Promise.all([work(), work(), work(), work()]);
@@ -293,11 +313,16 @@
   }
 
   async function loadBets(mine) {
-    const list = await get(`/api/guilds/${guildId}/bets?status=open&limit=200&viewAll=true`);
+    const [list, own] = await Promise.all([
+      get(`/api/guilds/${guildId}/bets?status=open&limit=200&viewAll=true`),
+      get(`/api/guilds/${guildId}/bets?status=all&limit=30`).catch(() => null),
+    ]);
     if (mine !== run) return;
     bets = list; loaded = true;
-    // Nothing of your own to watch: show the server's tickets instead of an empty page
-    if (!scope) scope = bets.some(trackable) && !bets.some(b => b.discordId === currentUser.discordId && trackable(b)) ? 'all' : 'mine';
+    const since = Date.now() - RECENT_DAYS * 86400000;
+    if (own) recent = own.filter(b => settled(b) && b.status !== 'void' && new Date(b.createdAt) > since).slice(0, RECENT_MAX);
+    // Nothing of your own, open or recent: show the server's tickets instead of an empty page
+    if (!scope) scope = !recent.length && bets.some(trackable) && !bets.some(b => b.discordId === currentUser.discordId && trackable(b)) ? 'all' : 'mine';
   }
 
   async function loadRecord() {
@@ -337,7 +362,7 @@
     root = el; guildId = id;
     root.classList.add('hm');
     root.innerHTML = `<div data-hm="scope"></div><div data-hm="strip" class="hm-strip" role="group" aria-label="Scores" hidden></div>
-      <div class="hm-cols"><section data-hm="main"></section><div class="hm-side"><section data-hm="rest"></section><div data-hm="next"></div>${banner || ''}</div>
+      <div class="hm-cols"><section data-hm="main"></section><div class="hm-side"><section data-hm="rest"></section><section data-hm="past"></section><div data-hm="next"></div>${banner || ''}</div>
       <section class="hm-record"><h2 class="hm-h">My record</h2><div class="gk-seg">${PERIODS.map(([v, l]) => `<button type="button" data-period="${v}">${l}</button>`).join('')}</div><div class="gk-stats" data-hm="record"><span class="gk-sub">Loading…</span></div></section></div>`;
     root.onclick = (ev) => {
       const b = ev.target.closest('button');
