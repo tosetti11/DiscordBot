@@ -34,6 +34,7 @@ const courtPosts = require('./services/courtPosts');
 const rank = require('./commands/general/rank');
 const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
+const { getLivePropStat } = require('./services/propStat');
 
 // ── Scoreboard helpers ──
 function findPlayer(players, playerName) {
@@ -468,19 +469,10 @@ client.once(Events.ClientReady, (c) => {
                   try {
                     const summary = await espn.getGameSummary(leg.sport, leg.espn_game_id);
                     const player = summary ? espn.findPlayer(summary.players, leg.player_name) : null;
-                    if (player?.stats) {
-                      // Batting line hash (h + ab changes each AB)
-                      if (player.stats['h'] !== undefined) hashPart += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
-                      // Prop stat hash
-                      if (leg.wager_type === 'prop' && leg.prop_description) {
-                        const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
-                        if (parsed) {
-                          let sv = player.stats[parsed.espnKey];
-                          if (typeof sv === 'string' && /^\d+-\d+$/.test(sv)) sv = sv.split('-')[0];
-                          hashPart += `:ps${sv ?? ''}`;
-                        }
-                      }
-                    }
+                    // Batting line hash (h + ab changes each AB)
+                    if (player?.stats?.['h'] !== undefined) hashPart += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
+                    const prop = await getLivePropStat(leg, { summary, eventStartTime: bet.event_start_time });
+                    if (prop) hashPart += `:ps${prop.rawDisplay || prop.current}`;
                   } catch {}
                 }
                 hashParts.push(hashPart);
@@ -549,17 +541,9 @@ client.once(Events.ClientReady, (c) => {
                 try {
                   const summary = await espn.getGameSummary(bet.sport, bet.espn_game_id);
                   const player = summary ? espn.findPlayer(summary.players, bet.player_name) : null;
-                  if (player?.stats) {
-                    if (player.stats['h'] !== undefined) hash += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
-                    if (bet.wager_type === 'prop' && bet.prop_description) {
-                      const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
-                      if (parsed) {
-                        let sv = player.stats[parsed.espnKey];
-                        if (typeof sv === 'string' && /^\d+-\d+$/.test(sv)) sv = sv.split('-')[0];
-                        hash += `:ps${sv ?? ''}`;
-                      }
-                    }
-                  }
+                  if (player?.stats?.['h'] !== undefined) hash += `:bl${player.stats['h']}-${player.stats['ab'] || 0}`;
+                  const prop = await getLivePropStat(bet, { summary });
+                  if (prop) hash += `:ps${prop.rawDisplay || prop.current}`;
                 } catch {}
               }
               if (cardUpdateTracker.get(bet.id) === hash) {

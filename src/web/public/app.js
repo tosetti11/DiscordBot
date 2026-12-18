@@ -4204,6 +4204,7 @@ function renderBetTracker(el, gameData, isLeg) {
   // Prop tracker
   let propHtml = '';
   if (propTracker) {
+    const hasLine = propTracker.line != null;
     const pct = propTracker.line > 0 ? Math.round((propTracker.current / propTracker.line) * 100) : 0;
     const onPace = propTracker.direction === 'over'
       ? propTracker.current > propTracker.line
@@ -4212,8 +4213,8 @@ function renderBetTracker(el, gameData, isLeg) {
     propHtml = `
       <div class="tracker-prop">
         <span class="tracker-prop-name">${esc(propTracker.playerName)}</span>
-        <span class="tracker-prop-stat">${propTracker.current} ${esc(propTracker.stat)}</span>
-        <span class="tracker-prop-line ${paceClass}">${propTracker.direction === 'over' ? 'O' : 'U'} ${propTracker.line}</span>
+        <span class="tracker-prop-stat">${esc(String(propTracker.note || propTracker.rawDisplay || propTracker.current))}${propTracker.note ? '' : ' ' + esc(propTracker.stat)}</span>
+        ${hasLine ? `<span class="tracker-prop-line ${paceClass}">${propTracker.direction === 'over' ? 'O' : 'U'} ${propTracker.line}</span>` : ''}
         <div class="tracker-prop-bar"><div class="tracker-prop-fill ${paceClass}" style="width:${Math.min(pct, 100)}%"></div></div>
       </div>`;
   }

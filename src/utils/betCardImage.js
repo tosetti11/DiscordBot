@@ -1,25 +1,9 @@
-const { getGameSummary, getGolfPlayerRound, getGolf2BallLive, parsePropDescription, findPlayer, MLB_API_STATS, findMlbGamePk, getMlbPlayerStats, COMPUTED_STATS } = require('../services/espn');
+const { getGameSummary, getGolfPlayerRound, getGolf2BallLive, findMlbGamePk, getMlbPlayerStats } = require('../services/espn');
+const { getLivePropStat } = require('../services/propStat');
 const { renderBetCard } = require('./betCardLayout');
 const { getStreakAtPlacement } = require('../services/placementStreak');
 
 // Short display labels for espnKeys that have verbose parsed stat names
-const STAT_SHORT_LABELS = {
-  '3pt': '3P FG',
-  'pts': 'PTS',
-  'reb': 'REB',
-  'ast': 'AST',
-  'stl': 'STL',
-  'blk': 'BLK',
-  'to': 'TO',
-  'g': 'Goals',
-  'sv': 'Saves',
-  's': 'Shots',
-  'k': 'K',
-  'h': 'Hits',
-  'hr': 'HR',
-  'rbi': 'RBI',
-};
-
 // ── Parse event start time to YYYY-MM-DD date string ────────
 const MONTH_MAP = { jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12' };
 function parseEventDate(eventStartTime) {
@@ -131,70 +115,6 @@ async function fetchBattingLine(sport, espnGameId, playerName, teamA, teamB, eve
   } catch { return null; }
 }
 
-// ── Live prop stat helper ──────────────────────────────────
-async function fetchLivePropStat(sport, espnGameId, playerName, propDescription, eventStartTime) {
-  if (!espnGameId || !sport || !playerName || !propDescription) return null;
-  try {
-    const parsed = parsePropDescription(propDescription, sport, playerName);
-    if (!parsed) return null;
-
-    const summary = await getGameSummary(sport, espnGameId);
-    if (!summary || !summary.state || summary.state === 'pre') return null;
-
-    let statVal = null;
-    let rawDisplay = null; // preserves "3-7" made-attempted format for display
-
-    // Try ESPN box score first
-    const playerData = findPlayer(summary.players, playerName);
-    if (playerData) {
-      const rawStat = playerData.stats?.[parsed.espnKey];
-      if (typeof rawStat === 'string' && rawStat.includes('-') && /^\d+-\d+$/.test(rawStat)) {
-        statVal = parseFloat(rawStat.split('-')[0]) || 0;
-        rawDisplay = rawStat; // keep "1-8" for display
-      } else if (rawStat !== undefined) {
-        statVal = parseFloat(rawStat) || 0;
-      }
-      // Try computed stats (e.g. hockey points = G+A, anytime TD)
-      if ((statVal === null || statVal === 0) && COMPUTED_STATS[parsed.espnKey] && playerData.stats) {
-        const computed = COMPUTED_STATS[parsed.espnKey](playerData.stats);
-        if (computed !== null) statVal = computed;
-      }
-    }
-
-    // For MLB API stats (totalBases, stolenBases, etc.), use MLB Stats API
-    if ((statVal === null || statVal === 0) && MLB_API_STATS.has(parsed.espnKey) && ['mlb', 'kbo', 'npb'].includes(sport)) {
-      try {
-        const dateStr = parseEventDate(eventStartTime);
-        const gamePk = await findMlbGamePk(espnGameId, dateStr, summary.home?.name, summary.away?.name);
-        if (gamePk) {
-          const mlbStats = await getMlbPlayerStats(gamePk, playerName);
-          if (mlbStats) {
-            statVal = parseFloat(mlbStats[parsed.espnKey]) || 0;
-          }
-        }
-      } catch { /* MLB API unavailable, keep ESPN value */ }
-    }
-
-    // Listed in the box score with an empty stat line: hasn't played. Say so instead of showing only the score.
-    if (playerData && !Object.keys(playerData.stats || {}).length) {
-      statVal = 0;
-      rawDisplay = summary.state === 'post' ? '— DID NOT PLAY' : '0 (NOT IN YET)';
-    }
-
-    if (statVal === null) return null;
-
-    const label = STAT_SHORT_LABELS[parsed.espnKey] || parsed.stat.replace(/\b\w/g, c => c.toUpperCase());
-
-    return {
-      label,
-      current: statVal,
-      rawDisplay,      // e.g. "1-8" for 3PT FG; null for simple counts
-      line: parsed.line,
-      direction: parsed.direction,
-    };
-  } catch { return null; }
-}
-
 // ── Main generator ──
 
 /**
@@ -273,14 +193,13 @@ async function generateBetCardImage(bet, username, avatarUrl) {
   let singlePropStat = null;
   let legPropStats = [];
 
-  if (!isParlay && bet.wager_type === 'prop' && bet.espn_game_id && bet.player_name && bet.prop_description) {
-    singlePropStat = bet._propStat || await fetchLivePropStat(bet.sport, bet.espn_game_id, bet.player_name, bet.prop_description, bet.event_start_time);
+  if (!isParlay) {
+    singlePropStat = bet._propStat || await getLivePropStat(bet).catch(() => null);
   }
   if (isParlay && bet.parlay_legs?.length) {
     legPropStats = await Promise.all(
       bet.parlay_legs.map(leg => {
-        if (leg.wager_type !== 'prop' || !leg.espn_game_id || !leg.player_name || !leg.prop_description) return null;
-        return fetchLivePropStat(leg.sport, leg.espn_game_id, leg.player_name, leg.prop_description, leg.event_start_time || bet.event_start_time);
+        return getLivePropStat(leg, { eventStartTime: bet.event_start_time }).catch(() => null);
       })
     );
   }

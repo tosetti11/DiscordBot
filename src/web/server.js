@@ -21,6 +21,7 @@ const { buildBetEmbed } = require('../utils/embeds');
 const { generateBetCardImage } = require('../utils/betCardImage');
 const { generateScoreboardImage } = require('../utils/scoreboardImage');
 const espn = require('../services/espn');
+const { getLivePropStat } = require('../services/propStat');
 const { PREDICTION_PROMPT, applyPredictionTicket } = require('../services/predictionTicket');
 const propPicksDb = require('../database/propPicks');
 const remindersDb = require('../database/reminders');
@@ -4334,25 +4335,12 @@ Rules:
             linescores: game.linescores || { home: [], away: [] },
           };
 
-          // Add player prop tracking if applicable
-          if (bet.bet_category === 'player_prop' && bet.player_name && bet.prop_description && game.state !== 'pre') {
-            try {
-              const summary = await espn.getGameSummary(bet.sport, bet.espn_game_id);
-              if (summary) {
-                const parsed = espn.parsePropDescription(bet.prop_description, bet.sport, bet.player_name);
-                const player = espn.findPlayer(summary.players, bet.player_name);
-                if (parsed && player) {
-                  trackerData.propTracker = {
-                    playerName: bet.player_name,
-                    stat: parsed.stat,
-                    direction: parsed.direction,
-                    line: parsed.line,
-                    current: parseFloat(player.stats?.[parsed.espnKey]) || 0,
-                  };
-                }
-              }
-            } catch (e) {}
-          }
+          // Player prop: always a number or a reason once the game has started
+          const propStat = await getLivePropStat(bet, { state: game.state }).catch((e) => {
+            console.error(`[LiveTracker] Prop stat failed for ${bet.slip_number}:`, e.message);
+            return null;
+          });
+          if (propStat) trackerData.propTracker = propStat;
 
           results.bet = trackerData;
         }
@@ -4404,25 +4392,11 @@ Rules:
               linescores: game.linescores || { home: [], away: [] },
             };
 
-            // Player prop tracking for parlay legs
-            if (leg.bet_category === 'player_prop' && leg.player_name && leg.prop_description && game.state !== 'pre') {
-              try {
-                const summary = await espn.getGameSummary(sport, leg.espn_game_id);
-                if (summary) {
-                  const parsed = espn.parsePropDescription(leg.prop_description, leg.sport, leg.player_name);
-                  const player = espn.findPlayer(summary.players, leg.player_name);
-                  if (parsed && player) {
-                    legData.propTracker = {
-                      playerName: leg.player_name,
-                      stat: parsed.stat,
-                      direction: parsed.direction,
-                      line: parsed.line,
-                      current: parseFloat(player.stats?.[parsed.espnKey]) || 0,
-                    };
-                  }
-                }
-              } catch (e) {}
-            }
+            const legProp = await getLivePropStat(leg, { state: game.state, eventStartTime: bet.event_start_time }).catch((e) => {
+              console.error(`[LiveTracker] Prop stat failed for ${bet.slip_number}:`, e.message);
+              return null;
+            });
+            if (legProp) legData.propTracker = legProp;
 
             results.legs[leg.id] = legData;
           }

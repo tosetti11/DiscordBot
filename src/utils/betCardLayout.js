@@ -232,7 +232,9 @@ function trackers(live = {}, theme, accent) {
     ));
   }
 
-  if (prop) {
+  if (prop && prop.line == null) {
+    out.push(row(`${prop.playerName} · ${prop.note || prop.label}`, null, theme.muted));
+  } else if (prop) {
     const over = prop.direction === 'over';
     const hitting = over ? prop.current > prop.line : prop.current < prop.line;
     // An "under" that has passed its line is dead, so show it red

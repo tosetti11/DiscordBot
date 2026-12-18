@@ -1349,6 +1349,8 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
       if (!parsed) return null;
       if (parsed.teamRace) return resolveTeamRace({ race: parsed.race, backed: parsed.backed, teamA, teamB, game, summary });
       if (!playerName) return null;
+      // A team defense isn't in the box score as a player; it must not grade as "did not play"
+      if (/\b(d\s*\/\s*st|dst|defense|special teams)\b/i.test(playerName)) return null;
       if (parsed.first) return resolveFirstScorer({ eventKind: parsed.eventKind, which: parsed.which, playerName, game, summary });
 
       // Golf round score — resolved from golf scoreboard, not box score
