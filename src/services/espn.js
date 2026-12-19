@@ -240,7 +240,7 @@ async function getTodaysGames(sport, dateStr) {
     return games;
   } catch (err) {
     console.error(`[ESPN] Scoreboard fetch error (${sport}):`, err.message);
-    return [];
+    return Object.assign([], { failed: true }); // empty, but not the same as a day with no games
   }
 }
 
@@ -996,6 +996,28 @@ function needsManualGrade(sport, betCategory, propDescription, playerName) {
 }
 
 /**
+ * A bet's saved start time as a Date: ISO, or "Sat Dec 19 12:00 PM ET" (noon if no time is given).
+ * The text has no year, so take the one that puts the date closest to now ("Jan 3" seen in December is next year).
+ */
+function parseStart(text, now = new Date()) {
+  if (!text) return null;
+  const m = String(text).match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\b(?!:)(?:.*?\b(\d{1,2}):(\d{2})\s*([AP])M)?/i);
+  if (!m || /^\d{4}-/.test(text)) {
+    const d = new Date(text);
+    return !isNaN(d.getTime()) && Math.abs(d.getFullYear() - now.getFullYear()) <= 5 ? d : null;
+  }
+  const month = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3;
+  const hour = m[3] ? (Number(m[3]) % 12) + (m[5].toUpperCase() === 'P' ? 12 : 0) : 12;
+  const inYear = (y) => {
+    const utc = new Date(Date.UTC(y, month, Number(m[2]), hour, Number(m[4] || 0)));
+    const eastern = new Date(utc.toLocaleString('en-US', { timeZone: 'America/New_York' }) + ' UTC');
+    return new Date(utc.getTime() + (utc.getTime() - eastern.getTime()));
+  };
+  const y = now.getFullYear();
+  return [y - 1, y, y + 1].map(inYear).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
+}
+
+/**
  * Resolve ESPN game ID for a bet based on team names, sport, and date.
  * Tries the event_start_time date first, then today.
  * @param {string} sport - Our internal sport key
@@ -1007,27 +1029,8 @@ function needsManualGrade(sport, betCategory, propDescription, playerName) {
 async function resolveGameId(sport, teamA, teamB, eventStartTime) {
   if (!sport) return null;
 
-  // Derive date string from eventStartTime if possible
-  let dateStr = null;
-  if (eventStartTime) {
-    // Try ISO parse
-    const d = new Date(eventStartTime);
-    const currentYear = new Date().getFullYear();
-    // Sanity-check the year: new Date("1020") silently parses as year 1020, which
-    // would send ESPN queries to a nonsensical date. Only trust the parsed date if
-    // the year is within 5 years of today (catches bare time strings like "1020").
-    if (!isNaN(d.getTime()) && d.getFullYear() >= currentYear - 1 && d.getFullYear() <= currentYear + 5) {
-      dateStr = d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
-    } else {
-      // Try "Fri Apr 10 9:41 PM ET" format — extract month+day
-      const MONTH_NUM = { Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12' };
-      const m = eventStartTime.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
-      if (m) {
-        const mon = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
-        if (MONTH_NUM[mon]) dateStr = `${new Date().getFullYear()}${MONTH_NUM[mon]}${m[2].padStart(2, '0')}`;
-      }
-    }
-  }
+  const start = parseStart(eventStartTime);
+  const dateStr = start ? start.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '') : null;
 
   // UFC/MMA: each fight on a card is its own game — match by fighter name
   if (sport === 'ufc' || sport === 'mma') {
@@ -2513,6 +2516,7 @@ module.exports = {
   resolveTeamRace,
   getAllTodaysGames,
   matchTeamToGame,
+  parseStart,
   parsePropDescription,
   resolveGameId,
   resolveResult,

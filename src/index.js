@@ -1318,6 +1318,7 @@ client.once(Events.ClientReady, (c) => {
   const espnRetryAlerted = new Set(); // tracks bets already owner-alerted (in-memory, resets on restart)
   // Redraw the posted card so its tracking badge updates as soon as a game is matched
   const { refreshBetCard } = require('./services/betCardRefresh');
+  const { matchBet } = require('./services/gameMatch');
   const redrawCard = (betId) => refreshBetCard({ client, db, render: generateBetCardImage }, betId)
     .catch((e) => console.error(`[ESPNRetry] Card redraw failed for bet ${betId}:`, e.message));
 
@@ -1336,9 +1337,9 @@ client.once(Events.ClientReady, (c) => {
       for (const bet of (untrackedSingles || [])) {
         if (!espn.ESPN_SUPPORTED.has(bet.sport)) continue;
         try {
-          const resolved = await espn.resolveGameId(bet.sport, bet.team_a, bet.team_b, bet.event_start_time);
+          const resolved = await matchBet(bet.sport, bet.team_a, bet.team_b, bet.event_start_time);
           if (resolved) {
-            await supa.from('bets').update({ espn_game_id: resolved.gameId }).eq('id', bet.id);
+            await supa.from('bets').update({ ...resolved.fix, espn_game_id: resolved.gameId }).eq('id', bet.id);
             await redrawCard(bet.id);
             try {
               const user = await client.users.fetch(bet.discord_id).catch(() => null);
@@ -1374,9 +1375,9 @@ client.once(Events.ClientReady, (c) => {
       for (const leg of (untrackedLegs || [])) {
         if (!espn.ESPN_SUPPORTED.has(leg.sport)) continue;
         try {
-          const resolved = await espn.resolveGameId(leg.sport, leg.team_a, leg.team_b, leg.event_start_time);
+          const resolved = await matchBet(leg.sport, leg.team_a, leg.team_b, leg.event_start_time);
           if (resolved) {
-            await supa.from('parlay_legs').update({ espn_game_id: resolved.gameId }).eq('id', leg.id);
+            await supa.from('parlay_legs').update({ ...resolved.fix, espn_game_id: resolved.gameId }).eq('id', leg.id);
             parlaysToRedraw.add(leg.bet_id);
             console.log(`[ESPNRetry] Resolved parlay leg ${leg.id} → ${resolved.gameId}`);
           }

@@ -273,6 +273,7 @@ function appendShareLink(content, shareLink) {
 const { generateBetCardImage } = require('../../utils/betCardImage');
 const db = require('../../database/queries');
 const espn = require('../../services/espn');
+const { matchBet } = require('../../services/gameMatch');
 
 // In-memory store for bet-building sessions (cleared on completion)
 const betSessions = new Map();
@@ -1671,11 +1672,11 @@ async function saveParlayBet(interaction, session) {
       // Resolve ESPN game ID per leg (skip for retro/futures)
       if (!session.isRetro && leg.bet_category !== 'futures' && leg.sport) {
         try {
-          const resolved = await espn.resolveGameId(
+          const resolved = await matchBet(
             leg.sport, leg.team_a, leg.team_b,
             leg.event_start_time
           );
-          if (resolved) record.espn_game_id = resolved.gameId;
+          if (resolved) Object.assign(record, resolved.fix, { espn_game_id: resolved.gameId });
         } catch (e) {
           console.error('[ESPN] Parlay leg game ID resolve error:', e.message);
         }
@@ -1785,11 +1786,11 @@ async function saveSingleBet(interaction, legData, units, betNote, shareLink) {
     // Resolve ESPN game ID for live tracking (skip for retro/futures)
     if (!session?.isRetro && legData.bet_category !== 'futures' && legData.sport) {
       try {
-        const resolved = await espn.resolveGameId(
+        const resolved = await matchBet(
           legData.sport, legData.team_a, legData.team_b,
           betData.event_start_time
         );
-        if (resolved) betData.espn_game_id = resolved.gameId;
+        if (resolved) Object.assign(betData, resolved.fix, { espn_game_id: resolved.gameId });
       } catch (e) {
         console.error('[ESPN] Game ID resolve error:', e.message);
       }

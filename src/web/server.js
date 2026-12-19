@@ -21,6 +21,7 @@ const { buildBetEmbed } = require('../utils/embeds');
 const { generateBetCardImage } = require('../utils/betCardImage');
 const { generateScoreboardImage } = require('../utils/scoreboardImage');
 const espn = require('../services/espn');
+const { matchBet } = require('../services/gameMatch');
 const { getLivePropStat } = require('../services/propStat');
 const { PREDICTION_PROMPT, applyPredictionTicket } = require('../services/predictionTicket');
 const propPicksDb = require('../database/propPicks');
@@ -2002,7 +2003,7 @@ function createWebServer() {
             const resolved = await findBetGame(
               req.body.espnGameId, mergedBet.sport, mergedBet.team_a, mergedBet.team_b, mergedBet.event_start_time
             );
-            if (resolved) fields.espn_game_id = resolved.gameId;
+            if (resolved) Object.assign(fields, resolved.fix, { espn_game_id: resolved.gameId });
           } catch (e) {
             console.error('[ESPN] Edit bet game ID resolve error:', e.message);
           }
@@ -2097,7 +2098,7 @@ function createWebServer() {
               const lTeamB = leg.teamB || null;
               const lTime = legFields.event_start_time || leg.eventStartTime || null;
               const lResolved = await findBetGame(leg.espnGameId, lSport, lTeamA, lTeamB, lTime);
-              if (lResolved) legFields.espn_game_id = lResolved.gameId;
+              if (lResolved) Object.assign(legFields, lResolved.fix, { espn_game_id: lResolved.gameId });
             } catch (e) {
               console.error('[ESPN] Edit leg game ID resolve error:', e.message);
             }
@@ -2678,6 +2679,18 @@ ${PREDICTION_PROMPT}
 
       // Kalshi / Robinhood tickets: compute odds and look up the matchup
       for (const result of results) await applyPredictionTicket(result);
+
+      // Check each game against the schedule, so a misread sport or opponent is already right on the form
+      for (const result of results) {
+        for (const item of Array.isArray(result.legs) && result.legs.length ? result.legs : [result]) {
+          if (!item.sport || !item.teamA || item.betCategory === 'futures') continue;
+          const m = await matchBet(item.sport, item.teamA, item.teamB, item.eventStartTime).catch(() => null);
+          if (!m?.note) continue;
+          if (m.fix.sport) item.sport = m.fix.sport;
+          if (m.fix.team_b) item.teamB = m.fix.team_b;
+          result.warnings = [...(result.warnings || []), m.note];
+        }
+      }
 
       // Return single result or array for multi-image
       res.json({ success: true, data: results.length === 1 ? results[0] : results });
@@ -3626,7 +3639,7 @@ Rules:
         });
 
         // Resolve ESPN game IDs for each parlay leg
-        const untrackedLegs = [];
+        const untrackedLegs = [], matchNotes = [];
         for (const record of legRecords) {
           // Correct sport if GPT returned 'other' but team names match a known sport
           if ((!record.sport || record.sport === 'other') && (record.team_a || record.team_b)) {
@@ -3642,9 +3655,11 @@ Rules:
                 legs[record.leg_number - 1]?.espnGameId, record.sport, record.team_a, record.team_b, record.event_start_time
               );
               if (resolved) {
-                record.espn_game_id = resolved.gameId;
+                Object.assign(record, resolved.fix, { espn_game_id: resolved.gameId });
+                if (resolved.note) matchNotes.push(resolved.note);
               } else if (espn.ESPN_SUPPORTED.has(record.sport)) {
                 untrackedLegs.push(record);
+                matchNotes.push(noGameNote(record.team_a, record.team_b, `Leg ${record.leg_number}`));
               }
             } catch (e) {
               console.error('[ESPN] Web parlay leg game ID resolve error:', e.message);
@@ -3684,7 +3699,7 @@ Rules:
         const gradeWarnings = manualLegs.length ? [`${manualLegs.join(', ')} can't be graded automatically, so it will need to be closed by hand.`] : [];
 
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: gradeWarnings });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: [...matchNotes, ...gradeWarnings] });
 
         setImmediate(async () => {
           try {
@@ -3909,12 +3924,15 @@ Rules:
         }
 
         // Resolve ESPN game ID for live tracking
+        const matchNotes = [];
         if (betCategory !== 'futures' && sport) {
           try {
             const resolved = await findBetGame(req.body.espnGameId, sport, safeTeamA, safeTeamB, eventStartTime);
             if (resolved) {
-              betData.espn_game_id = resolved.gameId;
+              Object.assign(betData, resolved.fix, { espn_game_id: resolved.gameId });
+              if (resolved.note) matchNotes.push(resolved.note);
             } else if (espn.ESPN_SUPPORTED.has(sport)) {
+              matchNotes.push(noGameNote(safeTeamA, safeTeamB, 'This bet'));
               // No game found — alert user and owner; retry poller will keep trying every 15 min
               try {
                 const discordUser = await discordClient?.users.fetch(targetDiscordId).catch(() => null);
@@ -3939,7 +3957,7 @@ Rules:
         const gradeWarnings = espn.needsManualGrade(sport, betCategory, safePropDesc, safePlayerName) ? [`"${safePropDesc}" can't be graded automatically, so it will need to be closed by hand.`] : [];
 
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: gradeWarnings });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: [...matchNotes, ...gradeWarnings] });
 
         setImmediate(async () => {
           try {
@@ -4276,23 +4294,20 @@ Rules:
   // Returns live game data for a bet's ESPN game IDs
   // Stored start time → YYYYMMDD (ET). Handles ISO times and "Tue Dec 15 4:27 PM ET"; null if unknown.
   function etDay(start) {
-    if (!start) return null;
-    const d = new Date(start);
-    if (!isNaN(d.getTime())) return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
-    const m = String(start).match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
-    if (!m) return null;
-    const month = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3 + 1;
-    return `${new Date().getFullYear()}${String(month).padStart(2, '0')}${m[2].padStart(2, '0')}`;
+    const d = espn.parseStart(start);
+    return d ? d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '') : null;
   }
 
   // The game for a bet. A game chosen in the app's picker comes with its ESPN id, so use that rather than
   // guessing again from team names; it must still exist and involve a team on the slip.
+  const noGameNote = (a, b, what) => `${what} (${[a, b].filter(Boolean).join(' vs ')}) isn't linked to a game yet, so it isn't tracking. Check the sport, teams and time.`;
+
   async function findBetGame(pickedId, sport, teamA, teamB, eventStartTime) {
     if (pickedId && /^\d{4,15}$/.test(String(pickedId))) {
       const game = await espn.findGameById(sport, String(pickedId), etDay(eventStartTime));
-      if (game && (espn.matchTeamToGame(teamA, [game]) || espn.matchTeamToGame(teamB, [game]))) return { gameId: game.id, game };
+      if (game && (espn.matchTeamToGame(teamA, [game]) || espn.matchTeamToGame(teamB, [game]))) return { gameId: game.id, game, fix: {}, note: null };
     }
-    return espn.resolveGameId(sport, teamA, teamB, eventStartTime);
+    return matchBet(sport, teamA, teamB, eventStartTime);
   }
 
   const trackerTeam = (t) => ({ name: t.name, shortName: t.shortName || null, abbreviation: t.abbreviation, score: t.score, logo: t.logo || null });
