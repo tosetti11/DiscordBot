@@ -104,7 +104,13 @@ body.lkon button.hm-row:hover { border-color:#C9981F; }
 .hm-logos .hm-logo + .hm-logo { margin-left:-8px; }
 .hm-win { font:700 21px 'Barlow Condensed',sans-serif; color:#E9C35A; white-space:nowrap; }
 
+.hm-king { gap:10px; }
+.hm-logos:empty { display:none; }
+.hm-king .hm-row-text { overflow-wrap:anywhere; }
+
 @media (min-width:900px) {
+  .hm-king { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hm-king > .lk-link { grid-column:1 / -1; }
   #home-page > .gk-page.hm { max-width:1312px; }
   .hm > [data-hm="scope"] { width:340px; align-self:flex-end; }
   .hm-strip { flex-wrap:wrap; }

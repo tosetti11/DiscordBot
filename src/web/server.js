@@ -1410,7 +1410,7 @@ function createWebServer() {
   app.get('/api/guilds/:guildId/bets', authMiddleware, async (req, res) => {
     try {
       const { guildId } = req.params;
-      const { status, sport, team, search, minUnits, maxUnits, limit = 50, userId, slip, viewAll } = req.query;
+      const { status, sport, team, search, minUnits, maxUnits, limit = 50, userId, slip, viewAll, king } = req.query;
 
       // If viewAll=true, admin can see all bets in guild; if userId set, see that user
       let targetId = req.user.discordId;
@@ -1420,6 +1420,8 @@ function createWebServer() {
           targetId = userId || null; // null = all users
         }
       }
+      // The King's open tickets are on everyone's Home
+      if (king === 'true' && status === 'open') targetId = KING_DISCORD_ID;
 
       const userGuild = req.user.guilds.find(g => g.id === guildId);
       if (!userGuild) return res.status(403).json({ error: 'Not in this guild' });

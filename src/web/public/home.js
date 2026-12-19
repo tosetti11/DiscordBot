@@ -6,9 +6,9 @@
   const num = (n) => (n == null ? '–' : n > 0 ? `+${n}` : `${n}`);
   const CROWN = '<svg width="20" height="16" viewBox="0 0 64 50" fill="currentColor" aria-hidden="true"><path d="M4 12l15 13L32 4l13 21 15-13-6 30H10z"/><rect x="10" y="44" width="44" height="6" rx="2"/></svg>';
   const PERIODS = [['today', 'Today'], ['last24h', '24 hours'], ['week', 'Week'], ['month', 'Month']];
-  const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40, RECENT_DAYS = 7, RECENT_MAX = 8;
+  const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40, RECENT_DAYS = 7, RECENT_MAX = 8, KING_MAX = 4;
 
-  let root, guildId, bets = [], recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false;
+  let root, guildId, bets = [], kings = [], allKings = false, recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false;
 
   // ── What a bet is ──
   const isParlay = (b) => b.betType === 'parlay';
@@ -236,18 +236,20 @@
     return firstStart(b) ? `Starts ${when({ startTime: firstStart(b) })}` : '';
   }
 
-  function ticketRow(b) {
+  function ticketRow(b, named = true) {
     const teams = games(b).list.flatMap(({ g, on }) => {
       const s = on.map(i => sideOf(i, g)).find(Boolean);
       return s ? [g[s]] : [g.away, g.home];
     }).slice(0, 3);
     const [k, , net] = settled(b) ? result(b) : ['', '', units(payout(b))];
-    const who = scope === 'all' ? `${b.displayName} · ` : '';
+    const who = scope === 'all' && named ? `${b.displayName} · ` : '';
     return `<button type="button" class="hm-row" data-pick="${e(b.id)}"><span class="hm-row-top"><span class="hm-logos">${teams.map(t => logo(t, 34)).join('')}</span><span class="hm-row-text"><b>${e(title(b))}</b><small>${e(who + rowLine(b))}</small></span><b class="hm-win ${k ? `hm-${k}` : ''}">${e(net)}</b></span>${pips(b)}</button>`;
   }
 
   // ── Which tickets, in what order: still alive first, then live, then soonest, then biggest payout ──
-  const shown = () => bets.filter(b => scope === 'all' || b.discordId === currentUser.discordId);
+  // The King's tickets have their own section, so they aren't repeated below it. On his own My tickets they are just his.
+  const kingShown = () => (scope === 'mine' && kings[0]?.discordId === currentUser.discordId ? [] : kings);
+  const shown = () => bets.filter(b => (scope === 'all' || b.discordId === currentUser.discordId) && !kingShown().some(k => k.id === b.id));
   function rank(b) {
     const { list, golf } = games(b);
     const dead = items(b).some(i => standOf(b, i)[0] === 'lost');
@@ -264,22 +266,25 @@
 
   function render() {
     const mine = shown(), tracked = mine.filter(trackable).sort(order), untracked = mine.length - tracked.length;
-    const past = scope === 'mine' ? recent : [];
-    const main = [...tracked, ...past].find(b => String(b.id) === picked) || tracked[0] || past.find(trackable) || past[0];
+    const past = scope === 'mine' ? recent : [], royal = [...kingShown()].sort(order);
+    const first = tracked[0] || (scope === 'all' ? royal.find(trackable) : null);
+    const main = [...royal, ...tracked, ...past].find(b => String(b.id) === picked) || first || past.find(trackable) || past[0];
     const others = bets.some(b => b.discordId !== currentUser.discordId);
     put('scope', others ? `<div class="gk-seg">${[['mine', 'My tickets'], ['all', 'Whole server']].map(([v, l]) => `<button type="button" data-scope="${v}" aria-pressed="${scope === v}" class="${scope === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '');
 
-    const all = new Map();
-    for (const b of tracked.length ? tracked : past) for (const x of games(b).list) { const id = x.on[0].espnGameId; if (!all.has(id)) all.set(id, { g: x.g, b }); }
+    put('king', royal.length ? `<div class="hm-card"><div><div class="lk-band"><span>${CROWN}The King's bets</span><small>${royal.length} open</small></div><div class="hm-body hm-king">${(allKings ? royal : royal.slice(0, KING_MAX)).map(b => ticketRow(b, false)).join('')}${royal.length > KING_MAX ? `<button type="button" class="lk-link" data-kings>${allKings ? 'Show fewer' : `Show all ${royal.length}`}</button>` : ''}</div></div></div>` : '');
+
+    const all = new Map(), followed = scope === 'all' ? [...royal.filter(trackable), ...tracked].sort(order) : tracked;
+    for (const b of followed.length ? followed : past) for (const x of games(b).list) { const id = x.on[0].espnGameId; if (!all.has(id)) all.set(id, { g: x.g, b }); }
     const pos = { in: 0, pre: 1, post: 2 };
     const board = [...all.values()].sort((a, b) => pos[a.g.state] - pos[b.g.state] || String(a.g.startTime).localeCompare(String(b.g.startTime)) * (a.g.state === 'post' ? -1 : 1))
-      .slice(0, tracked.length ? undefined : 10);
+      .slice(0, followed.length ? undefined : 10);
     const line = (g, t, o) => `<span class="hm-tick-team ${g.state !== 'pre' && +t.score > +o.score ? 'on' : ''}"><span>${e(t.abbreviation)}</span><span>${g.state === 'pre' ? '' : e(t.score)}</span></span>`;
     put('strip', board.map(({ g, b }) => `<button type="button" class="hm-tick" data-pick="${e(b.id)}"><span>${line(g, g.away, g.home)}${line(g, g.home, g.away)}${clock(g)}</span></button>`).join(''));
     root.querySelector('[data-hm="strip"]').hidden = !board.length;
 
     const featured = !!main && !settled(main) && rank(main) % 4 === 2;
-    const heading = !main ? '' : settled(main) ? (picked ? 'Past ticket' : 'Latest result') : main !== tracked[0] ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
+    const heading = !main ? '' : settled(main) ? (picked ? 'Past ticket' : 'Latest result') : main !== first ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
     if (main) put('main', `<div class="gk-row"><h2 class="hm-h">${heading}</h2><span class="lk-sub">${settled(main) ? (tracked.length ? '' : 'Nothing open right now') : `Pays ${units(payout(main))}`}</span></div>${mainTicket(main)}`);
     else put('main', loaded ? `<div class="gk-box"><span class="gk-sub">${untracked ? 'No games to watch right now.' : 'No open tickets. Tap Place Bet to add one.'}</span></div>` : '<span class="gk-sub">Loading…</span>');
     const rest = tracked.filter(b => b !== main);
@@ -301,7 +306,7 @@
   const keyOf = (b) => `${b.id}:${settled(b)}`;
 
   async function refresh(mine) {
-    const due = [...shown(), ...(scope === 'mine' ? recent : [])].filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[keyOf(b)] || (!settled(b) && !done(b.id) && Date.now() - checked[keyOf(b)] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
+    const due = [...kingShown(), ...shown(), ...(scope === 'mine' ? recent : [])].filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[keyOf(b)] || (!settled(b) && !done(b.id) && Date.now() - checked[keyOf(b)] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
     const work = async () => {
       for (let b = due.shift(); b && mine === run; b = due.shift()) {
         try { live[b.id] = await get(`/api/live-tracker/${b.id}`); } catch { /* keep the last score we had */ }
@@ -313,12 +318,14 @@
   }
 
   async function loadBets(mine) {
-    const [list, own] = await Promise.all([
+    const [list, own, king] = await Promise.all([
       get(`/api/guilds/${guildId}/bets?status=open&limit=200&viewAll=true`),
       get(`/api/guilds/${guildId}/bets?status=all&limit=30`).catch(() => null),
+      get(`/api/guilds/${guildId}/bets?status=open&limit=50&king=true`).catch(() => null),
     ]);
     if (mine !== run) return;
     bets = list; loaded = true;
+    if (king) kings = king;
     const since = Date.now() - RECENT_DAYS * 86400000;
     if (own) recent = own.filter(b => settled(b) && b.status !== 'void' && new Date(b.createdAt) > since).slice(0, RECENT_MAX);
     // Nothing of your own, open or recent: show the server's tickets instead of an empty page
@@ -362,6 +369,7 @@
     root = el; guildId = id;
     root.classList.add('hm');
     root.innerHTML = `<div data-hm="scope"></div><div data-hm="strip" class="hm-strip" role="group" aria-label="Scores" hidden></div>
+      <div data-hm="king"></div>
       <div class="hm-cols"><section data-hm="main"></section><div class="hm-side"><section data-hm="rest"></section><section data-hm="past"></section><div data-hm="next"></div>${banner || ''}</div>
       <section class="hm-record"><h2 class="hm-h">My record</h2><div class="gk-seg">${PERIODS.map(([v, l]) => `<button type="button" data-period="${v}">${l}</button>`).join('')}</div><div class="gk-stats" data-hm="record"><span class="gk-sub">Loading…</span></div></section></div>`;
     root.onclick = (ev) => {
@@ -370,6 +378,7 @@
       if (b.dataset.go) window.switchPage(b.dataset.go);
       if (b.dataset.period) { period = b.dataset.period; loadRecord(); }
       if (b.dataset.scope) { scope = b.dataset.scope; picked = null; render(); refresh(run); }
+      if ('kings' in b.dataset) { allKings = !allKings; render(); }
       if (b.dataset.pick) watch(b.dataset.pick);
     };
     render();
