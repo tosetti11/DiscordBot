@@ -39,6 +39,13 @@ test('wrong sport and opponent are corrected by team and start time', async () =
   const r = await go('Kansas', 'Oklahoma State');
   assert.deepEqual([r.gameId, r.fix], ['ku', { sport: 'ncaa_mbb', team_b: 'Ohio State' }]);
 });
+test('short codes with a nickname are recognized, whichever sport was read', async () => {
+  const ku = await go('KAN Jayhawks', 'OSU');
+  assert.deepEqual([ku.gameId, ku.fix.sport], ['ku', 'ncaa_mbb']);
+  const tn = await go('TENN Volunteers', 'IOWA', '12:00 PM', 'ncaa_mbb');
+  assert.deepEqual([tn.gameId, tn.fix], ['bowl', { sport: 'ncaa_football' }]);
+  assert.equal(await go('BAY Jayhawks', 'OSU'), null);
+});
 test('a game hours from the slip time is not used', async () => {
   const r = await go('South Dakota Coyotes', 'Charleston Southern');
   assert.deepEqual([r.gameId, r.fix.team_b], ['usd', 'Chicago State']);

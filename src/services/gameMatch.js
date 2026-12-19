@@ -13,7 +13,18 @@ const MIN = 60_000;
 
 const clean = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().replace(/ st$/, ' state');
 // Full-name match only, so "Kansas" is never Kansas State or Arkansas
-const isTeam = (name, team) => !!clean(name) && [team.name, team.shortName, team.location, team.abbreviation].some(n => clean(n) === clean(name));
+// Slips also write a short code and the nickname: "KU Jayhawks", "TENN Volunteers", "Miami (FL) Hurricanes"
+const isShortForm = (name, team) => {
+  const place = clean(team.location), full = clean(team.name);
+  const nick = place && full.startsWith(place + ' ') ? full.slice(place.length + 1) : '';
+  const typed = clean(String(name || '').replace(/\([^)]*\)/g, ''));
+  if (!nick || !typed.endsWith(' ' + nick)) return false;
+  const code = typed.slice(0, -nick.length - 1);
+  // The code is the team's own, or its letters appear in order in the place name
+  return code === clean(team.abbreviation) || code === place
+    || (code.length > 1 && code[0] === place[0] && new RegExp([...code.replace(/ /g, '')].join('.*')).test(place));
+};
+const isTeam = (name, team) => !!clean(name) && ([team.name, team.shortName, team.location, team.abbreviation].some(n => clean(n) === clean(name)) || isShortForm(name, team));
 const sideOf = (name, game) => ['home', 'away'].find(s => isTeam(name, game[s])) || null;
 const loosely = (name, game) => !!espn.matchTeamToGame(name, [game]);
 
