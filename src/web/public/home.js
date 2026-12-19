@@ -8,7 +8,7 @@
   const PERIODS = [['today', 'Today'], ['last24h', '24 hours'], ['week', 'Week'], ['month', 'Month']];
   const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40, RECENT_DAYS = 7, RECENT_MAX = 8;
 
-  let root, guildId, bets = [], recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false, ticks = 0;
+  let root, guildId, bets = [], recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false;
 
   // ── What a bet is ──
   const isParlay = (b) => b.betType === 'parlay';
@@ -345,8 +345,8 @@
   async function tick() {
     if (!visible()) return;
     const mine = run;
-    // New and closed bets every few minutes, scores every half minute
-    if (++ticks % 6 === 0) await loadBets(mine).catch(() => {});
+    // Every half minute, and as soon as the app is reopened: new and closed bets, then scores
+    await loadBets(mine).catch(() => {});
     await refresh(mine);
   }
 
