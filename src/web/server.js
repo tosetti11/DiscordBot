@@ -1399,7 +1399,7 @@ function createWebServer() {
         }
       }
 
-      res.json(bets.map(b => formatBetForApi(b, nameCache[b.discord_id])));
+      res.json(bets.map(b => ({ ...formatBetForApi(b, nameCache[b.discord_id]), tailed_units: b.tailed_units ?? null })));
     } catch (err) {
       console.error('[API] Tailed bets error:', err);
       res.status(500).json({ error: 'Failed to fetch tailed bets' });
