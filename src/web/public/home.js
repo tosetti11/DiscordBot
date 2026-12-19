@@ -89,7 +89,7 @@
       const line = spread ? parseFloat(i.spreadValue ?? String(i.pick).match(/[+-]\d+(\.\d+)?$/)?.[0]) : 0;
       if (!side) return unknown;
       margin = (side === 'home' ? h - a : a - h) + line;
-      say = spread ? ['Covering', 'Behind', 'Even'] : ['Winning', 'Behind', 'Tied'];
+      say = spread ? ['Covering', 'Behind', 'Even'] : ['Ahead', 'Behind', 'Tied'];
     } else if (i.wagerType === 'total' && i.overUnder) {
       const line = parseFloat(String(i.pick).match(/(\d+(\.\d+)?)\D*$/)?.[1]);
       if (i.overUnder === 'Over' && !over) {
@@ -230,7 +230,7 @@
       return `${standOf(b, b)[1]}, ${g.away.abbreviation} ${g.away.score}, ${g.home.abbreviation} ${g.home.score}, ${at}`;
     }
     const kinds = items(b).map(i => standOf(b, i)[0]), n = (k) => kinds.filter(x => x === k).length;
-    const parts = [['won', 'hit'], ['lost', 'lost'], ['good', 'winning'], ['bad', 'behind']].filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
+    const parts = [['won', 'hit'], ['lost', 'lost'], ['good', 'ahead'], ['bad', 'behind']].filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
     if (parts.length) return parts.join(', ');
     if (list.some(x => x.g.state === 'in')) return 'Live now';
     return firstStart(b) ? `Starts ${when({ startTime: firstStart(b) })}` : '';
