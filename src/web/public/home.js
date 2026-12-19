@@ -89,7 +89,7 @@
       const line = spread ? parseFloat(i.spreadValue ?? String(i.pick).match(/[+-]\d+(\.\d+)?$/)?.[0]) : 0;
       if (!side) return unknown;
       margin = (side === 'home' ? h - a : a - h) + line;
-      say = spread ? ['Covering', 'Not covering', 'Even'] : ['Winning', 'Behind', 'Tied'];
+      say = spread ? ['Covering', 'Behind', 'Even'] : ['Winning', 'Behind', 'Tied'];
     } else if (i.wagerType === 'total' && i.overUnder) {
       const line = parseFloat(String(i.pick).match(/(\d+(\.\d+)?)\D*$/)?.[1]);
       if (i.overUnder === 'Over' && !over) {
