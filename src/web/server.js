@@ -3639,7 +3639,7 @@ Rules:
         });
 
         // Resolve ESPN game IDs for each parlay leg
-        const untrackedLegs = [], matchNotes = [];
+        const matchNotes = [];
         for (const record of legRecords) {
           // Correct sport if GPT returned 'other' but team names match a known sport
           if ((!record.sport || record.sport === 'other') && (record.team_a || record.team_b)) {
@@ -3657,9 +3657,6 @@ Rules:
               if (resolved) {
                 Object.assign(record, resolved.fix, { espn_game_id: resolved.gameId });
                 if (resolved.note) matchNotes.push(resolved.note);
-              } else if (espn.ESPN_SUPPORTED.has(record.sport)) {
-                untrackedLegs.push(record);
-                matchNotes.push(noGameNote(record.team_a, record.team_b, `Leg ${record.leg_number}`));
               }
             } catch (e) {
               console.error('[ESPN] Web parlay leg game ID resolve error:', e.message);
@@ -3675,31 +3672,11 @@ Rules:
           throw legErr;
         }
 
-        // Notify if any parlay legs couldn't be matched to an ESPN game
-        if (untrackedLegs.length > 0) {
-          const legNames = untrackedLegs.map(r => `${r.sport}: ${r.team_a || '?'} vs ${r.team_b || '?'}`).join(', ');
-          try {
-            const discordUser = await discordClient?.users.fetch(targetDiscordId).catch(() => null);
-            if (discordUser) await discordUser.send(
-              `⚠️ **Tracking Notice** — Your parlay was saved but ${untrackedLegs.length} leg(s) couldn't be matched to ESPN yet.\nWe'll keep checking every 15 minutes.\n> Untracked: ${legNames}`
-            ).catch(() => {});
-          } catch {}
-          try {
-            const owner = await discordClient?.users.fetch(SITE_OWNER_ID).catch(() => null);
-            if (owner) await owner.send(
-              `⚠️ **[TRACKING ALERT]** Parlay saved with ${untrackedLegs.length} untracked leg(s).\nUser: <@${targetDiscordId}>\nLegs: ${legNames}`
-            ).catch(() => {});
-          } catch {}
-        }
-
         const fullBet = await db.getBet(bet.id);
 
-        // Props the grader can't read will never auto-grade: tell the bettor now
-        const manualLegs = legRecords.filter(r => espn.needsManualGrade(r.sport, r.bet_category, r.prop_description, r.player_name)).map(r => `leg ${r.leg_number} (${r.prop_description})`);
-        const gradeWarnings = manualLegs.length ? [`${manualLegs.join(', ')} can't be graded automatically, so it will need to be closed by hand.`] : [];
-
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: [...matchNotes, ...gradeWarnings] });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        tellOwnerCorrections(bet.slip_number, matchNotes);
 
         setImmediate(async () => {
           try {
@@ -3931,21 +3908,6 @@ Rules:
             if (resolved) {
               Object.assign(betData, resolved.fix, { espn_game_id: resolved.gameId });
               if (resolved.note) matchNotes.push(resolved.note);
-            } else if (espn.ESPN_SUPPORTED.has(sport)) {
-              matchNotes.push(noGameNote(safeTeamA, safeTeamB, 'This bet'));
-              // No game found — alert user and owner; retry poller will keep trying every 15 min
-              try {
-                const discordUser = await discordClient?.users.fetch(targetDiscordId).catch(() => null);
-                if (discordUser) await discordUser.send(
-                  `⚠️ **Tracking Notice** — Your bet was saved but we couldn't match it to an ESPN game yet.\nWe'll keep checking every 15 minutes and notify you when it's matched. If the game is far in the future this is normal.\n> Pick: ${finalPick}`
-                ).catch(() => {});
-              } catch {}
-              try {
-                const owner = await discordClient?.users.fetch(SITE_OWNER_ID).catch(() => null);
-                if (owner) await owner.send(
-                  `⚠️ **[TRACKING ALERT]** Single bet placed with no ESPN game ID.\nUser: <@${targetDiscordId}> | Sport: ${sport}\nPick: ${finalPick}\nEvent: ${eventStartTime || 'unknown'}`
-                ).catch(() => {});
-              } catch {}
             }
           } catch (e) {
             console.error('[ESPN] Web single bet game ID resolve error:', e.message);
@@ -3954,10 +3916,9 @@ Rules:
 
         const bet = await db.createBet(betData, displayName);
 
-        const gradeWarnings = espn.needsManualGrade(sport, betCategory, safePropDesc, safePlayerName) ? [`"${safePropDesc}" can't be graded automatically, so it will need to be closed by hand.`] : [];
-
         // Respond immediately — Discord posting runs in background
-        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id, warnings: [...matchNotes, ...gradeWarnings] });
+        res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        tellOwnerCorrections(bet.slip_number, matchNotes);
 
         setImmediate(async () => {
           try {
@@ -4298,10 +4259,13 @@ Rules:
     return d ? d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '') : null;
   }
 
+  // Tracking problems are for the owner only (services/propWatch.js), never the bettor.
+  function tellOwnerCorrections(slip, notes) {
+    if (notes.length) require('../services/propWatch').tellOwner(discordClient, `🔧 \`${slip}\`\n${notes.join('\n')}`).catch(e => console.error('[Tracking] Owner note failed:', e.message));
+  }
+
   // The game for a bet. A game chosen in the app's picker comes with its ESPN id, so use that rather than
   // guessing again from team names; it must still exist and involve a team on the slip.
-  const noGameNote = (a, b, what) => `${what} (${[a, b].filter(Boolean).join(' vs ')}) isn't linked to a game yet, so it isn't tracking. Check the sport, teams and time.`;
-
   async function findBetGame(pickedId, sport, teamA, teamB, eventStartTime) {
     if (pickedId && /^\d{4,15}$/.test(String(pickedId))) {
       const game = await espn.findGameById(sport, String(pickedId), etDay(eventStartTime));

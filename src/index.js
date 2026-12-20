@@ -212,7 +212,6 @@ client.once(Events.ClientReady, (c) => {
   const STANDARD_INTERVAL = 30_000; // 30s — player props
   const SLOW_INTERVAL = 30_000;    // 30s — card updates
   const AUTO_CLOSE_DELAY = 60 * 60_000; // 1 hour
-  const SITE_OWNER_ID = '1338301556973633577';
 
   // Parse event_start_time → YYYYMMDD for ESPN scoreboard lookup
   // Handles ISO dates and "Fri Apr 10 9:41 PM ET" human-readable format
@@ -1315,7 +1314,6 @@ client.once(Events.ClientReady, (c) => {
   // ── ESPN ID Retry Poller (every 15 min) ──
   // Re-attempts ESPN game ID resolution for bets that failed at creation time.
   // This handles advance bets placed before a game appears on ESPN's scoreboard.
-  const espnRetryAlerted = new Set(); // tracks bets already owner-alerted (in-memory, resets on restart)
   // Redraw the posted card so its tracking badge updates as soon as a game is matched
   const { refreshBetCard } = require('./services/betCardRefresh');
   const { matchBet } = require('./services/gameMatch');
@@ -1324,8 +1322,6 @@ client.once(Events.ClientReady, (c) => {
 
   setInterval(async () => {
     try {
-      const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60_000).toISOString();
-
       // ── Single bets with no ESPN game ID ──
       const { data: untrackedSingles } = await supa
         .from('bets')
@@ -1341,22 +1337,7 @@ client.once(Events.ClientReady, (c) => {
           if (resolved) {
             await supa.from('bets').update({ ...resolved.fix, espn_game_id: resolved.gameId }).eq('id', bet.id);
             await redrawCard(bet.id);
-            try {
-              const user = await client.users.fetch(bet.discord_id).catch(() => null);
-              if (user) await user.send(
-                `✅ **Now tracking your bet!** — \`${bet.slip_number}\`\nMatched to an ESPN game and will auto-close when it finishes.`
-              ).catch(() => {});
-            } catch {}
             console.log(`[ESPNRetry] Resolved ${bet.slip_number} → ${resolved.gameId}`);
-          } else if (!espnRetryAlerted.has(bet.id) && bet.created_at < fourHoursAgo) {
-            // Still untracked after 4+ hours — alert owner once
-            espnRetryAlerted.add(bet.id);
-            try {
-              const owner = await client.users.fetch(SITE_OWNER_ID).catch(() => null);
-              if (owner) await owner.send(
-                `🚨 **[TRACKING ALERT]** Bet \`${bet.slip_number}\` (${bet.sport}) has no ESPN game ID after 4+ hours.\nUser: <@${bet.discord_id}>\nPick: ${bet.pick}\nCreated: ${new Date(bet.created_at).toLocaleString()}`
-              ).catch(() => {});
-            } catch {}
           }
         } catch (e) {
           console.error(`[ESPNRetry] Error for ${bet.slip_number}:`, e.message);
@@ -1499,6 +1480,7 @@ client.once(Events.ClientReady, (c) => {
   require('./services/slipSweeper').start(client);
   require('./services/inviteSplashService').start(client);
   require('./services/stuckSlipWatch').start(client);
+  require('./services/propWatch').start(client);
   require('./services/parlayHunters').start(client);
   require('./services/lineBoards').start(client);
 

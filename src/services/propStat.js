@@ -53,6 +53,20 @@ async function fetchRoster(sport, teamId) {
   } catch { return null; }
 }
 
+/** Before the game: 'ok', 'missing' (on neither roster) or 'two' (a short name that fits several players) */
+async function checkPlayerName(item, summary, getRoster = fetchRoster) {
+  const kind = String(espn.ESPN_PATHS[item.sport] || '').split('/')[0];
+  const ids = [summary.home?.id, summary.away?.id].filter(Boolean);
+  if (!['football', 'basketball', 'hockey', 'baseball'].includes(kind) || ids.length < 2) return 'ok';
+  const rosters = await Promise.all(ids.map(id => getRoster(item.sport, id)));
+  if (rosters.some(r => !r)) return 'ok';
+  const name = normName(item.player_name), all = rosters.flat();
+  if (all.includes(name)) return 'ok';
+  const fits = all.filter(p => espn.playerNameMatches(item.player_name, p));
+  if (fits.length) return fits.length > 1 ? 'two' : 'ok';
+  return all.some(p => p.includes(name) || name.includes(p)) ? 'ok' : 'missing';
+}
+
 /** False only when both rosters loaded and neither has the name (most likely a typo on the slip) */
 async function onEitherRoster(sport, summary, playerName, getRoster) {
   const ids = [summary.home?.id, summary.away?.id].filter(Boolean);
@@ -182,6 +196,7 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
   const noted = (note) => ({ ...base, rawDisplay: note, note });
 
   if (isTeamUnit(item.player_name)) return noted('GRADED BY HAND');
+  if (item.period && item.period !== 'full_game') return noted('GRADED BY HAND'); // box scores are full game only
   if (!parsed || parsed.first || parsed.teamRace) return noted(parsed?.first ? 'GRADES ON THE FIRST SCORE' : 'NOT AUTO-TRACKED');
   if (!summary) return noted('STATS UNAVAILABLE');
   if (espn.ESPN_PATHS[item.sport]?.startsWith('soccer/')) return noted('NO LIVE STATS FOR SOCCER');
@@ -216,4 +231,4 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
   return { ...base, current, rawDisplay, statLine: formatStatLine(item.sport, stats, parsed) };
 }
 
-module.exports = { formatStatLine, getLivePropStat, isPlayerProp, isTeamUnit };
+module.exports = { checkPlayerName, formatStatLine, getLivePropStat, isPlayerProp, isTeamUnit };
