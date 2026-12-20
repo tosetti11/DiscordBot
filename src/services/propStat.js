@@ -28,7 +28,7 @@ const ROSTER_TTL = 60 * 60_000;
 const rosterCache = new Map();
 
 /** "SF 49ers D/ST" and the like are a team unit, not a player in the box score */
-const isTeamUnit = (name) => /\b(d\s*\/\s*st|dst|defense|special teams)\b/i.test(String(name || ''));
+const isTeamUnit = espn.isTeamDefense;
 
 const isPlayerProp = (item) => !!item?.player_name
   && (item.wager_type === 'prop' || item.bet_category === 'player_prop')
@@ -65,6 +65,15 @@ async function checkPlayerName(item, summary, getRoster = fetchRoster) {
   const fits = all.filter(p => espn.playerNameMatches(item.player_name, p));
   if (fits.length) return fits.length > 1 ? 'two' : 'ok';
   return all.some(p => p.includes(name) || name.includes(p)) ? 'ok' : 'missing';
+}
+
+/** Two players in one prop: the grader needs both teams' rosters to tell "didn't play" from "not in this game" */
+async function addTeamNames(item, summary, getRoster = fetchRoster) {
+  if (!summary || summary.teamNames || !espn.combinedPlayers(item.player_name)) return summary;
+  const ids = [summary.home?.id, summary.away?.id].filter(Boolean);
+  const rosters = await Promise.all(ids.map(id => getRoster(item.sport, id)));
+  if (rosters.length === 2 && rosters.every(Boolean)) summary.teamNames = rosters.flat();
+  return summary;
 }
 
 /** False only when both rosters loaded and neither has the name (most likely a typo on the slip) */
@@ -195,8 +204,16 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
   };
   const noted = (note) => ({ ...base, rawDisplay: note, note });
 
-  if (isTeamUnit(item.player_name)) return noted('GRADED BY HAND');
-  if (item.period && item.period !== 'full_game') return noted('GRADED BY HAND'); // box scores are full game only
+  await addTeamNames(item, summary, deps.getRoster);
+  const special = espn.readSpecialProp({ playerName: item.player_name, propDescription: item.prop_description, sport: item.sport, period: item.period, summary: summary || { state, players: {} } });
+  if (special) {
+    if (!special.parsed) return noted('GRADED BY HAND');
+    const p = special.parsed;
+    const shown = { ...base, stat: p.stat, label: STAT_SHORT_LABELS[p.espnKey] || p.stat.replace(/\b\w/g, c => c.toUpperCase()), line: p.line, direction: p.direction, statLine: special.statLine || null };
+    if (special.outcome) return { ...shown, rawDisplay: special.outcome === 'void' ? 'VOID, ONE DID NOT PLAY' : '— DID NOT PLAY' };
+    if (special.value == null) return { ...shown, rawDisplay: state === 'post' ? 'COULD NOT READ THE STAT' : 'WAITING ON STATS', note: state === 'post' ? 'COULD NOT READ THE STAT' : 'WAITING ON STATS' };
+    return { ...shown, current: special.value };
+  }
   if (!parsed || parsed.first || parsed.teamRace) return noted(parsed?.first ? 'GRADES ON THE FIRST SCORE' : 'NOT AUTO-TRACKED');
   if (!summary) return noted('STATS UNAVAILABLE');
   if (espn.ESPN_PATHS[item.sport]?.startsWith('soccer/')) return noted('NO LIVE STATS FOR SOCCER');
@@ -217,6 +234,7 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
   }
 
   let current, rawDisplay = null;
+  if (parsed.espnKey === 'passing_long' && stats.passing_long === undefined && parseFloat(stats.completions) > 0) return { ...noted('COULD NOT READ THE STAT'), statLine: formatStatLine(item.sport, stats, parsed) };
   if (parsed.espnKey.startsWith('sum:')) {
     current = parsed.espnKey.slice(4).split('+').reduce((total, key) => total + statValue(stats, key).value, 0);
   } else {
@@ -231,4 +249,4 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
   return { ...base, current, rawDisplay, statLine: formatStatLine(item.sport, stats, parsed) };
 }
 
-module.exports = { checkPlayerName, formatStatLine, getLivePropStat, isPlayerProp, isTeamUnit };
+module.exports = { addTeamNames, checkPlayerName, formatStatLine, getLivePropStat, isPlayerProp, isTeamUnit };

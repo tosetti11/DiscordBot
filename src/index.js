@@ -34,7 +34,13 @@ const courtPosts = require('./services/courtPosts');
 const rank = require('./commands/general/rank');
 const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
-const { getLivePropStat } = require('./services/propStat');
+const { getLivePropStat, addTeamNames } = require('./services/propStat');
+const settle = require('./services/settle');
+const slipNotes = require('./services/slipNotes');
+const { tellOwner } = require('./services/propWatch');
+
+const askForPayout = (client, bet) => tellOwner(client, `💵 **Payout needed** (only you see this)\n\`${bet.slip_number}\` from <@${bet.discord_id}> won, but a leg was pushed or voided and the slip didn't show odds for each leg, so I can't work out the new payout. Close it as **Cash Out** and type in what came back.`)
+  .catch(e => console.error('[LiveTracker] Payout DM failed:', e.message));
 
 // ── Scoreboard helpers ──
 function findPlayer(players, playerName) {
@@ -719,6 +725,9 @@ client.once(Events.ClientReady, (c) => {
         return summary;
       }
 
+      // ESPN's soccer scoreboard has no half scores; the game page does
+      const needsHalfScores = (i) => /half/.test(i.period || '') && String(espn.ESPN_PATHS[i.sport] || '').startsWith('soccer/');
+
       // ── Resolve single bets ──
       for (const bet of (openSingles || [])) {
         const game = allGames.find(g => g.id === bet.espn_game_id);
@@ -777,9 +786,9 @@ client.once(Events.ClientReady, (c) => {
 
         // Get summary if needed for props/HR/mlb_live
         let summary = null;
-        if (['prop', 'homerun'].includes(bet.wager_type)) {
+        if (['prop', 'homerun'].includes(bet.wager_type) || needsHalfScores(bet)) {
           summary = await getSummary(bet.sport, bet.espn_game_id);
-          summary = await getMlbStats(bet, summary);
+          summary = await addTeamNames(bet, await getMlbStats(bet, summary));
         }
 
         // Attach MLB play-by-play data for mlb_live AB/pitch bets
@@ -829,7 +838,7 @@ client.once(Events.ClientReady, (c) => {
               const emoji = result === 'win' ? '✅' : result === 'loss' ? '❌' : '🔄';
               const scoreText = `${game.away.abbreviation} ${game.away.score} — ${game.home.abbreviation} ${game.home.score}`;
               await user.send(
-                `🏁 **Game Over** — ${scoreText}\n${emoji} \`${bet.slip_number}\` looks like a **${result.toUpperCase()}**!\n> ${bet.pick}\n\n⏰ Auto-closing in 1 hour. Close manually with \`/closebet\` to override.`
+                `${result === 'void' ? '🚫 **Game called off**' : '🏁 **Game Over**'} — ${scoreText}\n${emoji} \`${bet.slip_number}\` looks like a **${result.toUpperCase()}**!\n> ${bet.pick}\n\n⏰ Auto-closing in 1 hour. Close manually with \`/closebet\` to override.`
               ).catch(() => {});
             }
           } catch (e) {}
@@ -874,9 +883,9 @@ client.once(Events.ClientReady, (c) => {
         if (game.state !== 'post' && !earlyResolveLeg) continue;
 
         let summary = null;
-        if (['prop', 'homerun'].includes(leg.wager_type)) {
+        if (['prop', 'homerun'].includes(leg.wager_type) || needsHalfScores(leg)) {
           summary = await getSummary(leg.sport, leg.espn_game_id);
-          summary = await getMlbStats(leg, summary);
+          summary = await addTeamNames(leg, await getMlbStats(leg, summary));
         }
 
         // Attach MLB play-by-play data for mlb_live AB/pitch legs
@@ -918,211 +927,57 @@ client.once(Events.ClientReady, (c) => {
         }
       }
 
-      // ── Resolve 2ball/3ball hole-score single bets ──
-      const { data: open2BallSingles } = await supa
-        .from('bets')
-        .select('*')
-        .eq('status', 'open')
-        .eq('bet_type', 'single')
-        .in('wager_type', ['2ball', '3ball'])
-        .not('match_player_a', 'is', null)
-        .not('golf_hole', 'is', null)
-        .is('auto_close_at', null);
-
-      for (const bet of (open2BallSingles || [])) {
+      // ── Golf 2-balls and 3-balls (a hole or a whole round) ──
+      const golfMatch = (q) => q.eq('status', 'open').in('wager_type', ['2ball', '3ball']).not('match_player_a', 'is', null);
+      const [{ data: golfSingles }, { data: golfLegs }] = await Promise.all([
+        golfMatch(supa.from('bets').select('*')).eq('bet_type', 'single').is('auto_close_at', null),
+        golfMatch(supa.from('parlay_legs').select('*')),
+      ]);
+      const golfItems = [...(golfSingles || []), ...(golfLegs || []).map(l => ({ ...l, isLeg: true }))];
+      for (const item of golfItems) {
         try {
-          const mpData = await espn.getGolf2BallLive({
-            playerA: bet.match_player_a, playerA2: bet.match_player_a2 || null,
-            playerB: bet.match_player_b, playerB2: bet.match_player_b2 || null,
-            playerC: bet.match_player_c || null, roundNum: bet.golf_round || null,
-            holeNum: bet.golf_hole || null,
+          const mp = await espn.getGolf2BallLive({
+            playerA: item.match_player_a, playerA2: item.match_player_a2 || null,
+            playerB: item.match_player_b, playerB2: item.match_player_b2 || null,
+            playerC: item.match_player_c || null, roundNum: item.golf_round || null, holeNum: item.golf_hole || null,
           });
-          if (!mpData || mpData.overallStatus !== 'post') continue;
+          const grade = settle.gradeGolfMatch(item, mp);
+          if (!grade) continue;
+          const bet = item.isLeg ? await db.getBet(item.bet_id) : item;
+          if (!bet || bet.status !== 'open') continue;
 
-          // Hole-score bet: only resolve when the specific hole is complete
-          if (!mpData.holeMode || !mpData.holeData) continue;
-          const { holeWinner } = mpData.holeData;
-          if (holeWinner === null) continue; // hole not yet complete
-          const isTieBet = bet.team_a === 'Tie';
-          let result = null;
-          if (holeWinner === 'tie') result = isTieBet ? 'win' : 'push';
-          else if (!isTieBet && holeWinner === 'A') result = 'win';
-          else result = 'loss';
-
-          if (result) {
-            const autoCloseAt = new Date(Date.now() + AUTO_CLOSE_DELAY).toISOString();
-            const noteHole = bet.golf_hole ? ` (Hole ${bet.golf_hole})` : '';
-            await supa.from('bets').update({
-              auto_close_at: autoCloseAt,
-              result_note: `Auto-resolved: ${result}${noteHole}`,
-            }).eq('id', bet.id);
-            try {
-              const user = await client.users.fetch(bet.discord_id).catch(() => null);
-              if (user) {
-                const emoji = result === 'win' ? '✅' : result === 'loss' ? '❌' : '🔄';
-                const holeLabel = bet.golf_hole ? `Hole ${bet.golf_hole}` : 'Round';
-                const scoreA = mpData.holeMode ? mpData.holeData.holeA : mpData.groupA.roundScore;
-                const scoreB = mpData.holeMode ? mpData.holeData.holeB : mpData.groupB.roundScore;
-                await user.send(
-                  `⛳ **${holeLabel} Complete** — ${mpData.groupA.displayName} (${scoreA}) vs ${mpData.groupB.displayName} (${scoreB})\n${emoji} \`${bet.slip_number}\` looks like a **${result.toUpperCase()}**!\n> ${bet.pick}\n\n⏰ Auto-closing in 1 hour.`
-                ).catch(() => {});
+          let result = grade.result, returned = null, book = null;
+          if (grade.tied) {
+            // A 3-ball tie pays by the sportsbook's own rule, so the book has to be known
+            book = slipNotes.getBook(bet.id);
+            if (!settle.DEAD_HEAT_BOOKS.includes(book)) {
+              if (slipNotes.firstTime(`tie:${item.id}`)) {
+                await tellOwner(client, `⛳ **3-ball tie** (only you see this)\n\`${bet.slip_number}\`: ${item.pick} tied with ${grade.tied - 1} other golfer${grade.tied > 2 ? 's' : ''} for the lead. ${book ? `I don't have ${book}'s tie rule` : "I don't know which sportsbook it came from"}, so please close this one by hand.`)
+                  .catch(e => console.error('[LiveTracker] Tie DM failed:', e.message));
               }
-            } catch {}
-            console.log(`[LiveTracker] 2ball/3ball bet ${bet.slip_number} auto-resolved: ${result}`);
-          }
-        } catch (e) {
-          console.error('[LiveTracker] 2ball auto-resolve error:', e.message);
-        }
-      }
-
-      // ── Resolve 2ball/3ball hole-score parlay legs ──
-      const { data: open2BallLegs } = await supa
-        .from('parlay_legs')
-        .select('*')
-        .eq('status', 'open')
-        .in('wager_type', ['2ball', '3ball'])
-        .not('match_player_a', 'is', null)
-        .not('golf_hole', 'is', null);
-
-      for (const leg of (open2BallLegs || [])) {
-        try {
-          const mpData = await espn.getGolf2BallLive({
-            playerA: leg.match_player_a, playerA2: leg.match_player_a2 || null,
-            playerB: leg.match_player_b, playerB2: leg.match_player_b2 || null,
-            playerC: leg.match_player_c || null, roundNum: leg.golf_round || null,
-            holeNum: leg.golf_hole || null,
-          });
-          if (!mpData || mpData.overallStatus !== 'post') continue;
-
-          // Hole-score leg: only resolve when the specific hole is complete
-          if (!mpData.holeMode || !mpData.holeData) continue;
-          const { holeWinner } = mpData.holeData;
-          if (holeWinner === null) continue;
-          const isTieBet = leg.team_a === 'Tie';
-          let result = null;
-          if (holeWinner === 'tie') result = isTieBet ? 'win' : 'push';
-          else if (!isTieBet && holeWinner === 'A') result = 'win';
-          else result = 'loss';
-
-          if (result) {
-            await db.updateParlayLegStatus(leg.id, result);
-            parlayBetsToCheck.add(leg.bet_id);
-            console.log(`[LiveTracker] 2ball parlay leg ${leg.id} resolved: ${result}`);
-          }
-        } catch (e) {
-          console.error('[LiveTracker] 2ball parlay leg error:', e.message);
-        }
-      }
-
-      // ── Resolve 2ball/3ball ROUND-level single bets (no specific hole) ──
-      const { data: openRound2BallSingles } = await supa
-        .from('bets')
-        .select('*')
-        .eq('status', 'open')
-        .eq('bet_type', 'single')
-        .in('wager_type', ['2ball', '3ball'])
-        .not('match_player_a', 'is', null)
-        .is('golf_hole', null)
-        .is('auto_close_at', null);
-
-      for (const bet of (openRound2BallSingles || [])) {
-        try {
-          const mpData = await espn.getGolf2BallLive({
-            playerA: bet.match_player_a, playerA2: bet.match_player_a2 || null,
-            playerB: bet.match_player_b, playerB2: bet.match_player_b2 || null,
-            playerC: bet.match_player_c || null, roundNum: bet.golf_round || null,
-          });
-          if (!mpData || mpData.overallStatus !== 'post') continue;
-
-          // Round-level bet: resolve when round is complete using round scores (lower = better)
-          const scoreA = mpData.groupA.roundScore;
-          const scoreB = mpData.groupB.roundScore;
-          if (scoreA == null || scoreB == null) continue;
-
-          const isTieBet = bet.team_a === 'Tie';
-          let result = null;
-          if (scoreA === scoreB) {
-            result = isTieBet ? 'win' : 'push';
-          } else if (!isTieBet) {
-            if (mpData.is3Ball) {
-              const scoreC = mpData.groupC?.roundScore ?? mpData.groupB.roundScore;
-              const minScore = Math.min(scoreA, scoreB, scoreC ?? Infinity);
-              result = scoreA === minScore ? 'win' : 'loss';
-            } else {
-              result = scoreA < scoreB ? 'win' : 'loss';
+              continue;
             }
-          } else {
-            result = 'loss'; // Tie bet but scores differ
+            if (item.isLeg) { if (!slipNotes.setTie(item.id, grade.tied)) continue; result = 'win'; }
+            else { result = 'cashout'; returned = settle.deadHeatReturn(bet.units, bet.odds_american, grade.tied); }
           }
 
-          if (result) {
-            const autoCloseAt = new Date(Date.now() + AUTO_CLOSE_DELAY).toISOString();
-            const roundLabel = bet.golf_round ? `Round ${bet.golf_round}` : 'Round';
-            await supa.from('bets').update({
-              auto_close_at: autoCloseAt,
-              result_note: `Auto-resolved: ${result} (${roundLabel} scores: A=${scoreA}, B=${scoreB})`,
-            }).eq('id', bet.id);
-            try {
-              const user = await client.users.fetch(bet.discord_id).catch(() => null);
-              if (user) {
-                const emoji = result === 'win' ? '✅' : result === 'loss' ? '❌' : '🔄';
-                await user.send(
-                  `⛳ **${roundLabel} Complete** — ${mpData.groupA.displayName} (${scoreA > 0 ? '+' : ''}${scoreA}) vs ${mpData.groupB.displayName} (${scoreB > 0 ? '+' : ''}${scoreB})\n${emoji} \`${bet.slip_number}\` looks like a **${result.toUpperCase()}**!\n> ${bet.pick}\n\n⏰ Auto-closing in 1 hour.`
-                ).catch(() => {});
-              }
-            } catch {}
-            console.log(`[LiveTracker] Round 2ball/3ball ${bet.slip_number} auto-resolved: ${result}`);
+          if (item.isLeg) {
+            await db.updateParlayLegStatus(item.id, result);
+            parlayBetsToCheck.add(item.bet_id);
+            console.log(`[LiveTracker] Golf match leg ${item.id} resolved: ${result}${grade.tied ? ` (tied ${grade.tied}, ${book})` : ''}`);
+            continue;
           }
+          await supa.from('bets').update({
+            auto_close_at: new Date(Date.now() + AUTO_CLOSE_DELAY).toISOString(),
+            result_note: returned == null ? `Auto-resolved: ${result}` : `Auto-resolved: cashout, returns ${returned}u (${grade.tied}-way tie)`,
+          }).eq('id', bet.id);
+          const user = await client.users.fetch(bet.discord_id).catch(() => null);
+          const emoji = result === 'win' ? '✅' : result === 'loss' ? '❌' : '🔄';
+          const verdict = returned == null ? `looks like a **${result.toUpperCase()}**!` : `**tied for the lead**. You get ${returned}u back on your ${bet.units}u.`;
+          await user?.send(`⛳ **${item.golf_hole ? `Hole ${item.golf_hole}` : 'Round'} Complete**\n${emoji} \`${bet.slip_number}\` ${verdict}\n> ${bet.pick}\n\n⏰ Auto-closing in 1 hour.`).catch(() => {});
+          console.log(`[LiveTracker] Golf match ${bet.slip_number} auto-resolved: ${result}${returned == null ? '' : ` returns ${returned}u (${book})`}`);
         } catch (e) {
-          console.error('[LiveTracker] Round 2ball auto-resolve error:', e.message);
-        }
-      }
-
-      // ── Resolve 2ball/3ball ROUND-level parlay legs (no specific hole) ──
-      const { data: openRound2BallLegs } = await supa
-        .from('parlay_legs')
-        .select('*')
-        .eq('status', 'open')
-        .in('wager_type', ['2ball', '3ball'])
-        .not('match_player_a', 'is', null)
-        .is('golf_hole', null);
-
-      for (const leg of (openRound2BallLegs || [])) {
-        try {
-          const mpData = await espn.getGolf2BallLive({
-            playerA: leg.match_player_a, playerA2: leg.match_player_a2 || null,
-            playerB: leg.match_player_b, playerB2: leg.match_player_b2 || null,
-            playerC: leg.match_player_c || null, roundNum: leg.golf_round || null,
-          });
-          if (!mpData || mpData.overallStatus !== 'post') continue;
-
-          const scoreA = mpData.groupA.roundScore;
-          const scoreB = mpData.groupB.roundScore;
-          if (scoreA == null || scoreB == null) continue;
-
-          const isTieBet = leg.team_a === 'Tie';
-          let result = null;
-          if (scoreA === scoreB) {
-            result = isTieBet ? 'win' : 'push';
-          } else if (!isTieBet) {
-            if (mpData.is3Ball) {
-              const scoreC = mpData.groupC?.roundScore ?? null;
-              const minScore = Math.min(scoreA, scoreB, scoreC ?? Infinity);
-              result = scoreA === minScore ? 'win' : 'loss';
-            } else {
-              result = scoreA < scoreB ? 'win' : 'loss';
-            }
-          } else {
-            result = 'loss';
-          }
-
-          if (result) {
-            await db.updateParlayLegStatus(leg.id, result);
-            parlayBetsToCheck.add(leg.bet_id);
-            console.log(`[LiveTracker] Round 2ball parlay leg ${leg.id} resolved: ${result}`);
-          }
-        } catch (e) {
-          console.error('[LiveTracker] Round 2ball parlay leg error:', e.message);
+          console.error('[LiveTracker] Golf match error:', e.message);
         }
       }
 
@@ -1136,22 +991,20 @@ client.once(Events.ClientReady, (c) => {
           const allResolved = legs.every(l => l.status !== 'open');
           if (!allResolved) continue;
 
-          // Determine overall parlay result
-          const hasLoss = legs.some(l => l.status === 'loss');
-          const allWinOrPush = legs.every(l => l.status === 'win' || l.status === 'push');
-          const allVoid = legs.every(l => l.status === 'void');
-
-          let parlayResult;
-          if (hasLoss) parlayResult = 'loss';
-          else if (allVoid) parlayResult = 'void';
-          else if (allWinOrPush) parlayResult = 'win';
-          else parlayResult = 'loss'; // Shouldn't hit but safety
+          // A pushed or voided leg drops out and the ticket pays on the rest
+          const settled = settle.settleTicket(bet, slipNotes.getTies());
+          if (!settled) continue;
+          if (settled.needsPayout) {
+            if (slipNotes.firstTime(`payout:${bet.id}`)) await askForPayout(client, bet);
+            continue;
+          }
+          const parlayResult = settled.status;
 
           // Set auto-close timer
           const autoCloseAt = new Date(Date.now() + AUTO_CLOSE_DELAY).toISOString();
           await supa.from('bets').update({
             auto_close_at: autoCloseAt,
-            result_note: `Auto-resolved: ${parlayResult} (all ${legs.length} legs resolved)`,
+            result_note: `Auto-resolved: ${parlayResult} (all ${legs.length} legs resolved)${settled.note ? `. ${settled.note}` : ''}`,
           }).eq('id', betId);
 
           // Notify user
@@ -1164,7 +1017,7 @@ client.once(Events.ClientReady, (c) => {
                 return `${le} ${l.pick}`;
               }).join('\n');
               await user.send(
-                `🏁 **All Legs Complete** — \`${bet.slip_number}\`\n${emoji} Parlay looks like a **${parlayResult.toUpperCase()}**!\n\n${legSummary}\n\n⏰ Auto-closing in 1 hour. Close manually with \`/closebet\` to override.`
+                `🏁 **All Legs Complete** — \`${bet.slip_number}\`\n${emoji} Parlay ${settled.returned != null ? `pays back **${settled.returned}u**. ${settled.note}` : `looks like a **${parlayResult.toUpperCase()}**!${settled.note ? ` (${settled.note})` : ''}`}\n\n${legSummary}\n\n⏰ Auto-closing in 1 hour. Close manually with \`/closebet\` to override.`
               ).catch(() => {});
             }
           } catch (e) {}
@@ -1196,26 +1049,29 @@ client.once(Events.ClientReady, (c) => {
 
       for (const bet of pendingBets) {
         try {
-          let result;
+          let result, returned = null;
           if (bet.bet_type === 'parlay') {
-            const legs = bet.parlay_legs || [];
-            const hasLoss = legs.some(l => l.status === 'loss');
-            const allWinOrPush = legs.every(l => l.status === 'win' || l.status === 'push');
-            const allVoid = legs.every(l => l.status === 'void');
-            if (hasLoss) result = 'loss';
-            else if (allVoid) result = 'void';
-            else if (allWinOrPush) result = 'win';
-            else result = 'loss';
+            const settled = settle.settleTicket(bet, slipNotes.getTies());
+            if (settled?.needsPayout) {
+              await supa.from('bets').update({ auto_close_at: null }).eq('id', bet.id);
+              if (slipNotes.firstTime(`payout:${bet.id}`)) await askForPayout(client, bet);
+              continue;
+            }
+            result = settled?.status || null;
+            returned = settled?.returned ?? null;
           } else {
             // Single bet — parse result from result_note
             const match = bet.result_note?.match(/Auto-resolved: (\w+)/);
             result = match?.[1] || null;
+            returned = parseFloat(bet.result_note?.match(/returns ([\d.]+)u/)?.[1]);
+            if (isNaN(returned)) returned = null;
+            if (result === 'cashout' && returned == null) result = null; // never close a part payment without its amount
           }
 
           if (!result) continue;
 
           // Close the bet
-          await db.closeBet(bet.id, result, bet.result_note);
+          await db.closeBet(bet.id, result, bet.result_note, returned);
 
           // Close any remaining open parlay legs with same status
           if (bet.bet_type === 'parlay') {

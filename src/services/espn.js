@@ -5,6 +5,7 @@
  */
 
 const { findGolfer } = require('../utils/golfScores');
+const playStats = require('./playStats');
 
 // ── Sport-to-ESPN path mapping ──
 const ESPN_PATHS = {
@@ -36,8 +37,8 @@ const ESPN_PATHS = {
   mma: 'mma/ufc',
   ufc: 'mma/ufc',
   // Tennis
-  tennis_atp: 'tennis',
-  tennis_wta: 'tennis',
+  tennis_atp: 'tennis/atp',
+  tennis_wta: 'tennis/wta',
   // Obscure leagues (ESPN has no KBO/NPB feed, so those stay manual)
   nbl: 'basketball/nbl',
   fiba: 'basketball/fiba',
@@ -142,6 +143,7 @@ function setCache(key, data) {
 async function getTodaysGames(sport, dateStr) {
   const espnPath = ESPN_PATHS[sport];
   if (!espnPath) return [];
+  if (espnPath.startsWith('tennis/')) return getTennisMatches(sport, dateStr);
 
   const today = dateStr || new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
   
@@ -216,6 +218,7 @@ async function getTodaysGames(sport, dateStr) {
         // Game status
         state: statusType.state || 'pre',     // 'pre', 'in', 'post'
         completed: statusType.completed || false,
+        status: statusType.name || '',
         period: status.period || 0,
         clock: status.displayClock || '',
         detail: statusType.shortDetail || statusType.detail || '',
@@ -241,6 +244,56 @@ async function getTodaysGames(sport, dateStr) {
   } catch (err) {
     console.error(`[ESPN] Scoreboard fetch error (${sport}):`, err.message);
     return Object.assign([], { failed: true }); // empty, but not the same as a day with no games
+  }
+}
+
+/**
+ * Tennis: ESPN lists a whole tournament at once, so keep the matches that start on the day asked for.
+ * The score is sets won; linescores hold the games in each set.
+ */
+async function getTennisMatches(sport, dateStr) {
+  const etDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
+  const day = dateStr || etDay(Date.now());
+  const cacheKey = `tennis:${sport}:${day}`;
+  const cached = getCached(cacheKey, SCOREBOARD_TTL);
+  if (cached) return cached;
+  try {
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${ESPN_PATHS[sport]}/scoreboard?dates=${day}`);
+    if (!res.ok) throw new Error(`ESPN API ${res.status}`);
+    const json = await res.json();
+    const otherTour = sport === 'tennis_atp' ? /^womens/ : /^mens/; // slams list both tours
+    const matches = [];
+    for (const event of json.events || []) {
+      for (const group of event.groupings || []) {
+        if (otherTour.test(group.grouping?.slug || '')) continue;
+        for (const c of group.competitions || []) {
+          if (!c.date || etDay(c.date) !== day) continue;
+          const type = c.status?.type || {};
+          const side = (x) => {
+            const who = x?.athlete || x?.roster || {};
+            return {
+              id: x?.id, name: who.displayName || '', abbreviation: '', shortName: who.shortName || who.shortDisplayName || who.displayName || '',
+              location: '', score: (x?.linescores || []).filter(s => s.winner).length, record: '', winner: !!x?.winner,
+            };
+          };
+          const homeC = c.competitors?.find(x => x.homeAway === 'home') || c.competitors?.[0];
+          const awayC = c.competitors?.find(x => x !== homeC);
+          const home = side(homeC), away = side(awayC);
+          if (!home.name || !away.name || /\bTBD\b/.test(home.name + away.name)) continue;
+          matches.push({
+            id: c.id, sport, name: `${away.name} vs ${home.name}`, shortName: `${away.shortName} vs ${home.shortName}`, startTime: c.date,
+            home, away, state: type.state || 'pre', completed: type.completed || false, status: type.name || '', period: c.status?.period || 0,
+            clock: '', detail: type.shortDetail || type.detail || '', broadcast: c.broadcast || '', odds: null, doubles: /doubles/.test(group.grouping?.slug || ''),
+            linescores: { home: homeC?.linescores || [], away: awayC?.linescores || [] }, _raw: { competitions: [c] },
+          });
+        }
+      }
+    }
+    setCache(cacheKey, matches);
+    return matches;
+  } catch (err) {
+    console.error(`[ESPN] Tennis fetch error (${sport}):`, err.message);
+    return Object.assign([], { failed: true });
   }
 }
 
@@ -341,7 +394,7 @@ function extractScoring(espnPath, json) {
     for (const p of json.scoringPlays || []) {
       addScore(p);
       const type = p.type?.text || '';
-      if (!/touchdown/i.test(type)) continue;
+      if (!/touchdown/i.test(type) && !/\d+ yds? (?:pass|run|rush|[a-z ]*return|fumble recovery)/i.test(p.text || '')) continue;
       const m = String(p.text || '').match(/^(.+?)\s+\d+\s*Yd/i);
       events.push({ kind: 'td', scorer: m ? m[1].trim() : null, teamId: p.team?.id || null, special: /return|recovery/i.test(type) || /return|recovery/i.test(p.text || '') });
     }
@@ -448,6 +501,8 @@ function resolveTeamRace({ race, backed, teamA, teamB, game, summary }) {
   return winner === side ? 'win' : 'loss';
 }
 
+const halftimeSince = new Map(); // football gameId → when halftime was first seen
+
 /**
  * Get detailed game summary with box score + player stats
  * @param {string} sport - Our internal sport value
@@ -457,7 +512,7 @@ function resolveTeamRace({ race, backed, teamA, teamB, game, summary }) {
 async function getGameSummary(sport, gameId) {
   const espnPath = ESPN_PATHS[sport];
   // ESPN has no summary page for golf; golf is scored from the leaderboard instead
-  if (!espnPath || sport.startsWith('golf')) return null;
+  if (!espnPath || sport.startsWith('golf') || espnPath.startsWith('tennis/')) return null;
 
   const url = `https://site.api.espn.com/apis/site/v2/sports/${espnPath}/summary?event=${gameId}`;
 
@@ -501,6 +556,7 @@ async function getGameSummary(sport, gameId) {
       };
       game.state = header.status?.type?.state || 'pre';
       game.completed = header.status?.type?.completed || false;
+      game.status = header.status?.type?.name || '';
       game.period = header.status?.period || 0;
       game.clock = header.status?.displayClock || '';
       game.detail = header.status?.type?.shortDetail || '';
@@ -570,6 +626,15 @@ async function getGameSummary(sport, gameId) {
 
     // Who scored, in order (first TD / goal / basket bets)
     game.scoring = extractScoring(espnPath, json);
+    if (espnPath.startsWith('basketball/')) game.byPeriod = playStats.basketballByPeriod(json);
+    if (espnPath.startsWith('football/')) {
+      game.dst = playStats.dstTouchdowns(json, game.players);
+      playStats.addLongestCompletion(json, game.players);
+      // At halftime the box score is exactly the first half. Give ESPN a few minutes to finish it.
+      if (game.status !== 'STATUS_HALFTIME') halftimeSince.delete(gameId);
+      else if (!halftimeSince.has(gameId)) halftimeSince.set(gameId, Date.now());
+      game.halftimeMs = halftimeSince.has(gameId) ? Date.now() - halftimeSince.get(gameId) : null;
+    }
 
     // Capture linescores for period-based resolution
     const headerHome = header?.competitors?.find(c => c.homeAway === 'home');
@@ -782,12 +847,16 @@ const BASKETBALL_STATS = {
   'field goals': 'fg', 'field goals made': 'fg', 'free throws': 'ft', 'free throws made': 'ft', 'minutes': 'min',
   'offensive rebounds': 'oreb', 'defensive rebounds': 'dreb', 'stocks': 'sum:stl+blk',
 };
+// Yards with no kind given means rushing + receiving, for a quarterback too. Passing yards have to say passing.
+const FOOTBALL_STATS = {
+  'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long',
+  'longest completion': 'passing_long', 'longest completions': 'passing_long', 'longest passing': 'passing_long', 'longest passing completions': 'passing_long',
+  'fumbles': 'fumbles', 'fumbles lost': 'fumbles_lost', 'yards': 'sum:rushing_yds+receiving_yds',
+};
 const SPORT_STAT_OVERRIDES = {
   nba: BASKETBALL_STATS, wnba: BASKETBALL_STATS, ncaa_mbb: BASKETBALL_STATS, ncaa_wbb: BASKETBALL_STATS,
   nhl: { 'assists': 'a', 'blocks': 'bs', 'hits': 'ht', 'points': 'pts' },
-  nfl: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
-  ncaa_football: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
-  cfb: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
+  nfl: FOOTBALL_STATS, ncaa_football: FOOTBALL_STATS, cfb: FOOTBALL_STATS,
   // batting_ keys: for a two-way player the plain ones hold his pitching line
   mlb: { 'hits': 'batting_h', 'home runs': 'batting_hr', 'rbis': 'batting_rbi', 'runs': 'batting_r', 'hrr': 'sum:batting_h+batting_r+batting_rbi', 'walks allowed': 'pitching_bb', 'stolen base': 'stolenBases', 'total base': 'totalBases', 'earned run': 'er', 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
 };
@@ -811,6 +880,8 @@ const COMPUTED_STATS = {
     const ip = parseFloat(stats.ip);
     return Number.isFinite(ip) ? Math.floor(ip) * 3 + Math.round((ip % 1) * 10) : null;
   },
+  // ESPN only lists a player under fumbles once he has one
+  'fumbles': (stats) => parseFloat(stats.fumbles_fum) || 0,
   'anytime_td': (stats) => {
     // Football: sum of all scoring TDs (rushing + receiving + return TDs, NOT passing TDs)
     let total = 0;
@@ -835,7 +906,7 @@ const STAT_WORDS = {
   rush: 'rushing', rushes: 'rushing', pass: 'passing', passes: 'passing', rec: 'receiving', receive: 'receiving', att: 'attempts', atts: 'attempts', attempt: 'attempts',
   recs: 'receptions', reception: 'receptions', catches: 'receptions', comp: 'completions', comps: 'completions', completion: 'completions',
   ints: 'interceptions', int: 'interceptions', interception: 'interceptions', carry: 'carries', target: 'targets', tackle: 'tackles', sack: 'sacks',
-  point: 'points', rebound: 'rebounds', assist: 'assists', steal: 'steals', block: 'blocks', three: 'threes', turnover: 'turnovers',
+  fumble: 'fumbles', point: 'points', rebound: 'rebounds', assist: 'assists', steal: 'steals', block: 'blocks', three: 'threes', turnover: 'turnovers',
   ks: 'strikeouts', so: 'strikeouts', strikeout: 'strikeouts', hit: 'hits', hr: 'home runs', hrs: 'home runs', homer: 'home runs', homers: 'home runs',
   rbi: 'rbis', run: 'runs', walk: 'walks', tb: 'total bases', sb: 'stolen bases', double: 'doubles', triple: 'triples',
   goal: 'goals', save: 'saves', shot: 'shots', sog: 'shots on goal', fgs: 'field goals made', fg: 'field goals made',
@@ -872,7 +943,7 @@ function resolveStatKey(raw, overrides = {}) {
   const look = (t) => { for (const a of [STAT_ABBR[t] || t, plainStatName(t)]) if (overrides[a] || STAT_MAP[a]) return overrides[a] || STAT_MAP[a]; return null; };
   const one = (t) => look(COMBO_ONLY[t] || t);
   const parts = n.split(/\s*(?:\+|&|\band\b)\s*/).filter(Boolean);
-  if (parts.length > 1) { const keys = parts.map(one); return keys.every(Boolean) ? 'sum:' + keys.join('+') : null; }
+  if (parts.length > 1) { const keys = parts.map(one); return keys.every(Boolean) ? 'sum:' + keys.map(k => k.replace(/^sum:/, '')).join('+') : null; }
   // Already a box score key ("k", "pts")? Anything else is not understood: say so, never read it as 0
   const isKey = Object.values(overrides).includes(n) || Object.values(STAT_MAP).includes(n) || COMPUTED_STATS[n] || MLB_API_STATS.has(n);
   // House rule: "60+ rushing", "250+ pass", "40+ receiving" with nothing after it is yards. Never inside a combo.
@@ -1042,6 +1113,7 @@ function boxScoreHasStat(players, espnKey) {
   if (espnKey === 'double_double' || espnKey === 'triple_double') return all.some(st => st.pts !== undefined && st.reb !== undefined);
   if (espnKey === 'pitching_outs') return all.some(st => st.ip !== undefined);
   if (espnKey === 'anytime_td') return all.some(st => Object.keys(st).some(k => k.endsWith('_td')));
+  if (espnKey === 'fumbles' || espnKey === 'fumbles_lost') return all.some(st => st.rushing_yds !== undefined || st.receiving_yds !== undefined);
   if (espnKey === 'pts') return all.some(st => st.pts !== undefined || st.g !== undefined);
   return all.some(st => st[espnKey] !== undefined);
 }
@@ -1050,12 +1122,14 @@ function boxScoreHasStat(players, espnKey) {
  * True when a player prop is on an ESPN-tracked sport but its wording isn't one the grader understands,
  * so it will never grade on its own and a person has to close it.
  */
-function needsManualGrade(sport, betCategory, propDescription, playerName) {
+function needsManualGrade(sport, betCategory, propDescription, playerName, period) {
   if (betCategory !== 'player_prop' || !propDescription || !ESPN_SUPPORTED.has(sport)) return false;
+  const special = readSpecialProp({ playerName, propDescription, sport, period });
+  if (special) return !special.parsed;
   const parsed = parsePropDescription(propDescription, sport, playerName);
   if (!parsed) return true;
   if (parsed.teamRace || parsed.first) return false;
-  if (ESPN_PATHS[sport]?.startsWith('soccer/')) return true; // ESPN gives no soccer player stats
+  if (/^(soccer|tennis)\//.test(ESPN_PATHS[sport] || '')) return true; // ESPN gives no soccer player stats
   const known = new Set([...Object.values(STAT_MAP), ...Object.values(SPORT_STAT_OVERRIDES[sport] || {}), ...Object.keys(COMPUTED_STATS), ...MLB_API_STATS, ...GOLF_STATS]);
   const keys = parsed.espnKey.startsWith('sum:') ? parsed.espnKey.slice(4).split('+') : [parsed.espnKey];
   return !keys.every(k => known.has(k));
@@ -1196,13 +1270,16 @@ async function resolveGameId(sport, teamA, teamB, eventStartTime) {
   return null;
 }
 
+const playsHalves = (sport) => sport === 'cbb' || sport === 'ncaa_mbb' || String(ESPN_PATHS[sport] || '').startsWith('soccer/');
+const isCalledOff = (game) => /POSTPONED|CANCELL?ED|ABANDONED|WALKOVER/.test(game?.status || '');
+
 /**
  * Get scores for a specific period/quarter from linescore data.
  * @param {Object} game - Game object with linescores
  * @param {string} period - Period key (full_game, 1st_quarter, 1st_half, etc.)
  * @returns {Object|null} { home, away } scores for the period
  */
-function getPeriodScores(game, period) {
+function getPeriodScores(game, period, sport) {
   if (!period || period === 'full_game') {
     return { home: game.home?.score ?? 0, away: game.away?.score ?? 0 };
   }
@@ -1217,6 +1294,7 @@ function getPeriodScores(game, period) {
     '3rd_quarter': [2],
     '4th_quarter': [3],
     '1st_half': [0, 1],
+    '1st_set': [0],
     '1st_period': [0],
     '2nd_period': [1],
     '3rd_period': [2],
@@ -1229,16 +1307,20 @@ function getPeriodScores(game, period) {
     '5th_inning': [4],
   };
 
-  let indices = PERIOD_INDICES[period];
+  // Men's college basketball and soccer play two halves, not four quarters
+  const halves = playsHalves(sport || game.sport);
+  if (halves && /quarter/.test(period)) return null;
+  let indices = halves && period === '1st_half' ? [0] : PERIOD_INDICES[period];
 
   // 2nd_half: index 2 through end (includes OT)
   if (period === '2nd_half') {
     const maxLen = Math.max(linescores.home?.length || 0, linescores.away?.length || 0);
     indices = [];
-    for (let i = 2; i < maxLen; i++) indices.push(i);
+    for (let i = halves ? 1 : 2; i < maxLen; i++) indices.push(i);
   }
 
   if (!indices || !indices.length) return null;
+  if (indices.some(i => !linescores.home?.[i] && !linescores.away?.[i])) return null; // that part hasn't been played
 
   const sumScores = (ls, idxs) => idxs.reduce((sum, i) => {
     return sum + (parseFloat(ls?.[i]?.displayValue || ls?.[i]?.value || '0') || 0);
@@ -1250,6 +1332,146 @@ function getPeriodScores(game, period) {
   };
 }
 
+/** Win, loss or push against a line. Before it is settled, only a line already passed can be graded. */
+function gradeLine({ direction, line }, value, settled) {
+  if (value > line) return direction === 'over' ? 'win' : 'loss';
+  if (!settled) return null;
+  if (value < line) return direction === 'over' ? 'loss' : 'win';
+  return 'push';
+}
+
+/** Round totals: the .5 is the halfway point of the round, so Over 2.5 needs the fight to pass 2:30 of round 3 */
+function gradeFightRounds(game, line, isOver) {
+  const clock = String(game.fightClock || '').match(/^(\d+):(\d\d)$/);
+  if (game.state !== 'post' || !game.fightRound || !clock || isNaN(line)) return null;
+  const seconds = Number(clock[1]) * 60 + Number(clock[2]);
+  if (!game.home?.score && !game.away?.score && seconds < 300) return null; // stopped with no winner: a no contest
+  return gradeLine({ direction: isOver ? 'over' : 'under', line }, game.fightRound - 1 + seconds / 300, true);
+}
+
+/**
+ * Games (or sets) for a tennis spread or total. A line of 1.5 or 2.5 could mean sets or games,
+ * so unless the slip says which, a person decides.
+ */
+function tennisGames(game, period, wagerType, line, pick) {
+  const ls = getLinescores(game);
+  if (!ls?.home?.length || isNaN(line) || game.state !== 'post') return null;
+  const saysSets = /\bsets?\b/i.test(String(pick || '').replace(/1st set|\(1S\)/i, '')), saysGames = /\bgames?\b/i.test(pick || '');
+  const total = wagerType !== 'spread';
+  const full = !period || period === 'full_game';
+  if (full && (saysSets || (total && line <= 5.5 && !saysGames))) return { home: game.home.score, away: game.away.score };
+  if (full && !total && Math.abs(line) < 3 && !saysGames) return null;
+  if (full && game.doubles) return null; // a match tiebreak is counted differently from book to book
+  const sets = full ? ls.home.map((_, i) => i) : [0];
+  const sum = (side) => sets.reduce((t, i) => t + (Number(ls[side]?.[i]?.value ?? ls[side]?.[i]?.displayValue) || 0), 0);
+  return { home: sum('home'), away: sum('away') };
+}
+
+const DST_NAME = /\b(d\s*\/\s*st|dst|defen[cs]e|special teams)\b/i;
+const isTeamDefense = (name) => DST_NAME.test(String(name || ''));
+/** "Skenes / Peralta" → both names; anything that isn't two or more people → null */
+function combinedPlayers(name) {
+  if (!name || isTeamDefense(name)) return null;
+  const parts = String(name).split(/\s*(?:\/|&|\+|\band\b)\s*/i).map(s => s.trim()).filter(Boolean);
+  return parts.length > 1 && parts.every(p => p.replace(/[^a-z]/gi, '').length >= 3) ? parts : null;
+}
+const PART_WORDS = [
+  [/\b(?:1st|first)[- ]half\b|\b1h\b/i, '1st_half'], [/\b(?:2nd|second)[- ]half\b|\b2h\b/i, '2nd_half'],
+  [/\b(?:1st|first)[- ](?:quarter|qtr)\b|\b(?:1q|q1)\b/i, '1st_quarter'], [/\b(?:2nd|second)[- ](?:quarter|qtr)\b|\b(?:2q|q2)\b/i, '2nd_quarter'],
+  [/\b(?:3rd|third)[- ](?:quarter|qtr)\b|\b(?:3q|q3)\b/i, '3rd_quarter'], [/\b(?:4th|fourth)[- ](?:quarter|qtr)\b|\b(?:4q|q4)\b/i, '4th_quarter'],
+];
+function partOfGame(desc, period) {
+  let part = period && period !== 'full_game' ? period : null, text = String(desc || '');
+  for (const [re, key] of PART_WORDS) if (re.test(text)) { part = part || key; text = text.replace(re, ' '); }
+  text = text.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s+in(?: the)?$/i, '').replace(/^[\s\-–:]+|[\s\-–:]+$/g, '');
+  return { part, text };
+}
+
+/** The player's number for a plain stat or a "sum:" of stats */
+function statNumber(stats, key) {
+  if (key.startsWith('sum:')) return key.slice(4).split('+').reduce((t, k) => t + statNumber(stats, k), 0);
+  const raw = stats?.[key];
+  const v = parseFloat(String(raw ?? '').split('-')[0] || raw) || 0;
+  return v || (COMPUTED_STATS[key] ? COMPUTED_STATS[key](stats || {}) || 0 : 0);
+}
+const sat = (p) => !Object.keys(p.stats || {}).length || parseFloat(p.stats.min ?? p.stats.minutes ?? 1) === 0;
+
+/**
+ * Props that aren't one player's full-game number: a team defense, two players added together, or part of a game.
+ * The grader and the live card both use this, so they can't disagree.
+ * @returns {null | {parsed, value, settled, outcome?, statLine?}} null for an ordinary prop; parsed null = by hand;
+ *   value null = can't be read yet
+ */
+function readSpecialProp({ playerName, propDescription, sport, period, summary }) {
+  const path = ESPN_PATHS[sport] || '', kind = path.split('/')[0];
+  if (!playerName || !propDescription || !['football', 'basketball', 'baseball', 'hockey'].includes(kind)) return null;
+  const byHand = { parsed: null, value: null, settled: false };
+  const { part, text } = partOfGame(propDescription, period);
+  const done = summary?.state === 'post';
+
+  if (isTeamDefense(playerName)) {
+    if (kind !== 'football' || part) return byHand;
+    const words = stripPlayerName(text, playerName).replace(DST_NAME, ' ').replace(/\s+/g, ' ').trim();
+    const parsed = parsePropDescription(/^(?:to score (?:a )?)?(?:td|touchdown)s?(?: scored)?(?:\s*:?\s*yes)?$/i.test(words) ? 'Anytime TD' : words, sport);
+    if (parsed?.espnKey !== 'anytime_td') return byHand;
+    const side = summary && ['home', 'away'].filter(s => isDefenseOf(playerName, summary[s]));
+    if (!summary?.dst || side?.length !== 1) return { parsed, value: null, settled: done };
+    const t = summary.dst[String(summary[side[0]].id)] || { td: 0, unclear: 0 };
+    return { parsed, value: t.unclear && t.td <= parsed.line ? null : t.td, settled: done, statLine: `${t.td} DEF/ST TD` };
+  }
+
+  const names = combinedPlayers(playerName);
+  if (names) {
+    if (part || /\b(each|both|either)\b/i.test(text)) return byHand;
+    const words = names.reduce((d, nm) => stripPlayerName(d, nm), text).replace(/\b(combined|total)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    const parsed = parsePropDescription(words, sport);
+    if (!parsed || parsed.first || parsed.teamRace || parsed.espnKey.replace(/^sum:/, '').split('+').some(k => MLB_API_STATS.has(k) || k === 'passing_long')) return byHand;
+    if (!summary) return { parsed, value: null, settled: false };
+    const found = names.map(nm => findOne(summary.players, nm));
+    // One of them didn't play: the whole bet is void. Only said when he is on a team in this game.
+    if (done && found.some((p, i) => (p ? sat(p) : summary.teamNames && rosterHas(summary.teamNames, names[i])))) return { parsed, value: null, settled: true, outcome: 'void' };
+    if (found.some(p => !p || sat(p)) || !boxScoreHasStat(summary.players, parsed.espnKey)) return { parsed, value: null, settled: done };
+    const each = found.map(p => statNumber(p.stats, parsed.espnKey));
+    return { parsed, value: each.reduce((a, b) => a + b, 0), settled: done, statLine: found.map((p, i) => `${p.name.split(' ').slice(-1)[0].toUpperCase()} ${each[i]}`).join(' · ') };
+  }
+
+  if (!part) return null;
+  const parsed = parsePropDescription(text, sport, playerName);
+  if (!parsed || parsed.first || parsed.teamRace) return byHand;
+  const halves = playsHalves(sport);
+  if (kind === 'basketball') {
+    const keys = parsed.espnKey.replace(/^sum:/, '').split('+');
+    if (!keys.every(k => playStats.PART_STATS.has(k)) || !playStats.periodNumbers(part, halves)) return byHand;
+    const player = summary && findPlayer(summary.players, playerName);
+    const settled = !!summary && playStats.partIsOver(summary, part, halves);
+    if (done && player && sat(player)) return { parsed, value: null, settled, outcome: 'push' };
+    return { parsed, value: player ? playStats.partStat(summary, player, parsed.espnKey, part, halves) : null, settled };
+  }
+  if (kind === 'football' && part === '1st_half') {
+    const player = summary && findPlayer(summary.players, playerName);
+    const firstHalf = summary?.state === 'in' && (summary.period <= 2 || summary.status === 'STATUS_HALFTIME');
+    if (!player || !firstHalf || !boxScoreHasStat(summary.players, parsed.espnKey) || (parsed.espnKey === 'passing_long' && player.stats.passing_long === undefined)) return { parsed, value: null, settled: false };
+    return { parsed, value: statNumber(player.stats, parsed.espnKey), settled: summary.halftimeMs >= 3 * 60_000 };
+  }
+  return byHand;
+}
+
+/** Is "NY Giants D/ST" this team's defense? Goes by the nickname, or the whole place name for "Houston D/ST" */
+function isDefenseOf(name, team) {
+  const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+  const mine = words(String(name).replace(DST_NAME, ' ')), full = words(team?.name);
+  if (!mine || !full) return false;
+  return mine === words(team.abbreviation) || full === mine || full.startsWith(mine + ' ') || mine.split(' ').pop() === full.split(' ').pop();
+}
+/** One player by full name, or by last name when only one in the game has it */
+function findOne(players, name) {
+  if (/\s/.test(name.trim())) return findPlayer(players, name);
+  const key = playerKey(name);
+  const hits = [...new Set(Object.values(players || {}))].filter(p => playerKey(p?.name).split(' ').slice(1).join(' ') === key);
+  return hits.length === 1 ? hits[0] : null;
+}
+const rosterHas = (names, who) => names.filter(nm => { const a = playerKey(nm), b = playerKey(who); return a === b || playerNameMatches(who, nm) || (!b.includes(' ') && a.endsWith(' ' + b)); }).length === 1;
+
 /**
  * Auto-resolve a bet or parlay leg result based on ESPN final game data.
  * Supports period-based bets (1st_quarter, 1st_half, etc.) using linescore data.
@@ -1257,6 +1479,9 @@ function getPeriodScores(game, period) {
  */
 function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName, propDescription, sport, game, summary, period, fightRound, fightMethod }) {
   if (!game) return null;
+  // Never played: the bet is void. Stopped partway: books differ, so a person decides
+  if (isCalledOff(game)) return 'void';
+  if (/SUSPENDED|RETIRED|FORFEIT/.test(game.status || '') && game.state === 'post') return null;
   // Golf tournaments stay 'in' for days — resolve per-round via summary._golfRoundScore
   // NRFI/YRFI can resolve after 1st inning (game must be at least 'in', not 'pre')
   const isNrfiType = wagerType === 'nrfi' || wagerType === 'yrfi';
@@ -1268,8 +1493,9 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
 
   // Compute scores based on period — use linescore data for period bets
   let homeScore, awayScore;
-  if (period && period !== 'full_game') {
-    const periodScores = getPeriodScores(game, period);
+  if (period && period !== 'full_game' && wagerType !== 'prop') { // player props read their own part of the game
+    const periodGame = getLinescores(game)?.home?.length || !summary?.linescores ? game : { ...game, linescores: summary.linescores };
+    const periodScores = getPeriodScores(periodGame, period, sport);
     if (!periodScores) return null; // Can't resolve period bet without linescore data
     homeScore = periodScores.home;
     awayScore = periodScores.away;
@@ -1278,11 +1504,21 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
     awayScore = game.away?.score ?? 0;
   }
 
+  const tennis = String(ESPN_PATHS[sport] || '').startsWith('tennis/');
+  const fight = sport === 'ufc' || sport === 'mma';
+  if (tennis && ['spread', 'total', 'team_total'].includes(wagerType)) {
+    const games = tennisGames(game, period, wagerType, parseFloat(spreadValue), pick);
+    if (!games) return null;
+    ({ home: homeScore, away: awayScore } = games);
+  }
+
   // Determine which team the user picked (home or away) — skip for golf (no teams)
   const pickTeamSide = sport === 'golf_pga' ? null : identifyPickSide(pick, teamA, teamB, game);
 
   switch (wagerType) {
     case 'moneyline': {
+      const soccer = String(ESPN_PATHS[sport] || '').startsWith('soccer/');
+      if (soccer && /^(?:the\s+)?(?:draw|tie)\b/i.test(pick || '')) return homeScore === awayScore ? 'win' : 'loss';
       if (!pickTeamSide) return null;
       const pickScore = pickTeamSide === 'home' ? homeScore : awayScore;
       const oppScore = pickTeamSide === 'home' ? awayScore : homeScore;
@@ -1303,7 +1539,7 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
 
       if (pickScore > oppScore) return 'win';
       if (pickScore < oppScore) return 'loss';
-      return 'push';
+      return soccer ? 'loss' : 'push'; // a soccer moneyline is three-way, so a draw loses
     }
 
     case 'spread': {
@@ -1318,6 +1554,7 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
 
     case 'total': {
       if (spreadValue == null) return null;
+      if (fight) return gradeFightRounds(game, parseFloat(spreadValue), /over/i.test(pick));
       const totalScore = homeScore + awayScore;
       const line = parseFloat(spreadValue);
       const isOver = /over/i.test(pick);
@@ -1414,14 +1651,18 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
     case 'prop': {
       // Player prop — need game summary with box score
       if (!summary || !propDescription) return null;
+      const special = readSpecialProp({ playerName, propDescription, sport, period, summary });
+      if (special) {
+        if (special.outcome) return special.outcome;
+        if (!special.parsed || special.value == null) return null;
+        return gradeLine(special.parsed, special.value, special.settled);
+      }
       const parsed = parsePropDescription(propDescription, sport, playerName);
       if (!parsed) return null;
       if (parsed.teamRace) return resolveTeamRace({ race: parsed.race, backed: parsed.backed, teamA, teamB, game, summary });
       if (!playerName) return null;
       // Box scores only have full-game numbers, so a first-half prop can't be graded from them
       if (period && period !== 'full_game' && !String(sport).startsWith('golf')) return null;
-      // A team defense isn't in the box score as a player; it must not grade as "did not play"
-      if (/\b(d\s*\/\s*st|dst|defense|special teams)\b/i.test(playerName)) return null;
       if (parsed.first) return resolveFirstScorer({ eventKind: parsed.eventKind, which: parsed.which, playerName, game, summary });
 
       // Golf round score — resolved from golf scoreboard, not box score
@@ -1461,6 +1702,9 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
         const minVal = typeof minRaw === 'string' ? parseFloat(minRaw) : minRaw;
         if (minVal === 0) return 'push'; // DNP
       }
+
+      // Two passers and no clear longest completion: leave it for a person, never read it as 0
+      if (parsed.espnKey === 'passing_long' && playerData.stats?.passing_long === undefined && parseFloat(playerData.stats?.completions) > 0) return null;
 
       let statVal;
       const readStat = (key) => {
@@ -1766,10 +2010,18 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
         }
       }
 
-      const inningHRMatch = pick.match(/^Inning (\d+) HR: (Yes|No)/i);
-      if (inningHRMatch) {
-        // Can't reliably resolve HR per inning from ESPN linescore alone
-        return null;
+      // ── Hits or a home run in an inning, from MLB's play-by-play ──
+      const inningHits = pick.match(/^Inning (\d+) Hits (Over|Under) ([\d.]+)/i);
+      const inningHR = pick.match(/^Inning (\d+) HR: (Yes|No)/i);
+      if (inningHits || inningHR) {
+        const inning = parseInt((inningHits || inningHR)[1]);
+        const plays = summary?._mlbPlayByPlay?.allPlays || (Array.isArray(summary?._mlbPlayByPlay) ? summary._mlbPlayByPlay : []);
+        const inIt = plays.filter(p => p.about?.inning === inning);
+        if (!inIt.length) return null;
+        const over = game.state === 'post' || plays.some(p => p.about?.inning > inning);
+        const count = (re) => inIt.filter(p => re.test(p.result?.eventType || '')).length;
+        if (inningHR) return gradeLine({ direction: /yes/i.test(inningHR[2]) ? 'over' : 'under', line: 0.5 }, count(/^home_run$/), over);
+        return gradeLine({ direction: inningHits[2].toLowerCase(), line: parseFloat(inningHits[3]) }, count(/^(single|double|triple|home_run)$/), over);
       }
 
       // AB-level and pitch-level bets can't be resolved from ESPN
@@ -1787,8 +2039,27 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
 /**
  * Identify which side (home/away) the user's pick is on
  */
+/** Which side of the game a team name means, when only one side fits it. "St." is State; "LA Dodgers" goes by the nickname. */
+function sideOf(name, game) {
+  const clean = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim().replace(/(\S)\s+st\b/g, '$1 state').replace(/\s+/g, ' ');
+  const mine = clean(name);
+  if (!mine) return null;
+  const only = (test) => { const s = ['home', 'away'].filter(x => test(game[x] || {})); return s.length === 1 ? s[0] : null; };
+  const place = (t, n) => clean(t.name).split(' ').slice(0, -n).join(' '); // the name without its nickname
+  return only(t => [t.name, t.location, t.shortName, t.abbreviation].map(clean).includes(mine))
+    || only(t => place(t, 1) === mine) || only(t => place(t, 2) === mine)
+    || only(t => mine.includes(' ') && clean(t.name).split(' ').pop() === mine.split(' ').pop());
+}
+
 function identifyPickSide(pick, teamA, teamB, game) {
   if (!pick || !game) return null;
+
+  // Whole names first, so "South Dakota" can't be taken for South Dakota State on the other side
+  const a = sideOf(teamA, game), b = sideOf(teamB, game), other = { home: 'away', away: 'home' };
+  if ((a || b) && a !== b) {
+    const said = [[teamA, a || other[b]], [teamB, b || other[a]]].filter(([n]) => n && pick.toLowerCase().includes(n.toLowerCase())).sort((x, y) => y[0].length - x[0].length)[0];
+    if (said) return said[1];
+  }
 
   const pickLower = pick.toLowerCase();
   const homeNames = [
@@ -1855,14 +2126,9 @@ function getLinescores(game) {
  */
 function countGameHomers(summary) {
   if (!summary?.players) return null;
-  let total = 0;
-  for (const key of Object.keys(summary.players)) {
-    const player = summary.players[key];
-    if (player?.stats?.hr) {
-      total += parseInt(player.stats.hr) || 0;
-    }
-  }
-  return total;
+  // Each player is listed twice (by id and by name), and a pitcher's line also counts the home runs he gave up
+  const batters = [...new Set(Object.values(summary.players))].filter(p => p?.stats?.batting_hr !== undefined);
+  return batters.length ? batters.reduce((t, p) => t + (parseInt(p.stats.batting_hr) || 0), 0) : null;
 }
 
 /**
@@ -2229,6 +2495,7 @@ async function getUFCFights(dateStr) {
           startTime: event.date,
           state,
           completed: statusType.completed || false,
+          status: statusType.name || '',
           detail: statusType.shortDetail || '',
           // Map fighter 1 (order=1) as "home", fighter 2 (order=2) as "away"
           // Score is 1 for winner, 0 for loser — makes moneyline resolution work
@@ -2579,6 +2846,10 @@ module.exports = {
   ESPN_PATHS,
   ESPN_SUPPORTED,
   needsManualGrade,
+  readSpecialProp,
+  isTeamDefense,
+  combinedPlayers,
+  isCalledOff,
   boxScoreHasStat,
   playerNameMatches,
   getTodaysGames,

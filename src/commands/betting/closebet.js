@@ -477,6 +477,9 @@ async function handleResultButton(interaction) {
       );
     }
   } catch (err) {
+    if (err.code === 'PAYOUT_NEEDED') {
+      return interaction.update({ content: `💵 ${err.message} You can do that in the app.`, components: [] });
+    }
     console.error('Error closing bet:', err);
     await interaction.update({ content: '❌ Error closing bet.', components: [] });
   }

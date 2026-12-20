@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const espn = require('./espn');
-const { getLivePropStat, isPlayerProp, isTeamUnit, checkPlayerName } = require('./propStat');
+const { getLivePropStat, isPlayerProp, checkPlayerName } = require('./propStat');
 const { trackingStatus } = require('../utils/trackingStatus');
 
 const OWNER_ID = '1338301556973633577';
@@ -17,6 +17,7 @@ const STATE_FILE = path.join(__dirname, '..', '..', 'data', 'prop-watch.json');
 const LIVE_NOTES = {
   'PLAYER NAME NOT FOUND': 'the player\'s name isn\'t on either team',
   'STAT NOT IN THE BOX SCORE': 'ESPN\'s box score doesn\'t have this stat',
+  'COULD NOT READ THE STAT': 'I couldn\'t work out the number, so close this one by hand',
   'STATS UNAVAILABLE': 'ESPN\'s stats for this game aren\'t loading',
 };
 
@@ -73,9 +74,7 @@ async function findProblems(item, deps = {}) {
   if (item.bet_category === 'futures' || item.wager_type === 'futures') return [];
   const now = deps.now || Date.now();
   const status = trackingStatus(item);
-  const period = item.period && item.period !== 'full_game' && isPlayerProp(item);
-  if (status === 'manual' || isTeamUnit(item.player_name) || period
-    || espn.needsManualGrade(item.sport, item.bet_category, item.prop_description, item.player_name)) {
+  if (status === 'manual' || espn.needsManualGrade(item.sport, item.bet_category, item.prop_description, item.player_name, item.period)) {
     return [{ code: 'manual', text: 'the bot can\'t grade this kind of bet, so you\'ll need to close it by hand' }];
   }
   if (!item.espn_game_id) {
@@ -93,7 +92,10 @@ async function findProblems(item, deps = {}) {
   const summary = await (deps.getSummary || espn.getGameSummary)(item.sport, item.espn_game_id);
   if (!summary) return [{ code: 'nostats', text: LIVE_NOTES['STATS UNAVAILABLE'], live: true }];
   if (summary.state === 'pre') {
-    const found = await checkPlayerName(item, summary, deps.getRoster);
+    if (espn.isTeamDefense(item.player_name)) return [];
+    const each = espn.combinedPlayers(item.player_name) || [item.player_name];
+    const checks = await Promise.all(each.map(name => (each.length > 1 && !/\s/.test(name) ? 'ok' : checkPlayerName({ ...item, player_name: name }, summary, deps.getRoster))));
+    const found = checks.find(c => c !== 'ok') || 'ok';
     if (found === 'missing') return [{ code: 'name', text: 'that name isn\'t on either team. Check the spelling and the game' }];
     if (found === 'two') return [{ code: 'name', text: 'that short name fits more than one player. Put in the full name' }];
     return [];
@@ -103,7 +105,8 @@ async function findProblems(item, deps = {}) {
   if (!prop) return [{ code: 'noanswer', text: 'the game is on but the player\'s stat isn\'t showing', live: true }];
   if (prop.note) return LIVE_NOTES[prop.note] ? [{ code: `note:${prop.note}`, text: LIVE_NOTES[prop.note], live: true }] : [];
   const player = espn.findPlayer(summary.players, item.player_name);
-  const check = player && Object.keys(player.stats || {}).length ? secondOpinion(item, player.stats) : null;
+  const special = espn.readSpecialProp({ playerName: item.player_name, propDescription: item.prop_description, sport: item.sport, period: item.period });
+  const check = !special && player && Object.keys(player.stats || {}).length ? secondOpinion(item, player.stats) : null;
   if (check !== null && check !== prop.current) {
     return [{ code: 'mismatch', text: `the bot shows ${prop.current}, but the stat line looks like ${check} (${prop.statLine || 'no line'})`, live: true }];
   }

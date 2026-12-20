@@ -12,6 +12,9 @@ async function updateBetFields(betId, fields) {
   return data;
 }
 const { supabase } = require('../config/supabase');
+const { settleTicket, originalOdds } = require('../services/settle');
+const { getTies } = require('../services/slipNotes');
+const { toDecimal } = require('../utils/parlayMath');
 
 /**
  * Generate a slip number like RIC-001 from username
@@ -169,12 +172,34 @@ async function getUserBets(discordId, guildId, limit = 10) {
  * Close a bet (set status to win/loss/push/cashout)
  */
 async function closeBet(betId, status, resultNote = null, cashOutAmount = null) {
+  let repriced = null;
+  if (status === 'win') {
+    const bet = await getBet(betId);
+    if (bet?.bet_type === 'parlay') {
+      // Legs still open are about to be closed as wins too
+      const legs = (bet.parlay_legs || []).map(l => (l.status === 'open' ? { ...l, status: 'win' } : l));
+      const settled = settleTicket({ ...bet, parlay_legs: legs }, getTies());
+      if (settled?.needsPayout || settled?.returned != null) {
+        const err = new Error(settled.returned != null
+          ? `A 3-ball leg tied, so this ticket pays back ${settled.returned}u, not the full price. Close it as Cash Out with that amount.`
+          : 'A leg was pushed or voided, so this parlay pays less than the odds on the slip. Close it as Cash Out and enter the total units you got back.');
+        err.code = 'PAYOUT_NEEDED';
+        throw err;
+      }
+      if (settled?.odds) repriced = settled;
+    }
+  }
   const updateFields = {
     status,
     result_note: resultNote,
     closed_at: new Date().toISOString(),
   };
   if (cashOutAmount !== null) updateFields.cash_out_amount = cashOutAmount;
+  if (repriced) {
+    updateFields.odds_american = repriced.odds;
+    updateFields.odds_decimal = Math.round(toDecimal(repriced.odds) * 1000) / 1000;
+    if (!resultNote?.includes(repriced.note)) updateFields.result_note = [resultNote, repriced.note].filter(Boolean).join('. ');
+  }
 
   const { data, error } = await supabase
     .from('bets')
@@ -402,6 +427,8 @@ async function getAllBetsInGuild(guildId, { status, statusIn, discordId, sport, 
  * Reopen a closed bet (set status back to open, clear result)
  */
 async function reopenBet(betId) {
+  // Put back the odds a dropped leg changed when it closed
+  const was = originalOdds((await getBet(betId))?.result_note);
   const { data, error } = await supabase
     .from('bets')
     .update({
@@ -409,6 +436,7 @@ async function reopenBet(betId) {
       result_note: null,
       closed_at: null,
       cash_out_amount: null,
+      ...(was ? { odds_american: was, odds_decimal: Math.round(toDecimal(was) * 1000) / 1000 } : {}),
     })
     .eq('id', betId)
     .select()

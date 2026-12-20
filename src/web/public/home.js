@@ -81,6 +81,7 @@
     if (d.propTracker) return propStanding(d.propTracker, over);
     const unknown = ['wait', over ? 'Final' : 'Live'];
     if (i.playerName || (i.period && i.period !== 'full_game')) return unknown;
+    if (i.wagerType !== 'moneyline' && /^(ufc|mma|tennis)/.test(i.sport || '')) return unknown; // the score isn't rounds or games
 
     const h = Number(d.home.score), a = Number(d.away.score);
     let margin, say;

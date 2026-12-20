@@ -22,8 +22,9 @@ test('a healthy prop is quiet before, during and after the game', async () => {
 
 test('problems are found when the bet is placed', async () => {
   assert.deepEqual(await codes(leg({ prop_description: '40+ zorp units' }), game('pre')), ['manual']);
-  assert.deepEqual(await codes(leg({ player_name: 'PHI D/ST', prop_description: '1+ touchdowns' }), game('pre')), ['manual']);
-  assert.deepEqual(await codes(leg({ period: '1st_half' }), game('pre')), ['manual']);
+  assert.deepEqual(await codes(leg({ player_name: 'PHI D/ST', prop_description: '1+ touchdowns' }), game('pre')), []);
+  assert.deepEqual(await codes(leg({ period: '1st_half' }), game('pre')), []);
+  assert.deepEqual(await codes(leg({ period: '2nd_half' }), game('pre')), ['manual']);
   assert.deepEqual(await codes(leg({ player_name: 'Zack Sharbonay' }), game('pre')), ['name']);
   assert.deepEqual(await codes(leg({ player_name: 'A. Brown' }), game('pre')), ['name']);
   assert.deepEqual(await codes(leg({ espn_game_id: null })), ['nogame']);
@@ -66,7 +67,7 @@ test('messages stay under the Discord limit', () => {
 test('a first-half prop is never shown or graded on full-game stats', async () => {
   const espn = require('../src/services/espn');
   const players = { 'zach charbonnet': { name: 'Zach Charbonnet', stats: { rushing_yds: '60' } } };
-  assert.equal((await getLivePropStat(leg({ period: '1st_half' }), { summary: { state: 'post', players } })).note, 'GRADED BY HAND');
+  assert.equal((await getLivePropStat(leg({ period: '1st_half' }), { summary: { state: 'post', players } })).note, 'COULD NOT READ THE STAT');
   const g = { state: 'post', home: { name: 'A', score: 1 }, away: { name: 'B', score: 2 }, linescores: { home: [{ displayValue: '1' }, { displayValue: '0' }, { displayValue: '0' }, { displayValue: '0' }], away: [{ displayValue: '2' }, { displayValue: '0' }, { displayValue: '0' }, { displayValue: '0' }] } };
   assert.equal(espn.resolveResult({ wagerType: 'prop', pick: 'x', playerName: 'Zach Charbonnet', propDescription: '40+ Rush yds', sport: 'nfl', game: g, summary: { ...g, players }, period: '1st_half' }), null);
 });

@@ -1326,13 +1326,6 @@ async function handleSubmit(e) {
           if (wager === 'spread' || wager === 'total' || wager === 'team_total') {
             leg.spreadValue = document.querySelector(`.leg-spread-value[data-leg="${i}"]`)?.value;
             if (!leg.spreadValue) throw new Error(`Leg ${i}: Enter ${wager === 'spread' ? 'spread' : 'total line'}`);
-            // Enforce .5 intervals for total lines (over/under)
-            if (wager === 'total' || wager === 'team_total') {
-              const totalVal = parseFloat(leg.spreadValue);
-              if (!isNaN(totalVal) && totalVal % 1 === 0) {
-                leg.spreadValue = String(totalVal + 0.5);
-              }
-            }
             // Period
             leg.period = document.querySelector(`.leg-period[data-leg="${i}"]`)?.value || 'full_game';
           }
@@ -1480,13 +1473,6 @@ async function handleSubmit(e) {
         if (wager === 'spread' || wager === 'total' || wager === 'team_total') {
           body.spreadValue = document.getElementById('spread-value').value;
           if (!body.spreadValue) throw new Error(`Enter ${wager === 'spread' ? 'spread' : 'total line'}`);
-          // Enforce .5 intervals for total lines (over/under)
-          if (wager === 'total' || wager === 'team_total') {
-            const totalVal = parseFloat(body.spreadValue);
-            if (!isNaN(totalVal) && totalVal % 1 === 0) {
-              body.spreadValue = String(totalVal + 0.5);
-            }
-          }
           // Period
           body.period = document.getElementById('period-select')?.value || 'full_game';
         }
@@ -1725,6 +1711,7 @@ async function handleSubmit(e) {
       return;
     }
 
+    addScanNotes(body);
     const res = await fetch('/api/bets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1736,6 +1723,7 @@ async function handleSubmit(e) {
     if (!res.ok) throw new Error(data.error || 'Failed to place bet');
 
     // Show success
+    lastScan = null;
     // Track bet placement
     trackActivity('bet_placed');
 
@@ -1757,6 +1745,7 @@ async function handleSubmit(e) {
 
 // ── Reset Form ──
 function resetForm() {
+  lastScan = null;
   document.getElementById('bet-form').reset();
   document.getElementById('bet-form').classList.remove('hidden');
   document.getElementById('success-msg').classList.add('hidden');
@@ -1888,6 +1877,18 @@ function compressImageForOCR(file) {
   });
 }
 
+// What the last scan read that has no box on the form: the sportsbook and each leg's own odds
+let lastScan = null;
+function addScanNotes(body) {
+  if (!lastScan) return;
+  body.sportsbook = lastScan.sportsbook || null;
+  const key = l => [l.playerName || l.teamA, l.propDescription, l.spreadValue].map(v => String(v ?? '').trim().toLowerCase()).join('|');
+  (body.legs || []).forEach((leg, i) => {
+    const read = lastScan.legs?.[i]; // only when the leg is still the one that was scanned
+    if (read?.oddsAmerican && !leg.oddsAmerican && key(read) === key(leg)) leg.oddsAmerican = read.oddsAmerican;
+  });
+}
+
 async function handleSlipFile(e) {
   const files = Array.from(e.target.files);
   if (!files.length) return;
@@ -1932,6 +1933,7 @@ async function handleSlipFile(e) {
     }
 
     // Apply parsed data to form
+    lastScan = finalData;
     applyOcrData(finalData);
 
     // Build summary of what was detected
@@ -1983,10 +1985,12 @@ function mergeOcrResults(results) {
     if (r.wagerAmount) wagerAmount = r.wagerAmount;
   });
 
+  const books = [...new Set(results.map(r => r.sportsbook).filter(Boolean))];
   return {
     betType: 'parlay',
     oddsAmerican,
     wagerAmount,
+    sportsbook: books.length === 1 ? books[0] : null,
     legs: allLegs,
   };
 }
@@ -4554,8 +4558,8 @@ async function closeLeg(betId, legId, status) {
 // ─── Edit (Correct) Parlay Leg ─────────
 async function editLeg(betId, legId, status) {
   const msg = status === 'push'
-    ? `Correct this leg to PUSH? Parlay odds will be recalculated.`
-    : `Correct this leg to ${status.toUpperCase()}? Parlay odds will be recalculated.`;
+    ? `Correct this leg to PUSH?`
+    : `Correct this leg to ${status.toUpperCase()}?`;
   if (!confirm(msg)) return;
 
   try {
@@ -4569,10 +4573,7 @@ async function editLeg(betId, legId, status) {
       alert('Error: ' + data.error);
       return;
     }
-    if (data.newOdds != null) {
-      const sign = data.newOdds > 0 ? '+' : '';
-      alert(`Leg corrected. Parlay odds updated to ${sign}${data.newOdds}.`);
-    }
+    if (data.note) alert(`Leg corrected. ${data.note}`);
     loadBets();
   } catch (e) {
     alert('Failed to edit leg');

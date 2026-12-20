@@ -46,7 +46,8 @@ async function check(client) {
 
   for (const it of items) {
     const gk = `${it.sport}:${it.gameId}`;
-    if (!games.has(gk)) games.set(gk, await espn.getGameSummary(it.sport, it.gameId).catch(() => null));
+    if (!games.has(gk)) games.set(gk, await espn.getGameSummary(it.sport, it.gameId).catch(() => null)
+      || (it.sport.startsWith('golf') ? null : await espn.findGameById(it.sport, it.gameId).catch(() => null))); // fights and tennis have no summary
     const g = games.get(gk);
     if (!g || g.state !== 'post') { delete state[it.key]; continue; }
     const rec = state[it.key] || (state[it.key] = { seen: now });

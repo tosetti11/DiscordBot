@@ -23,6 +23,7 @@ const { generateScoreboardImage } = require('../utils/scoreboardImage');
 const espn = require('../services/espn');
 const { matchBet } = require('../services/gameMatch');
 const { getLivePropStat } = require('../services/propStat');
+const { setBook } = require('../services/slipNotes');
 const { PREDICTION_PROMPT, applyPredictionTicket } = require('../services/predictionTicket');
 const propPicksDb = require('../database/propPicks');
 const remindersDb = require('../database/reminders');
@@ -1579,24 +1580,7 @@ function createWebServer() {
 
       await db.updateParlayLegStatus(legId, status);
 
-      // Recalculate parlay odds when leg is pushed or voided (removes that leg's contribution)
-      if (status === 'push' || status === 'void') {
-        const freshBet = await db.getBet(betId);
-        const activeLegs = (freshBet.parlay_legs || []).filter(
-          l => l.status !== 'push' && l.status !== 'void' && l.odds_american != null
-        );
-        if (activeLegs.length > 0) {
-          const combinedDecimal = activeLegs.reduce((acc, l) => {
-            const o = Number(l.odds_american);
-            const dec = o > 0 ? (o / 100) + 1 : (100 / Math.abs(o)) + 1;
-            return acc * dec;
-          }, 1);
-          const newOdds = combinedDecimal >= 2
-            ? Math.round((combinedDecimal - 1) * 100)
-            : Math.round(-100 / (combinedDecimal - 1));
-          await db.updateBetFields(betId, { odds_american: newOdds });
-        }
-      }
+      // A pushed or voided leg changes the price when the whole ticket closes (db.closeBet)
 
       // Respond immediately — Discord update runs in background
       res.json({ success: true });
@@ -1658,26 +1642,12 @@ function createWebServer() {
 
       await db.updateParlayLegStatus(legId, status);
 
-      // Always recalculate parlay odds to reflect corrected leg statuses
-      const freshBet = await db.getBet(betId);
-      const activeLegs = (freshBet.parlay_legs || []).filter(
-        l => l.status !== 'push' && l.status !== 'void' && l.odds_american != null
-      );
-      let newOdds = null;
-      if (activeLegs.length > 0) {
-        const combinedDecimal = activeLegs.reduce((acc, l) => {
-          const o = Number(l.odds_american);
-          const dec = o > 0 ? (o / 100) + 1 : (100 / Math.abs(o)) + 1;
-          return acc * dec;
-        }, 1);
-        newOdds = combinedDecimal >= 2
-          ? Math.round((combinedDecimal - 1) * 100)
-          : Math.round(-100 / (combinedDecimal - 1));
-        await db.updateBetFields(betId, { odds_american: newOdds });
-      }
+      // The price is worked out when the ticket closes. If it already closed, it has to be closed again.
+      const note = bet.status !== 'open' && ['push', 'void'].includes(status) && status !== leg.status
+        ? 'This ticket was already closed, so its payout did not change. An admin can reopen it and close it again to fix the payout.' : null;
 
       // Respond immediately — Discord update runs in background
-      res.json({ success: true, newOdds });
+      res.json({ success: true, note });
 
       setImmediate(async () => {
         try {
@@ -1814,6 +1784,7 @@ function createWebServer() {
         } catch (e) { console.error('[BG] Close bet background error:', e.message); }
       });
     } catch (err) {
+      if (err.code === 'PAYOUT_NEEDED') return res.status(400).json({ error: err.message });
       console.error('[API] Close bet error:', err);
       res.status(500).json({ error: 'Failed to close bet' });
     }
@@ -2421,6 +2392,7 @@ For a PARLAY (multiple legs):
       "sport": "<sport value>",
       "betCategory": "<team_game, player_prop, futures, or mlb_live>",
       "wagerType": "<moneyline, spread, total, team_total, prop, futures, nrfi, yrfi, double_chance, draw_no_bet, mlb_live, 2ball, or 3ball>",
+      "oddsAmerican": "<this leg's OWN American odds if printed on its row, or null. Same-game parlays usually print none: never guess or copy the parlay odds>",
       "teamA": "<pick team or null>",
       "teamB": "<opponent or null>",
       "spreadValue": "<spread/line or null>",
@@ -2478,7 +2450,7 @@ Rules:
 - For player props, set betCategory to "player_prop", wagerType to "prop"
 - For player props, keep the EXACT prop description as shown on the slip. If the slip says "10+ Rebounds", use "10+ Rebounds" as propDescription (do NOT convert to "Over 10 Rebounds"). If it says "Over 25.5 Points", keep it as "Over 25.5 Points". Preserve the original format.
 - For player props, ALWAYS include teamA and teamB from the game the player is in. Look at the matchup header (e.g. "NYK Knicks @ MIL Bucks") and fill in both teams. Never leave teamA/teamB null for player props. EXCEPTION — GOLF player props (round score, birdies, etc.): teamA MUST always be the player the bet is ON (same as playerName). teamB is the groupmate/opponent shown on the slip. Never put the opponent in teamA for a golf player prop — the player being bet on is always teamA.
-- For over/under totals (team_game with wagerType "total"), the spreadValue should always end in .5 (e.g. 220.5, 45.5). If the line is a whole number, add .5.
+- For over/under totals (team_game with wagerType "total"), copy the line into spreadValue exactly as printed. Whole numbers are real lines (e.g. 47 stays "47"): never add or remove .5.
 - TEAM TOTALS: If the bet is on a single team's score (e.g. "Duke Over 71.5", "Lakers Under 108.5", "Team Total Over 112.5"), use wagerType "team_total" (NOT "total"). Set teamA to the team whose score is being bet on. The overUnder and spreadValue work the same as regular totals. Team totals typically have lower lines than game totals (e.g. 71.5 for a team vs 141.5 for the full game).
 - NRFI/YRFI (Baseball): If the bet is "No Run First Inning", "NRFI", or a 1st Inning total with a line of exactly 0.5 (e.g. "1st Inning Under 0.5", "F1 Under 0.5"), set wagerType to "nrfi" and betCategory to "team_game". If it's "Yes Run First Inning", "YRFI", or "1st Inning Over 0.5", set wagerType to "yrfi" and betCategory to "team_game". Set teamA and teamB to the two teams in the matchup. No spreadValue or overUnder needed for nrfi/yrfi. IMPORTANT: a 1st inning line of 0.5 always maps to nrfi (Under) or yrfi (Over) — do NOT use wagerType "total" for these. A 1st inning line of 1.5 or higher is a regular "total" with period "1st_inning", overUnder, and spreadValue set normally.
 - HOME RUN BETS (Baseball): If the bet is "Yes HR", "No HR", "Over/Under X.5 Home Runs" for a game, set wagerType to "homerun", betCategory to "team_game", and set teamA and teamB. For Yes/No bets, set overUnder to "Yes" or "No". For Over/Under HR line bets, set overUnder to "Over" or "Under" and spreadValue to the line (e.g. "1.5"). Note: "To Hit a Home Run" for a specific player is a player prop, NOT a homerun wager type.
@@ -2517,6 +2489,7 @@ Rules:
   - ALWAYS set teamA and teamB for mlb_live bets from the matchup visible on the slip.
 ${PREDICTION_PROMPT}
 - Return ONLY valid JSON, no markdown or explanation
+- SPORTSBOOK: put a top-level "sportsbook" in the JSON = the app or sportsbook the slip came from (DraftKings, FanDuel, Fanatics, BetMGM, Caesars, ESPN Bet, bet365, Hard Rock, BetRivers, Kalshi, Robinhood...). Use a visible name or logo, or the app's unmistakable slip design. If you are not sure, leave it out: never guess.
 - COUNT THE LEGS FIRST: put a top-level "legCount" (integer) in the JSON = the number of picks/legs on the slip. Read it from a header such as "13 Pick Parlay" if shown, otherwise count every row from top to bottom. Then list EVERY one of them in "legs" (the legs array must have exactly legCount entries). Never stop early or skip rows, even on long slips.
 - KEEP THE JSON SHORT: leave out every field whose value is null (do not write "field": null). Only include fields that have a real value. This matters most for parlays with many legs.`;
 
@@ -3417,6 +3390,7 @@ Rules:
         pitcherName, pitchNumber, pitchMph, pitchDirection, mlbPlayerName,
         // Parlay fields
         legs,
+        sportsbook, // read off the scanned slip; kept privately, never drawn on a card
       } = req.body;
       const channelId = slipChannels.allSlipChannels().includes(requestedChannelId) ? DEFAULT_CHAT_CHANNEL : requestedChannelId;
 
@@ -3676,6 +3650,7 @@ Rules:
 
         // Respond immediately — Discord posting runs in background
         res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        setBook(bet.id, sportsbook);
         tellOwnerCorrections(bet.slip_number, matchNotes);
 
         setImmediate(async () => {
@@ -3918,6 +3893,7 @@ Rules:
 
         // Respond immediately — Discord posting runs in background
         res.json({ success: true, slipNumber: bet.slip_number, betId: bet.id });
+        setBook(bet.id, sportsbook);
         tellOwnerCorrections(bet.slip_number, matchNotes);
 
         setImmediate(async () => {

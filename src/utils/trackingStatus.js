@@ -1,7 +1,7 @@
 // Will the bot update and grade this bet on its own?
 // Mirrors the pollers in src/index.js and resolveResult() in services/espn.js,
 // so update this if those rules change.
-const { ESPN_SUPPORTED, parsePropDescription } = require('../services/espn');
+const { ESPN_SUPPORTED, parsePropDescription, readSpecialProp } = require('../services/espn');
 
 const SCORE_ONLY_TYPES = ['moneyline', 'nrfi', 'yrfi', 'double_chance', 'draw_no_bet', 'mlb_live'];
 const LINE_TYPES = ['spread', 'total', 'team_total'];
@@ -13,14 +13,15 @@ const LINE_TYPES = ['spread', 'total', 'team_total'];
 function trackingStatus(item) {
   if (item.bet_category === 'futures') return 'manual';
 
-  // 2-ball / 3-ball are graded from player names (no game ID), and need a hole set
+  // 2-ball / 3-ball are graded from player names (no game ID), and need a hole or a round
   if (['2ball', '3ball'].includes(item.wager_type)) {
-    return item.match_player_a && item.golf_hole ? 'auto' : 'manual';
+    return item.match_player_a && (item.golf_hole || item.golf_round) ? 'auto' : 'manual';
   }
 
   const type = item.wager_type;
-  // Team defense props are graded by hand
-  const isProp = type === 'prop' && !!item.player_name && !/\b(d\s*\/\s*st|dst|defense|special teams)\b/i.test(item.player_name) && !!parsePropDescription(item.prop_description, item.sport, item.player_name);
+  // A team defense, two players together, or part of a game has its own rules
+  const special = type === 'prop' && readSpecialProp({ playerName: item.player_name, propDescription: item.prop_description, sport: item.sport, period: item.period });
+  const isProp = type === 'prop' && !!item.player_name && (special ? !!special.parsed : !!parsePropDescription(item.prop_description, item.sport, item.player_name));
 
   let gradable = SCORE_ONLY_TYPES.includes(type) || isProp;
   if (LINE_TYPES.includes(type)) gradable = item.spread_value != null;
