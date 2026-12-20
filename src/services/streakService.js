@@ -4,9 +4,11 @@
  * - Detects win/loss streaks after bet closings
  * - Posts streak notifications to a designated channel
  * - Posts the King's daily record at 8 AM ET
+ * - Posts "if you tailed every bet this month" at noon ET while he's having a great month
  */
 const { supabase } = require('../config/supabase');
 const { generateStreakCardImage, generateKingRecordImage } = require('../utils/streakCardImage');
+const { generateTailKingImage } = require('../utils/tailKingImage');
 
 // ── Config ──
 const STREAK_CHANNEL_ID = '1494664726532325507';
@@ -127,6 +129,21 @@ function summarize(bets) {
   return { wins, losses, netUnits: parseFloat(net.toFixed(2)), winPct: bets.length ? Math.round((wins / bets.length) * 1000) / 10 : 0, bestRun, bets };
 }
 
+/** Lost his latest COLD_STREAK bets (bets newest first) */
+function isCold(bets) {
+  const firstWin = bets.findIndex(b => b.status === 'win');
+  return (firstWin < 0 ? bets.length : firstWin) >= COLD_STREAK;
+}
+
+// What counts as a great month for the noon "tail the King" poster
+const STUD = { bets: 10, units: 10, winPct: 60 };
+
+/** This month's record if it's worth showing off, or null */
+function studMonth(bets, now = new Date()) {
+  const record = summarize(bets.filter(b => monthOf(b.closed_at) === monthOf(now)));
+  return !isCold(bets) && record.bets.length >= STUD.bets && record.netUnits >= STUD.units && record.winPct >= STUD.winPct ? record : null;
+}
+
 /**
  * Choose the morning card from graded bets (wins and losses only, newest first).
  * Every number shown is real: this only picks which stretch to show.
@@ -134,9 +151,7 @@ function summarize(bets) {
  */
 function chooseKingCard(bets, now = new Date()) {
   const last10 = summarize(bets.slice(0, 10));
-  const firstWin = bets.findIndex(b => b.status === 'win');
-  const cold = (firstWin < 0 ? bets.length : firstWin) >= COLD_STREAK;
-  const showable = !cold && last10.netUnits > 0;
+  const showable = !isCold(bets) && last10.netUnits > 0;
   if (showable && last10.wins >= STRONG_WINS) return { mode: 'last10', ...last10 };
 
   // This month, or last month while this one is just getting started
@@ -150,7 +165,8 @@ function chooseKingCard(bets, now = new Date()) {
     : showable ? { mode: 'last10', ...last10 } : null; // a decent last 10 still beats a losing month
 }
 
-async function getKingCard(discordId, guildId) {
+/** Wins and losses, newest first */
+async function getGradedBets(discordId, guildId) {
   const { data: bets, error } = await supabase
     .from('bets')
     .select('id, status, pick, sport, odds_american, units, bet_type, closed_at, slip_number, parlay_legs(pick)')
@@ -161,7 +177,28 @@ async function getKingCard(discordId, guildId) {
     .order('closed_at', { ascending: false })
     .limit(500);
   if (error) throw new Error(error.message);
-  return chooseKingCard(bets || []);
+  return bets || [];
+}
+
+/** Post the "if you tailed every bet this month" poster, only while the month is great. */
+async function postTailTheKing(client) {
+  try {
+    const guild = client.guilds.cache.first(); // Primary guild
+    if (!guild) return false;
+    const record = studMonth(await getGradedBets(KINGS_USER_ID, guild.id));
+    if (!record) {
+      console.log('[TailKing] Not a big enough month to show off today, so no post');
+      return false;
+    }
+    const channel = await client.channels.fetch(KINGS_RECORD_CHANNEL_ID);
+    const { AttachmentBuilder } = require('discord.js');
+    await channel.send({ files: [new AttachmentBuilder(await generateTailKingImage(record.netUnits), { name: 'tail-the-king.png' })] });
+    console.log(`[TailKing] Posted: ${record.wins}-${record.losses}, +${record.netUnits}u this month`);
+    return true;
+  } catch (err) {
+    console.error('[TailKing] Error posting:', err.message);
+    return false;
+  }
 }
 
 /**
@@ -172,7 +209,7 @@ async function postDailyKingsRecord(client) {
     const guild = client.guilds.cache.first(); // Primary guild
     if (!guild) return;
 
-    const record = await getKingCard(KINGS_USER_ID, guild.id);
+    const record = chooseKingCard(await getGradedBets(KINGS_USER_ID, guild.id));
     if (!record) {
       console.log('[DailyRecord] Nothing good to show for the King today, so no post');
       return;
@@ -207,10 +244,11 @@ async function postDailyKingsRecord(client) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Daily 8 AM ET Scheduler
+// Daily 8 AM and noon ET Scheduler
 // ─────────────────────────────────────────────────────────────
 
 let lastDailyPostDate = null;
+let lastTailPostDate = null;
 
 /**
  * Get current hour/minute in America/New_York using reliable Intl API.
@@ -234,7 +272,7 @@ function getETComponents() {
 }
 
 /**
- * Start the daily record scheduler. Checks every 60s if it's 8 AM ET.
+ * Start the daily record scheduler. Checks every 60s if it's 8 AM or noon ET.
  */
 function startDailyRecordScheduler(client) {
   setInterval(() => {
@@ -247,9 +285,13 @@ function startDailyRecordScheduler(client) {
         console.error('[DailyRecord] Scheduler error:', err.message)
       );
     }
+    if (hour === 12 && minute === 0 && lastTailPostDate !== dateKey) {
+      lastTailPostDate = dateKey;
+      postTailTheKing(client);
+    }
   }, 60_000);
 
-  console.log('   👑 Daily Kings record scheduler started (8 AM ET)');
+  console.log('   👑 Daily Kings record scheduler started (8 AM ET, plus noon in a great month)');
 }
 
 module.exports = {
@@ -257,6 +299,8 @@ module.exports = {
   checkAndNotifyStreak,
   generateStreakCardImage,
   chooseKingCard,
+  studMonth,
+  postTailTheKing,
   postDailyKingsRecord,
   startDailyRecordScheduler,
   STREAK_CHANNEL_ID,

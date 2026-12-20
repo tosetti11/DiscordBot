@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 for (const k of 'SUPABASE_SERVICE_KEY SUPABASE_URL '.trim().split(' ')) process.env[k] ||= k.endsWith('URL') ? 'http://localhost' : 'x';
-const { chooseKingCard } = require('../src/services/streakService');
+const { chooseKingCard, studMonth } = require('../src/services/streakService');
 
 const now = new Date('2026-12-20T13:00:00Z');
 const bets = (results, start = '2026-12-19T20:00:00Z') => [...results].map((r, i) => ({ status: r === 'W' ? 'win' : 'loss', units: 1, odds_american: -110, closed_at: new Date(Date.parse(start) - i * 3600_000).toISOString() }));
@@ -28,4 +28,13 @@ test('new month barely started: last month', () => {
 test('everything is down, or no bets: no post', () => {
   assert.equal(chooseKingCard(bets('LLLLLLLWLL'), now), null);
   assert.equal(chooseKingCard([], now), null);
+});
+
+test('noon poster: only in a great month, and never on a cold streak', () => {
+  const great = 'WWWLWWWLWWWWWWLWWWWW'; // 17-3
+  assert.equal(studMonth(bets(great), now).wins, 17);
+  assert.equal(studMonth(bets('LLL' + great), now), null);
+  assert.equal(studMonth(bets('WLWLWLWLWLWLWL'), now), null);
+  assert.equal(studMonth(bets('WWWWW'), now), null);
+  assert.equal(studMonth(bets(great), new Date('2027-01-02T17:00:00Z')), null); // a new month starts over
 });
