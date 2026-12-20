@@ -65,9 +65,69 @@ test('stat lines read the right category for each sport', () => {
   assert.equal(formatStatLine('nfl', cmc, { espnKey: 'anytime_td' }), '10 CAR · 25 YDS · 0 TD   |   6 REC · 97 YDS · 1 TD · 6 TGT');
   assert.match(formatStatLine('nfl', cmc, { espnKey: 'receiving_yds' }), /^6 REC/);
   assert.equal(formatStatLine('nba', { min: '30', pts: '20', reb: '5', ast: '4', stl: '0', blk: '0', '3pt': '2-5', fg: '8-15' }), '30 MIN · 20 PTS · 5 REB · 4 AST · 3PT 2-5 · FG 8-15');
-  assert.equal(formatStatLine('nhl', { g: '1', a: '2', sog: '4', toi: '18:00' }), '1 G · 2 A · 3 PTS · 4 SOG · 18:00 TOI');
+  assert.equal(formatStatLine('nhl', { g: '1', a: '2', s: '4', sog: '0', toi: '18:00' }), '1 G · 2 A · 3 PTS · 4 SOG · 18:00 TOI');
   assert.equal(formatStatLine('nhl', { sv: '20', sa: '22', ga: '2', 'sv%': '.909' }), '20 SV · 22 SA · 2 GA · .909 SV%');
   assert.equal(formatStatLine('mlb', { batting_h: '2', batting_ab: '4', batting_k: '1' }), '2-FOR-4 · 1 K');
   assert.equal(formatStatLine('mlb', { pitching_ip: '6.1', pitching_h: '4', pitching_er: '2', pitching_k: '7', pitching_bb: '1' }), '6.1 IP · 4 H · 2 ER · 7 K · 1 BB');
   assert.equal(formatStatLine('nba', {}), null);
+});
+
+const espn = require('../src/services/espn');
+const key = (desc, sport = 'nfl') => espn.parsePropDescription(desc, sport)?.espnKey ?? null;
+
+test('every common way to write a football stat reads the same', () => {
+  const same = {
+    rushing_yds: ['40+ Rush yds', '40+ Rushing Yards', 'Over 39.5 Rush Yds', '40+ rush yd', '40+ yards rushing', 'Rush Yds 40+', 'ALT Rush Yds 40+'],
+    receiving_yds: ['25+ Rec yds', '25+ Receiving Yds', 'Over 24.5 Rec Yards', '25+ ALT Rec Yds'],
+    passing_yds: ['200+ Pass yds', 'Over 199.5 Passing Yds'],
+    passing_td: ['2+ Pass TDs', '2+ Passing TD', 'Over 1.5 Pass Touchdowns'],
+    rushing_td: ['1+ Rush TD', '1+ Rushing TDs'], receiving_td: ['1+ Rec TD', '1+ Receiving TDs'],
+    receiving_rec: ['3+ Receptions', '3+ Rec', '3+ Recs', '3+ ALT Receptions', 'Over 2.5 Reception'],
+    rushing_car: ['10+ Carries', '10+ Rush Att', '10+ Rushing Attempts'], pass_attempts: ['30+ Pass Att', '30+ Passing Attempts'],
+    anytime_td: ['Anytime TD', '1+ touchdowns', '2+ TDs', '1+ TD'],
+    'sum:rushing_yds+receiving_yds': ['60+ Rush+Rec yds', '60+ Rush + Rec Yards', 'Over 59.5 Rushing & Receiving Yds', '60+ Rushing Yards + Receiving Yards'],
+    'sum:passing_yds+rushing_yds': ['250+ Pass+Rush Yds', '250+ Pass/Rush Yds'], 'sum:rushing_td+receiving_td': ['1+ Rush+Rec TDs'],
+  };
+  for (const [want, list] of Object.entries(same)) for (const d of list) assert.equal(key(d), want, d);
+});
+
+test('the other sports read their short forms too', () => {
+  const cases = [['6+ Ks', 'mlb', 'k'], ['2+ Hits', 'mlb', 'batting_h'], ['1+ HR', 'mlb', 'batting_hr'], ['1+ RBI', 'mlb', 'batting_rbi'], ['2+ TB', 'mlb', 'totalBases'], ['2+ Total Bases', 'mlb', 'totalBases'],
+    ['3+ SOG', 'nhl', 's'], ['3+ Shots on Goal', 'nhl', 's'], ['1+ Point', 'nhl', 'pts'], ['1+ Assist', 'nhl', 'a'],
+    ['Over 11.5 AST+REB', 'nba', 'sum:ast+reb'], ['20+ P+R+A', 'nba', 'sum:pts+reb+ast'], ['3+ 3PM', 'nba', '3pt'], ['10+ Rebs', 'nba', 'reb']];
+  for (const [d, sport, want] of cases) assert.equal(key(d, sport), want, d);
+});
+
+test('a stat nobody understands says so instead of showing 0', async () => {
+  assert.equal(key('40+ zorp units'), null);
+  const r = await get(leg({ prop_description: '40+ zorp units' }), { 'mike evans': { stats: { receiving_yds: '60' } } });
+  assert.equal(r.note, 'NOT AUTO-TRACKED');
+});
+
+test('60 rushing yards counts toward "40+ Rush yds", live and when graded', async () => {
+  const players = { 'zach charbonnet': { name: 'Zach Charbonnet', stats: { rushing_car: '15', rushing_yds: '60', yds: '7' } } };
+  const r = await get(leg({ player_name: 'Zach Charbonnet', prop_description: '40+ Rush yds' }), players, 'post');
+  assert.equal(r.current, 60);
+  assert.equal(r.line, 39.5);
+  const game = { state: 'post', home: { name: 'A', score: 1 }, away: { name: 'B', score: 2 } };
+  assert.equal(espn.resolveResult({ wagerType: 'prop', pick: '40+ Rush yds', playerName: 'Zach Charbonnet', propDescription: '40+ Rush yds', sport: 'nfl', game, summary: { players } }), 'win');
+});
+
+test('a fumble recovery does not replace catches', async () => {
+  const r = await get(leg({ prop_description: '3+ Receptions' }), { 'mike evans': { stats: { receiving_rec: '7', fumbles_rec: '0', rec: '0' } } });
+  assert.equal(r.current, 7);
+});
+
+test('shortened first names find the one right player, and never a guess', () => {
+  const tj = { name: 'T.J. Hockenson', stats: {} }, aj = { name: 'A.J. Brown', stats: {} }, al = { name: 'Al Brown', stats: {} }, luka = { name: 'Luka Dončić', stats: {} };
+  const players = { 1: tj, 'tj hockenson': tj, 2: aj, 'aj brown': aj, 3: al, 'al brown': al, 4: luka, 'luka doni': luka };
+  assert.equal(espn.findPlayer(players, 'T. Hockenson'), tj);
+  assert.equal(espn.findPlayer(players, 'A. Brown'), null);
+  assert.equal(espn.findPlayer(players, 'J. Brown'), null);
+  assert.equal(espn.findPlayer(players, 'AJ Brown'), aj);
+  assert.equal(espn.findPlayer(players, 'Luka Doncic'), luka);
+});
+
+test('props on part of a game are never read off full-game numbers', () => {
+  for (const d of ['2nd AB- Over 3.5 Pitch Count', '1st Half Over 10.5 Points', '5+ points 1st quarter', 'Over 4.5 1Q Points']) assert.equal(key(d, 'nba'), null, d);
 });

@@ -19,6 +19,9 @@ const STAT_SHORT_LABELS = {
   'h': 'Hits',
   'hr': 'HR',
   'rbi': 'RBI',
+  'batting_h': 'Hits',
+  'batting_hr': 'HR',
+  'batting_rbi': 'RBI',
 };
 
 const ROSTER_TTL = 60 * 60_000;
@@ -57,7 +60,7 @@ async function onEitherRoster(sport, summary, playerName, getRoster) {
   const rosters = await Promise.all(ids.map(id => getRoster(sport, id)));
   if (rosters.some(r => !r)) return true;
   const name = normName(playerName);
-  return rosters.flat().some(n => n === name || n.includes(name) || name.includes(n));
+  return rosters.flat().some(n => n === name || n.includes(name) || name.includes(n) || espn.playerNameMatches(playerName, n));
 }
 
 function statValue(stats, key) {
@@ -123,7 +126,7 @@ function hockeyLine(stats) {
   }
   if (!has(stats, 'g', 'a')) return null;
   return join([
-    `${n(stats, 'g')} G`, `${n(stats, 'a')} A`, `${n(stats, 'g') + n(stats, 'a')} PTS`, `${n(stats, 'sog')} SOG`,
+    `${n(stats, 'g')} G`, `${n(stats, 'a')} A`, `${n(stats, 'g') + n(stats, 'a')} PTS`, `${n(stats, 's')} SOG`,
     n(stats, 'ht') ? `${n(stats, 'ht')} HIT` : '', n(stats, 'bs') ? `${n(stats, 'bs')} BLK` : '', has(stats, 'toi') ? `${stats.toi} TOI` : '',
   ]);
 }
@@ -192,6 +195,11 @@ async function getLivePropStat(item, opts = {}, deps = {}) {
 
   const stats = player.stats || {};
   if (!Object.keys(stats).length) return { ...base, rawDisplay: state === 'post' ? '— DID NOT PLAY' : '0 (NOT IN YET)' };
+
+  // A finished box score that doesn't carry this stat at all must not read as 0
+  if (state === 'post' && !espn.boxScoreHasStat(summary.players, parsed.espnKey)) {
+    return { ...noted('STAT NOT IN THE BOX SCORE'), statLine: formatStatLine(item.sport, stats, parsed) };
+  }
 
   let current, rawDisplay = null;
   if (parsed.espnKey.startsWith('sum:')) {

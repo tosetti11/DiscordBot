@@ -421,6 +421,7 @@ function resolveFirstScorer({ eventKind, which = 'first', playerName, game, summ
   const dressed = findPlayer(summary.players || {}, playerName);
   const same = (pick.scorerId && dressed?.id && String(dressed.id) === pick.scorerId) || (pick.scorer && sameScorer(pick.scorer, playerName));
   if (same) return 'win';
+  if (done && !dressed && isShortName(playerName)) return null; // may be the name, not a DNP
   if (done && !dressed && Object.keys(summary.players || {}).length) return 'push'; // didn't play: refunded
   return done || dressed ? 'loss' : null;
 }
@@ -690,11 +691,12 @@ const STAT_MAP = {
   'completions': 'completions',           // parsed from C/ATT
   'pass attempts': 'pass_attempts',       // parsed from C/ATT
   'passing attempts': 'pass_attempts',
-  'rush attempts': 'car',
-  'carries': 'car',
-  'rushing attempts': 'car',
-  'receptions': 'rec',
-  'targets': 'tgts',
+  // Always the prefixed key: a plain "rec" is overwritten by fumble recoveries
+  'rush attempts': 'rushing_car',
+  'carries': 'rushing_car',
+  'rushing attempts': 'rushing_car',
+  'receptions': 'receiving_rec',
+  'targets': 'receiving_tgts',
   'passing touchdowns': 'passing_td',
   'passing tds': 'passing_td',
   'pass touchdowns': 'passing_td',
@@ -721,8 +723,8 @@ const STAT_MAP = {
   'xp made': 'xp_made',
   'passer rating': 'rtg',
   'qbr': 'qbr',
-  'tackles': 'tot',
-  'solo tackles': 'solo',
+  'tackles': 'defensive_tot',
+  'solo tackles': 'defensive_solo',
   'sacks': 'defensive_sacks',
   'kicking points': 'kicking_pts',
   // Baseball (ESPN keys)
@@ -781,7 +783,8 @@ const SPORT_STAT_OVERRIDES = {
   nfl: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
   ncaa_football: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
   cfb: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
-  mlb: { 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
+  // batting_ keys: for a two-way player the plain ones hold his pitching line
+  mlb: { 'hits': 'batting_h', 'home runs': 'batting_hr', 'rbis': 'batting_rbi', 'runs': 'batting_r', 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
 };
 
 /**
@@ -821,6 +824,38 @@ const MLB_API_STATS = new Set(['totalBases', 'stolenBases', 'doubles', 'triples'
 // Short forms bettors and sportsbooks use for stat names
 const STAT_ABBR = { pts: 'points', pt: 'points', reb: 'rebounds', rebs: 'rebounds', rbs: 'rebounds', rb: 'rebounds', ast: 'assists', asts: 'assists', assts: 'assists', ass: 'assists', stl: 'steals', blk: 'blocks', '3pm': 'three pointers made', '3ptm': 'three pointers made', '3s': 'three pointers made' };
 
+// One spelling per word, so "rush yds", "rushing yd" and "rush yards" are all "rushing yards"
+const STAT_WORDS = {
+  yds: 'yards', yd: 'yards', yard: 'yards', yrds: 'yards', tds: 'touchdowns', td: 'touchdowns', touchdown: 'touchdowns',
+  rush: 'rushing', pass: 'passing', rec: 'receiving', receive: 'receiving', att: 'attempts', atts: 'attempts', attempt: 'attempts',
+  recs: 'receptions', reception: 'receptions', catches: 'receptions', comp: 'completions', comps: 'completions', completion: 'completions',
+  ints: 'interceptions', int: 'interceptions', interception: 'interceptions', carry: 'carries', target: 'targets', tackle: 'tackles', sack: 'sacks',
+  point: 'points', rebound: 'rebounds', assist: 'assists', steal: 'steals', block: 'blocks', three: 'threes', turnover: 'turnovers',
+  ks: 'strikeouts', so: 'strikeouts', strikeout: 'strikeouts', hit: 'hits', hr: 'home runs', hrs: 'home runs', homer: 'home runs', homers: 'home runs',
+  rbi: 'rbis', run: 'runs', walk: 'walks', tb: 'total bases', sb: 'stolen bases', double: 'doubles', triple: 'triples',
+  goal: 'goals', save: 'saves', shot: 'shots', sog: 'shots on goal', fgs: 'field goals made', fg: 'field goals made',
+};
+function plainStatName(name) {
+  if (name === 'rec') return 'receptions';
+  const t = name.replace(/\./g, '').replace(/^(?:player|total|alt)\s+(?!bases)/, '')
+    .split(' ').map(w => STAT_WORDS[w] || w).join(' ')
+    .replace(/^home runs? runs?$/, 'home runs').replace(/^home runs$/, 'home runs')
+    .replace(/^(yards|touchdowns|attempts) (rushing|receiving|passing)$/, '$2 $1')
+    .replace(/^passing completions$/, 'completions').replace(/^passing interceptions$/, 'interceptions thrown');
+  return t;
+}
+
+const playerKey = (name) => String(name || '').normalize('NFD').toLowerCase().replace(/[^a-z ]/g, '')
+  .replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').replace(/\s+/g, ' ').trim();
+/** "T. Hockenson": slips often shorten the first name to one letter */
+const isShortName = (name) => /^[a-z] [a-z]/.test(playerKey(name));
+function playerNameMatches(wanted, full) {
+  const a = playerKey(wanted), b = playerKey(full);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return isShortName(wanted) && b[0] === a[0] && b.slice(b.indexOf(' ') + 1) === a.slice(2);
+}
+
 /**
  * Turn a stat name into an ESPN box score key. Combos ("Points + Rebounds + Assists", "Pts+Reb") become
  * "sum:pts+reb+ast". Returns null when part of a combo isn't understood, so nothing is graded wrongly.
@@ -829,11 +864,13 @@ function resolveStatKey(raw, overrides = {}) {
   const n = String(raw || '').toLowerCase().replace(/\s*o\/u\s*$/, '').replace(/\s+/g, ' ').trim();
   if (!n) return null;
   const COMBO_ONLY = { p: 'points', r: 'rebounds', a: 'assists' }; // "P+R+A" (alone, "r" would mean runs)
-  const one = (t) => { const a = STAT_ABBR[t] || COMBO_ONLY[t] || t; return overrides[a] || STAT_MAP[a] || null; };
+  const look = (t) => { for (const a of [STAT_ABBR[t] || t, plainStatName(t)]) if (overrides[a] || STAT_MAP[a]) return overrides[a] || STAT_MAP[a]; return null; };
+  const one = (t) => look(COMBO_ONLY[t] || t);
   const parts = n.split(/\s*(?:\+|&|\band\b)\s*/).filter(Boolean);
   if (parts.length > 1) { const keys = parts.map(one); return keys.every(Boolean) ? 'sum:' + keys.join('+') : null; }
-  const a = STAT_ABBR[n] || n;
-  return overrides[a] || STAT_MAP[a] || overrides[n] || STAT_MAP[n] || n;
+  // Already a box score key ("k", "pts")? Anything else is not understood: say so, never read it as 0
+  const isKey = Object.values(overrides).includes(n) || Object.values(STAT_MAP).includes(n) || COMPUTED_STATS[n] || MLB_API_STATS.has(n);
+  return look(n) || (isKey ? n : null);
 }
 
 /**
@@ -874,8 +911,9 @@ function parsePropDescription(propDesc, sport, playerName) {
     .replace(/(\d+\+)\s+alt\s+/i, '$1 ')                                          // "1+ ALT Hits"
     .replace(/\s+(?:made|thrown|recorded)\s*$/i, '')                              // "6+ Strikeouts Thrown"
     .replace(/\bPRA\b/i, 'points + rebounds + assists')
-    .replace(/\b(rush|rec|receiv|pass)[a-z]*\s*(?:\+|&|\band\b)\s*(rush|rec|receiv|pass)[a-z]*\s+(?:yards|yds)\b/i, // "rush + rec yards"
-      (_, a, b) => [a, b].map(w => ({ rush: 'rushing yards', pass: 'passing yards' }[w.toLowerCase()] || 'receiving yards')).join(' + '));
+    .replace(/\b((?:(?:rush|rec|receiv|pass)(?:ing|e)?\s*(?:\+|&|\/|\band\b)\s*)+(?:rush|rec|receiv|pass)(?:ing|e)?)\s+(yards?|yds?|touchdowns?|tds?)\b/i, // "rush + rec yards"
+      (_, list, unit) => list.split(/\s*(?:\+|&|\/|\band\b)\s*/i)
+        .map(w => `${/^rush/i.test(w) ? 'rushing' : /^pass/i.test(w) ? 'passing' : 'receiving'} ${/^y/i.test(unit) ? 'yards' : 'touchdowns'}`).join(' + '));
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
 
   // First / last scorer: "First TD Scorer", "Last Goal Scorer", "First Basket", "First Home Run Hitter"
@@ -907,6 +945,9 @@ function parsePropDescription(propDesc, sport, playerName) {
   const anyGoal = propDesc.trim().match(/^(?:(?:anytime|any time)\s+(?:goal\s*scorer|goalscorer|goal)|to score (?:a|an|any)\s+(?:anytime\s+)?goal)$/i);
   if (anyGoal) return parsePropDescription('Over 0.5 goals', sport);
 
+  // Only part of the game ("2nd AB - Over 3.5 ...", "1st half points"): the box score has full-game numbers only
+  if (/\b(?:1st|2nd|3rd|4th|first|second|third|fourth|half|quarter|period|innings?|1h|2h|[1-4]q|q[1-4]|at[- ]bat|ab|plate)\b/i.test(propDesc)) return null;
+
   // Standard: "Over 2.5 Hits", "Under 4.5 Strikeouts"
   // Also: "More 11.5 AST+REB", "MORE | 21.5 PTS", "Over 17.5pts", "LeBron James Over 22.5 Points"
   const cleaned = propDesc.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
@@ -925,7 +966,7 @@ function parsePropDescription(propDesc, sport, playerName) {
 
   // Over/Under with no stat name — golf: "Under 71.5", "Over 69.5"
   const bareOU = propDesc.match(/^(over|under)\s+([\d.]+)$/i);
-  if (bareOU) {
+  if (bareOU && (!sport || String(sport).startsWith('golf'))) {
     const direction = bareOU[1].toLowerCase();
     const line = parseFloat(bareOU[2]);
     // Infer stat from sport context
@@ -1378,7 +1419,8 @@ function resolveResult({ wagerType, pick, teamA, teamB, spreadValue, playerName,
 
       const playerData = findPlayer(summary.players, playerName);
       if (!playerData) {
-        // Game over but player not in box score = DNP → push
+        // Game over but player not in box score = DNP → push (a shortened name may just not have matched)
+        if (isShortName(playerName)) return null;
         if (game.state === 'post') return 'push';
         return null;
       }
@@ -1803,6 +1845,9 @@ function findPlayer(players, playerName) {
   if (!players || !playerName) return null;
   const norm = playerName.toLowerCase().replace(/[^a-z ]/g, '').trim();
   if (players[norm]) return players[norm];
+  const matches = new Set(Object.entries(players).filter(([key, p]) => playerNameMatches(playerName, p?.name || key)).map(([, p]) => p));
+  if (matches.size === 1) return [...matches][0];
+  if (matches.size > 1 || isShortName(playerName)) return null; // two possible players, or none: don't guess
   for (const key of Object.keys(players)) {
     if (typeof key === 'string' && key.includes(norm)) return players[key];
     if (typeof key === 'string' && norm.includes(key)) return players[key];
@@ -2507,6 +2552,8 @@ module.exports = {
   ESPN_PATHS,
   ESPN_SUPPORTED,
   needsManualGrade,
+  boxScoreHasStat,
+  playerNameMatches,
   getTodaysGames,
   getUFCFights,
   findGameById,
