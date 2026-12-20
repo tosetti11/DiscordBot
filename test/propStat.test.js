@@ -82,7 +82,7 @@ test('every common way to write a football stat reads the same', () => {
     passing_yds: ['200+ Pass yds', 'Over 199.5 Passing Yds'],
     passing_td: ['2+ Pass TDs', '2+ Passing TD', 'Over 1.5 Pass Touchdowns'],
     rushing_td: ['1+ Rush TD', '1+ Rushing TDs'], receiving_td: ['1+ Rec TD', '1+ Receiving TDs'],
-    receiving_rec: ['3+ Receptions', '3+ Rec', '3+ Recs', '3+ ALT Receptions', 'Over 2.5 Reception'],
+    receiving_rec: ['3+ Receptions', '3+ Catches', '3+ ALT Receptions', 'Over 2.5 Reception'],
     rushing_car: ['10+ Carries', '10+ Rush Att', '10+ Rushing Attempts'], pass_attempts: ['30+ Pass Att', '30+ Passing Attempts'],
     anytime_td: ['Anytime TD', '1+ touchdowns', '2+ TDs', '1+ TD'],
     'sum:rushing_yds+receiving_yds': ['60+ Rush+Rec yds', '60+ Rush + Rec Yards', 'Over 59.5 Rushing & Receiving Yds', '60+ Rushing Yards + Receiving Yards'],
@@ -130,4 +130,48 @@ test('shortened first names find the one right player, and never a guess', () =>
 
 test('props on part of a game are never read off full-game numbers', () => {
   for (const d of ['2nd AB- Over 3.5 Pitch Count', '1st Half Over 10.5 Points', '5+ points 1st quarter', 'Over 4.5 1Q Points']) assert.equal(key(d, 'nba'), null, d);
+});
+
+test('football combos are understood however they are written, even without "yards"', () => {
+  const both = 'sum:rushing_yds+receiving_yds';
+  for (const d of ['110+ rushing + receiving', '110+ Rush + Rec', '110+ rush/rec', '110+ rushing and receiving', 'Over 109.5 Rushing + Receiving', '110+ rushing yards + receiving',
+    '110+ rushing + receiving yards', '110+ combined rushing + receiving yards', '110+ Rushing & Receiving combined yards', '110+ rushing plus receiving yards', 'Rush + Rec Yds 110+', 'Rushing + Receiving 110+',
+    '110+ scrimmage yards', '110+ yards from scrimmage', '110+ total scrimmage yds', '110 or more rushing + receiving']) assert.equal(key(d), both, d);
+  assert.equal(key('110+ receiving + rushing'), 'sum:receiving_yds+rushing_yds');
+  assert.equal(key('300+ passing + rushing', 'ncaa_football'), 'sum:passing_yds+rushing_yds');
+  assert.equal(key('300+ pass + rush + rec yards'), 'sum:passing_yds+rushing_yds+receiving_yds');
+  assert.equal(key('1+ rushing + receiving TDs'), 'sum:rushing_td+receiving_td');
+  assert.equal(key('5+ rushing + receiving'), both); // house rule: always yards
+});
+
+test('house rules: rec alone is receptions; pass, rush and receiving alone are yards', () => {
+  const rules = {
+    receiving_rec: ['6+ rec', '6+ Rec', '6+ recs', '6+ receptions', 'Over 5.5 Rec', 'Rec 6+', 'ALT Rec 6+', '6+ catches'],
+    receiving_yds: ['60+ rec yds', '60+ rec yd', '60+ rec yards', '60+ receiving yards', '60+ receiving', '5+ receiving'],
+    passing_yds: ['250+ pass yds', '250+ pass yd', '250+ passing yards', '250+ passing', '250+ pass', '250+ passes', '30+ passing', 'Passing 250+', 'Over 249.5 Pass'],
+    rushing_yds: ['60+ rush yds', '60+ rushing yards', '60+ rushing', '60+ rush', '5+ rushing', 'Over 59.5 Rush'],
+    pass_attempts: ['30+ pass attempts', '30+ passing att'], completions: ['20+ completions', '20+ pass completions', '20+ passes completed', '20+ completed passes'],
+    rushing_car: ['15+ rush attempts', '15+ carries'], passing_td: ['2+ pass TDs', '2+ passing touchdowns'], receiving_td: ['1+ rec TD'],
+  };
+  for (const [want, list] of Object.entries(rules)) for (const d of list) assert.equal(key(d), want, d);
+  assert.equal(key('60+ rush + receptions'), null); // yards plus catches isn't a real bet: never guess
+  assert.equal(key('40+ pass + rush attempts'), null);
+  assert.equal(key('60+ rushing'), 'rushing_yds');
+  assert.equal(key('60+ receiving'), 'receiving_yds');
+  assert.equal(key('250+ passing'), 'passing_yds');
+});
+
+test('110+ rushing + receiving adds both, live and when graded', async () => {
+  const players = { 'chuba hubbard': { name: 'Chuba Hubbard', stats: { rushing_yds: '80', receiving_yds: '35', rushing_car: '18' } } };
+  const item = leg({ player_name: 'Chuba Hubbard', prop_description: '110+ rushing + receiving' });
+  assert.equal((await get(item, players)).current, 115);
+  const game = { state: 'post', home: { name: 'A', score: 1 }, away: { name: 'B', score: 2 } };
+  assert.equal(espn.resolveResult({ wagerType: 'prop', pick: 'x', playerName: 'Chuba Hubbard', propDescription: item.prop_description, sport: 'nfl', game, summary: { players } }), 'win');
+});
+
+test('wordings with only one possible meaning', () => {
+  const cases = [['25+ longest rec', 'nfl', 'receiving_long'], ['25+ longest reception', 'nfl', 'receiving_long'], ['6+ recs', 'nfl', 'receiving_rec'],
+    ['5+ tackles + assists', 'nfl', 'defensive_tot'], ['2+ stocks', 'nba', 'sum:stl+blk'], ['5+ free throws', 'nba', 'ft'], ['5+ FGs', 'nba', 'fg'], ['5+ offensive rebounds', 'nba', 'oreb'],
+    ['2+ HRR', 'mlb', 'sum:batting_h+batting_r+batting_rbi'], ['1+ stolen base', 'mlb', 'stolenBases'], ['Over 1.5 walks allowed', 'mlb', 'pitching_bb'], ['2+ field goals', 'nfl', 'fg_made']];
+  for (const [d, sport, want] of cases) { assert.equal(key(d, sport), want, d); assert.equal(espn.needsManualGrade(sport, 'player_prop', d), false, d); }
 });

@@ -34,12 +34,14 @@ function secondOpinion(item, stats) {
   const sum = (pairs) => { const on = pairs.filter(([re]) => re.test(text)); return on.length ? on.reduce((t, [, key]) => t + num(stats, key), 0) : null; };
 
   if (kind === 'football') {
-    if (/\by(ar)?ds?\b/.test(text)) return sum([[/rush/, 'rushing_yds'], [/\brec/, 'receiving_yds'], [/pass/, 'passing_yds']]);
+    const bareCombo = [/rush/, /\brec/, /pass/].filter(re => re.test(text)).length > 1 && !/\btds?\b|touchdown|att|carr|receptions?/.test(text);
+    if (/\by(ar)?ds?\b/.test(text) || bareCombo) return sum([[/rush/, 'rushing_yds'], [/\brec/, 'receiving_yds'], [/pass/, 'passing_yds']]);
     if (/\btds?\b|touchdown/.test(text)) {
       return sum([[/rush/, 'rushing_td'], [/\brec/, 'receiving_td'], [/pass/, 'passing_td']])
         ?? Object.keys(stats).filter(k => k.endsWith('_td') && k !== 'passing_td').reduce((t, k) => t + num(stats, k), 0);
     }
     if (/\brec(eption)?s?\b|catch/.test(text) && !/rush|pass/.test(text)) return num(stats, 'receiving_rec');
+    if (/\b(rush(es|ing)?|receiving|pass(es|ing)?)$/.test(text)) return sum([[/rush/, 'rushing_yds'], [/receiving/, 'receiving_yds'], [/pass/, 'passing_yds']]);
     return null;
   }
   if (kind === 'basketball') {

@@ -778,13 +778,18 @@ const GOLF_STATS = new Set(['golf_round_score']);
  * Sport-specific stat key overrides.
  * Some stat names (assists, blocks, hits) map to different ESPN labels per sport.
  */
+const BASKETBALL_STATS = {
+  'field goals': 'fg', 'field goals made': 'fg', 'free throws': 'ft', 'free throws made': 'ft', 'minutes': 'min',
+  'offensive rebounds': 'oreb', 'defensive rebounds': 'dreb', 'stocks': 'sum:stl+blk',
+};
 const SPORT_STAT_OVERRIDES = {
+  nba: BASKETBALL_STATS, wnba: BASKETBALL_STATS, ncaa_mbb: BASKETBALL_STATS, ncaa_wbb: BASKETBALL_STATS,
   nhl: { 'assists': 'a', 'blocks': 'bs', 'hits': 'ht', 'points': 'pts' },
-  nfl: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
-  ncaa_football: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
-  cfb: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest rush': 'rushing_long' },
+  nfl: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
+  ncaa_football: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
+  cfb: { 'field goals': 'fg_made', 'field goals made': 'fg_made', 'fg made': 'fg_made', 'longest reception': 'receiving_long', 'longest receptions': 'receiving_long', 'longest receiving': 'receiving_long', 'longest rushing': 'rushing_long', 'longest rush': 'rushing_long' },
   // batting_ keys: for a two-way player the plain ones hold his pitching line
-  mlb: { 'hits': 'batting_h', 'home runs': 'batting_hr', 'rbis': 'batting_rbi', 'runs': 'batting_r', 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
+  mlb: { 'hits': 'batting_h', 'home runs': 'batting_hr', 'rbis': 'batting_rbi', 'runs': 'batting_r', 'hrr': 'sum:batting_h+batting_r+batting_rbi', 'walks allowed': 'pitching_bb', 'stolen base': 'stolenBases', 'total base': 'totalBases', 'earned run': 'er', 'earned runs': 'er', 'earned runs allowed': 'er', 'hits allowed': 'pitching_h', 'outs': 'pitching_outs', 'pitching outs': 'pitching_outs', 'outs recorded': 'pitching_outs' },
 };
 
 /**
@@ -827,7 +832,7 @@ const STAT_ABBR = { pts: 'points', pt: 'points', reb: 'rebounds', rebs: 'rebound
 // One spelling per word, so "rush yds", "rushing yd" and "rush yards" are all "rushing yards"
 const STAT_WORDS = {
   yds: 'yards', yd: 'yards', yard: 'yards', yrds: 'yards', tds: 'touchdowns', td: 'touchdowns', touchdown: 'touchdowns',
-  rush: 'rushing', pass: 'passing', rec: 'receiving', receive: 'receiving', att: 'attempts', atts: 'attempts', attempt: 'attempts',
+  rush: 'rushing', rushes: 'rushing', pass: 'passing', passes: 'passing', rec: 'receiving', receive: 'receiving', att: 'attempts', atts: 'attempts', attempt: 'attempts',
   recs: 'receptions', reception: 'receptions', catches: 'receptions', comp: 'completions', comps: 'completions', completion: 'completions',
   ints: 'interceptions', int: 'interceptions', interception: 'interceptions', carry: 'carries', target: 'targets', tackle: 'tackles', sack: 'sacks',
   point: 'points', rebound: 'rebounds', assist: 'assists', steal: 'steals', block: 'blocks', three: 'threes', turnover: 'turnovers',
@@ -836,12 +841,12 @@ const STAT_WORDS = {
   goal: 'goals', save: 'saves', shot: 'shots', sog: 'shots on goal', fgs: 'field goals made', fg: 'field goals made',
 };
 function plainStatName(name) {
-  if (name === 'rec') return 'receptions';
+  if (name.replace(/^alt\s+/, '') === 'rec') return 'receptions'; // house rule: "rec" with no yardage word is catches
   const t = name.replace(/\./g, '').replace(/^(?:player|total|alt)\s+(?!bases)/, '')
     .split(' ').map(w => STAT_WORDS[w] || w).join(' ')
     .replace(/^home runs? runs?$/, 'home runs').replace(/^home runs$/, 'home runs')
     .replace(/^(yards|touchdowns|attempts) (rushing|receiving|passing)$/, '$2 $1')
-    .replace(/^passing completions$/, 'completions').replace(/^passing interceptions$/, 'interceptions thrown');
+    .replace(/^(?:passing (?:completions|completed)|completed passing)$/, 'completions').replace(/^passing interceptions$/, 'interceptions thrown');
   return t;
 }
 
@@ -870,7 +875,9 @@ function resolveStatKey(raw, overrides = {}) {
   if (parts.length > 1) { const keys = parts.map(one); return keys.every(Boolean) ? 'sum:' + keys.join('+') : null; }
   // Already a box score key ("k", "pts")? Anything else is not understood: say so, never read it as 0
   const isKey = Object.values(overrides).includes(n) || Object.values(STAT_MAP).includes(n) || COMPUTED_STATS[n] || MLB_API_STATS.has(n);
-  return look(n) || (isKey ? n : null);
+  // House rule: "60+ rushing", "250+ pass", "40+ receiving" with nothing after it is yards. Never inside a combo.
+  const bare = { rushing: 'rushing_yds', receiving: 'receiving_yds', passing: 'passing_yds' }[plainStatName(n)];
+  return look(n) || bare || (isKey ? n : null);
 }
 
 /**
@@ -902,6 +909,26 @@ function stripPlayerName(propDesc, playerName) {
   return rest || propDesc;
 }
 
+/**
+ * Football props written loosely, spelled out: "rush + rec yds", "rushing yards + receiving", "scrimmage yards",
+ * and "110+ rushing + receiving" with no unit at all. House rule: a combo with no unit is always yards.
+ * (On its own, "rec" is receptions and "rush" / "pass" / "receiving" are yards: see resolveStatKey.)
+ */
+function plainFootballProp(desc) {
+  const family = (w) => (/^rush/i.test(w) ? 'rushing' : /^pass/i.test(w) ? 'passing' : 'receiving');
+  const member = '(?:rush|rec|receiv|pass)(?:ing|e)?(?:\\s+(?:yards?|yds?|touchdowns?|tds?))?';
+  const list = new RegExp(`\\b(?:(?:total|combined|combo)\\s+)?(${member}(?:\\s*(?:\\+|&|/|\\band\\b|\\bplus\\b)\\s*${member})+)\\b(?:\\s+(?:combined|combo|total))?(\\s+(?:yards?|yds?|touchdowns?|tds?))?(?!\\s*(?:att|carr|compl|[+&/]))`, 'i');
+  return desc
+    .replace(/\b(?:combined\s+|total\s+)?tackles?\s*(?:\+|&|\/|\band\b)\s*(?:assists?|asts?|ast)\b/i, 'tackles') // ESPN's tackle total includes assists
+    .replace(/\b(?:(?:total\s+)?(?:yards?|yds?) from scrimmage|(?:total\s+)?scrimmage (?:yards?|yds?))\b/i, 'rushing yards + receiving yards')
+    .replace(list, (all, members, after) => {
+      const words = `${members} ${after || ''}`;
+      const yards = /\by(?:ar)?ds?\b/i.test(words), tds = /\btds?\b|touchdown/i.test(words);
+      if (yards && tds) return all; // two different stats
+      return members.split(/\s*(?:\+|&|\/|\band\b|\bplus\b)\s*/i).map(m => `${family(m)} ${tds ? 'touchdowns' : 'yards'}`).join(' + ');
+    });
+}
+
 function parsePropDescription(propDesc, sport, playerName) {
   if (!propDesc) return null;
   propDesc = stripPlayerName(propDesc, playerName)
@@ -910,10 +937,8 @@ function parsePropDescription(propDesc, sport, playerName) {
     .replace(/(\d+\+)\s+made\s+/i, '$1 ')                                         // "3+ made threes"
     .replace(/(\d+\+)\s+alt\s+/i, '$1 ')                                          // "1+ ALT Hits"
     .replace(/\s+(?:made|thrown|recorded)\s*$/i, '')                              // "6+ Strikeouts Thrown"
-    .replace(/\bPRA\b/i, 'points + rebounds + assists')
-    .replace(/\b((?:(?:rush|rec|receiv|pass)(?:ing|e)?\s*(?:\+|&|\/|\band\b)\s*)+(?:rush|rec|receiv|pass)(?:ing|e)?)\s+(yards?|yds?|touchdowns?|tds?)\b/i, // "rush + rec yards"
-      (_, list, unit) => list.split(/\s*(?:\+|&|\/|\band\b)\s*/i)
-        .map(w => `${/^rush/i.test(w) ? 'rushing' : /^pass/i.test(w) ? 'passing' : 'receiving'} ${/^y/i.test(unit) ? 'yards' : 'touchdowns'}`).join(' + '));
+    .replace(/\bPRA\b/i, 'points + rebounds + assists');
+  if (String(ESPN_PATHS[sport] || 'football/').startsWith('football/')) propDesc = plainFootballProp(propDesc);
   const overrides = (sport && SPORT_STAT_OVERRIDES[sport]) || {};
 
   // First / last scorer: "First TD Scorer", "Last Goal Scorer", "First Basket", "First Home Run Hitter"
