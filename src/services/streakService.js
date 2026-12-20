@@ -3,10 +3,10 @@
  * 
  * - Detects win/loss streaks after bet closings
  * - Posts streak notifications to a designated channel
- * - Posts daily "Kings Weekly Record" at 8 AM ET
+ * - Posts the King's daily record at 8 AM ET
  */
 const { supabase } = require('../config/supabase');
-const { generateStreakCardImage, generateWeeklyRecordImage } = require('../utils/streakCardImage');
+const { generateStreakCardImage, generateKingRecordImage } = require('../utils/streakCardImage');
 
 // ── Config ──
 const STREAK_CHANNEL_ID = '1494664726532325507';
@@ -107,63 +107,74 @@ async function checkAndNotifyStreak(client, bet, guildId) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Daily Kings Weekly Record
+// Daily King's record: his last 10 when it's strong, otherwise the month without the game list
 // ─────────────────────────────────────────────────────────────
 
-/**
- * Get the weekly record for a user (Sunday–Saturday or current rolling 7 days).
- */
-async function getWeeklyRecord(discordId, guildId) {
-  const now = new Date();
-  // Start of this week (Sunday)
-  const weekStart = new Date(now);
-  const day = weekStart.getDay();
-  weekStart.setDate(weekStart.getDate() - day);
-  weekStart.setHours(0, 0, 0, 0);
+const COLD_STREAK = 3;   // this many losses in a row and the game list stays off the card
+const STRONG_WINS = 7;   // wins in the last 10 that beat showing the month
+const MIN_MONTH_BETS = 5; // fewer graded bets than this doesn't say much about a month
 
+const monthOf = (date) => new Date(date).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7);
+
+/** Record and units for graded bets, newest first */
+function summarize(bets) {
+  const wins = bets.filter(b => b.status === 'win').length;
+  const losses = bets.length - wins;
+  const net = bets.reduce((sum, b) => sum + (b.status === 'loss' ? -b.units
+    : b.units * (b.odds_american >= 0 ? b.odds_american / 100 : 100 / Math.abs(b.odds_american))), 0);
+  let run = 0, bestRun = 0;
+  for (const b of bets) { run = b.status === 'win' ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+  return { wins, losses, netUnits: parseFloat(net.toFixed(2)), winPct: bets.length ? Math.round((wins / bets.length) * 1000) / 10 : 0, bestRun, bets };
+}
+
+/**
+ * Choose the morning card from graded bets (wins and losses only, newest first).
+ * Every number shown is real: this only picks which stretch to show.
+ * @returns {Object|null} { mode: 'last10' | 'month', month?, ...record }, or null to post nothing today
+ */
+function chooseKingCard(bets, now = new Date()) {
+  const last10 = summarize(bets.slice(0, 10));
+  const firstWin = bets.findIndex(b => b.status === 'win');
+  const cold = (firstWin < 0 ? bets.length : firstWin) >= COLD_STREAK;
+  const showable = !cold && last10.netUnits > 0;
+  if (showable && last10.wins >= STRONG_WINS) return { mode: 'last10', ...last10 };
+
+  // This month, or last month while this one is just getting started
+  const thisMonth = monthOf(now);
+  const [y, m] = thisMonth.split('-').map(Number);
+  const lastMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  const current = summarize(bets.filter(b => monthOf(b.closed_at) === thisMonth));
+  const [month, record] = current.bets.length >= MIN_MONTH_BETS ? [thisMonth, current]
+    : [lastMonth, summarize(bets.filter(b => monthOf(b.closed_at) === lastMonth))];
+  return record.bets.length >= MIN_MONTH_BETS && record.netUnits > 0 ? { mode: 'month', month, ...record }
+    : showable ? { mode: 'last10', ...last10 } : null; // a decent last 10 still beats a losing month
+}
+
+async function getKingCard(discordId, guildId) {
   const { data: bets, error } = await supabase
     .from('bets')
     .select('id, status, pick, sport, odds_american, units, bet_type, closed_at, slip_number, parlay_legs(pick)')
     .eq('discord_id', discordId)
     .eq('guild_id', guildId)
-    .in('status', ['win', 'loss', 'push'])
-    .gte('closed_at', weekStart.toISOString())
-    .order('closed_at', { ascending: true });
-
-  if (error) { console.error('[DailyRecord] Query error:', error.message); return null; }
-  if (!bets?.length) return null;
-
-  const wins = bets.filter(b => b.status === 'win').length;
-  const losses = bets.filter(b => b.status === 'loss').length;
-  const pushes = bets.filter(b => b.status === 'push').length;
-
-  let netUnits = 0;
-  for (const b of bets) {
-    if (b.status === 'win') {
-      netUnits += b.odds_american >= 0
-        ? b.units * (b.odds_american / 100)
-        : b.units * (100 / Math.abs(b.odds_american));
-    } else if (b.status === 'loss') {
-      netUnits -= b.units;
-    }
-  }
-
-  const winPct = (wins + losses) > 0 ? Math.round((wins / (wins + losses)) * 1000) / 10 : 0;
-
-  return { wins, losses, pushes, netUnits: parseFloat(netUnits.toFixed(2)), winPct, bets, weekStart };
+    .in('status', ['win', 'loss'])
+    .not('closed_at', 'is', null)
+    .order('closed_at', { ascending: false })
+    .limit(500);
+  if (error) throw new Error(error.message);
+  return chooseKingCard(bets || []);
 }
 
 /**
- * Post the Kings daily record to the designated channel.
+ * Post the King's daily record to the designated channel.
  */
 async function postDailyKingsRecord(client) {
   try {
     const guild = client.guilds.cache.first(); // Primary guild
     if (!guild) return;
 
-    const record = await getWeeklyRecord(KINGS_USER_ID, guild.id);
+    const record = await getKingCard(KINGS_USER_ID, guild.id);
     if (!record) {
-      console.log('[DailyRecord] No bets this week for the King');
+      console.log('[DailyRecord] Nothing good to show for the King today, so no post');
       return;
     }
 
@@ -173,9 +184,9 @@ async function postDailyKingsRecord(client) {
       displayName = member.displayName;
     } catch (e) {}
 
-    const imgBuffer = await generateWeeklyRecordImage(displayName, record);
+    const imgBuffer = await generateKingRecordImage(displayName, record);
     const { AttachmentBuilder } = require('discord.js');
-    const attachment = new AttachmentBuilder(imgBuffer, { name: 'weekly-record.png' });
+    const attachment = new AttachmentBuilder(imgBuffer, { name: 'king-record.png' });
 
     const channel = await client.channels.fetch(KINGS_RECORD_CHANNEL_ID).catch(() => null);
     if (!channel) {
@@ -183,13 +194,13 @@ async function postDailyKingsRecord(client) {
       return;
     }
 
-    const netSign = record.netUnits >= 0 ? '+' : '';
+    const title = record.mode === 'last10' ? `Last ${record.bets.length}` : 'Month';
     await channel.send({
-      content: `👑 **Daily Update — ${displayName}'s Weekly Record**\n📊 **${record.wins}-${record.losses}** | ${record.winPct}% | ${netSign}${record.netUnits}u`,
+      content: `👑 **Daily Update — ${displayName}'s ${title}**\n📊 **${record.wins}-${record.losses}** | ${record.winPct}% | +${record.netUnits}u`,
       files: [attachment],
     });
 
-    console.log(`[DailyRecord] Posted Kings weekly record: ${record.wins}-${record.losses}`);
+    console.log(`[DailyRecord] Posted the King's ${record.mode} record: ${record.wins}-${record.losses}`);
   } catch (err) {
     console.error('[DailyRecord] Error posting record:', err.message);
   }
@@ -245,8 +256,7 @@ module.exports = {
   getWinStreak,
   checkAndNotifyStreak,
   generateStreakCardImage,
-  getWeeklyRecord,
-  generateWeeklyRecordImage,
+  chooseKingCard,
   postDailyKingsRecord,
   startDailyRecordScheduler,
   STREAK_CHANNEL_ID,

@@ -41,25 +41,25 @@ async function generateStreakCardImage(displayName, streak, streakBets, isHeater
   ], isKing ? GOLD : FIRE));
 }
 
-// Posted daily for the King
-async function generateWeeklyRecordImage(displayName, record) {
-  const start = record.weekStart ? new Date(record.weekStart) : new Date();
-  const end = new Date(start.getTime() + 6 * 24 * 60 * 60_000);
-  const record_ = `${record.wins}-${record.losses}${record.pushes ? `-${record.pushes}` : ''}`;
+// Posted daily for the King: his last 10 with the games, or a whole month without them
+async function generateKingRecordImage(displayName, record) {
+  const games = record.mode === 'last10';
+  const month = !games && new Date(`${record.month}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }).toUpperCase();
+  const span = games ? `LAST ${record.bets.length}` : month;
 
   return render(card(KING, [
-    header({ title: 'THE ROYAL RECORD', sub: `WEEK OF ${dateLabel(start)} – ${dateLabel(end)}`, fill: GOLD, fg: COLORS.goldInk, icon: crown(44, COLORS.goldInk) }),
-    col({ alignItems: 'center', padding: '10px 0 6px' },
-      t(record_, { fontStyle: 'italic', fontWeight: 800, fontSize: 100, color: KING.accent, lineHeight: 1 }),
-      t('THIS WEEK', { fontSize: 16, fontWeight: 600, letterSpacing: 4, color: KING.muted })),
+    header({ title: 'THE ROYAL RECORD', sub: games ? `LAST ${record.bets.length} BETS` : `${month} ${record.month.slice(0, 4)}`, fill: GOLD, fg: COLORS.goldInk, icon: crown(44, COLORS.goldInk) }),
+    col({ alignItems: 'center', padding: games ? '10px 0 6px' : '34px 0 28px' },
+      t(`${record.wins}-${record.losses}`, { fontStyle: 'italic', fontWeight: 800, fontSize: games ? 100 : 150, color: KING.accent, lineHeight: 1 }),
+      t(span, { fontSize: games ? 16 : 20, fontWeight: 600, letterSpacing: 4, color: KING.muted })),
     stats(KING, [
       ['WIN %', `${record.winPct}%`],
       ['NET UNITS', `${signed(record.netUnits)}u`, { fill: GOLD, color: COLORS.goldInk }],
-      ['TOTAL BETS', record.bets.length],
+      ['BEST RUN', `${record.bestRun} STRAIGHT`],
     ]),
-    betList(KING, record.bets, 15),
+    games && betList(KING, record.bets, 10),
     footer(KING, clip(displayName, 28).toUpperCase(), '', true),
   ], GOLD));
 }
 
-module.exports = { generateStreakCardImage, generateWeeklyRecordImage };
+module.exports = { generateStreakCardImage, generateKingRecordImage };
