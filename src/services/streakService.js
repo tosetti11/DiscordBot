@@ -192,7 +192,11 @@ async function postTailTheKing(client) {
     }
     const channel = await client.channels.fetch(KINGS_RECORD_CHANNEL_ID);
     const { AttachmentBuilder } = require('discord.js');
-    await channel.send({ files: [new AttachmentBuilder(await generateTailKingImage(record.netUnits), { name: 'tail-the-king.png' })] });
+    await channel.send({
+      content: '@everyone',
+      allowedMentions: { parse: ['everyone'] },
+      files: [new AttachmentBuilder(await generateTailKingImage(record.netUnits), { name: 'tail-the-king.png' })],
+    });
     console.log(`[TailKing] Posted: ${record.wins}-${record.losses}, +${record.netUnits}u this month`);
     return true;
   } catch (err) {
