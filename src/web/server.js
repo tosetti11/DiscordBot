@@ -1709,8 +1709,9 @@ function createWebServer() {
 
       await db.closeBet(betId, status, resultNote || null, status === 'cashout' ? parseFloat(cashOutAmount) : null);
 
-      // Close all parlay legs too if parlay
-      if (bet.bet_type === 'parlay' && bet.parlay_legs) {
+      // Close the open parlay legs too. A losing ticket only marks the leg that lost:
+      // the rest stay open and the bot grades them as their games finish.
+      if (bet.bet_type === 'parlay' && bet.parlay_legs && status !== 'loss') {
         for (const leg of bet.parlay_legs) {
           if (leg.status === 'open') {
             await db.updateParlayLegStatus(leg.id, status === 'cashout' ? 'void' : status);

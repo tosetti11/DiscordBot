@@ -36,6 +36,15 @@ const golfService = require('./services/golfRoundTotals');
 const streakService = require('./services/streakService');
 const { getLivePropStat, addTeamNames } = require('./services/propStat');
 const settle = require('./services/settle');
+const { refreshBetCard } = require('./services/betCardRefresh');
+
+// Legs left open on a ticket closed as a loss keep being graded for 3 days, so its card shows what really happened
+const GRADE_AFTER_LOSS_MS = 3 * 24 * 60 * 60_000;
+function stillGrading(row) {
+  const bet = row.bets;
+  if (!bet || bet.status === 'open') return true;
+  return bet.status === 'loss' && !!bet.closed_at && Date.now() - new Date(bet.closed_at).getTime() < GRADE_AFTER_LOSS_MS;
+}
 const slipNotes = require('./services/slipNotes');
 const { tellOwner } = require('./services/propWatch');
 
@@ -638,12 +647,13 @@ client.once(Events.ClientReady, (c) => {
         .not('espn_game_id', 'is', null)
         .is('auto_close_at', null);
 
-      // Get open parlay legs with ESPN game IDs
-      const { data: openLegs } = await supa
+      // Get open parlay legs with ESPN game IDs, including legs left open on a ticket closed as a loss
+      const { data: legRows } = await supa
         .from('parlay_legs')
-        .select('*')
+        .select('*, bets!inner(status, closed_at)')
         .eq('status', 'open')
         .not('espn_game_id', 'is', null);
+      const openLegs = (legRows || []).filter(stillGrading).map(({ bets, ...leg }) => leg);
 
       // Collect unique sport+date combos so we fetch the right scoreboards
       const allItems = [...(openSingles || []), ...(openLegs || [])];
@@ -985,7 +995,13 @@ client.once(Events.ClientReady, (c) => {
       for (const betId of parlayBetsToCheck) {
         try {
           const bet = await db.getBet(betId);
-          if (!bet || bet.status !== 'open') continue;
+          if (!bet) continue;
+          // A ticket already closed as a loss: just show the leg's result on its card
+          if (bet.status !== 'open') {
+            await refreshBetCard({ client, db, render: generateBetCardImage }, bet.id, { closedToo: true })
+              .catch((e) => console.error(`[LiveTracker] Card redraw failed for ${bet.slip_number}:`, e.message));
+            continue;
+          }
 
           const legs = bet.parlay_legs || [];
           const allResolved = legs.every(l => l.status !== 'open');
@@ -1171,7 +1187,6 @@ client.once(Events.ClientReady, (c) => {
   // Re-attempts ESPN game ID resolution for bets that failed at creation time.
   // This handles advance bets placed before a game appears on ESPN's scoreboard.
   // Redraw the posted card so its tracking badge updates as soon as a game is matched
-  const { refreshBetCard } = require('./services/betCardRefresh');
   const { matchBet } = require('./services/gameMatch');
   const redrawCard = (betId) => refreshBetCard({ client, db, render: generateBetCardImage }, betId)
     .catch((e) => console.error(`[ESPNRetry] Card redraw failed for bet ${betId}:`, e.message));
@@ -1201,12 +1216,13 @@ client.once(Events.ClientReady, (c) => {
       }
 
       // ── Open parlay legs with no ESPN game ID ──
-      const { data: untrackedLegs } = await supa
+      const { data: untrackedRows } = await supa
         .from('parlay_legs')
-        .select('id, bet_id, sport, bet_category, team_a, team_b, event_start_time')
+        .select('id, bet_id, sport, bet_category, team_a, team_b, event_start_time, bets!inner(status, closed_at)')
         .eq('status', 'open')
         .is('espn_game_id', null)
         .neq('bet_category', 'futures');
+      const untrackedLegs = (untrackedRows || []).filter(stillGrading);
 
       const parlaysToRedraw = new Set(); // one redraw per parlay, however many legs matched
       for (const leg of (untrackedLegs || [])) {
@@ -1222,7 +1238,7 @@ client.once(Events.ClientReady, (c) => {
           console.error(`[ESPNRetry] Parlay leg ${leg.id} error:`, e.message);
         }
       }
-      for (const betId of parlaysToRedraw) await redrawCard(betId);
+      for (const betId of parlaysToRedraw) await refreshBetCard({ client, db, render: generateBetCardImage }, betId, { closedToo: true }).catch((e) => console.error(`[ESPNRetry] Card redraw failed for bet ${betId}:`, e.message));
     } catch (err) {
       console.error('[ESPNRetry] Poller error:', err.message);
     }

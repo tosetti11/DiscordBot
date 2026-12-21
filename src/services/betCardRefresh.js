@@ -1,14 +1,15 @@
-// Redraw an open bet's card in place: the original post and its mirror, if any.
+// Redraw a bet's card in place: the original post and its mirror, if any.
 const { AttachmentBuilder } = require('discord.js');
 
 /**
  * @param {Object} deps - { client, db, render } (render = generateBetCardImage)
  * @param {string} betId
+ * @param {Object} [opts] - { closedToo: also redraw a closed ticket, e.g. a lost parlay whose other legs are still being graded }
  * @returns {Promise<number>} How many messages were updated
  */
-async function refreshBetCard({ client, db, render }, betId) {
+async function refreshBetCard({ client, db, render }, betId, { closedToo = false } = {}) {
   const bet = await db.getBet(betId);
-  if (!bet || bet.status !== 'open') return 0;
+  if (!bet || (bet.status !== 'open' && !closedToo)) return 0;
 
   const guild = client.guilds.cache.get(bet.guild_id);
   const member = guild ? await guild.members.fetch(bet.discord_id).catch(() => null) : null;
