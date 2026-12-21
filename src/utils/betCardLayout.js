@@ -354,6 +354,26 @@ function tagRow(tags, theme) {
   })));
 }
 
+// A player prop shows the player's name on its own line above the prop, unless the pick already names him
+function namedLines(pick, name) {
+  if (!name || !pick) return null;
+  const last = name.trim().split(/\s+/).pop().toLowerCase();
+  return pick.toLowerCase().includes(last) ? null : [name.trim(), pick];
+}
+
+// Gold on the plain card, white on the King's gold card, the design's own accent on a themed slip. Never the loss red.
+const propColor = (theme) => (theme.title !== '#FFFFFF' ? '#FFFFFF' : theme.frame ? theme.odds : '#F6D46B');
+
+// One line on a parlay leg: the player's name in white, then the prop in the accent color
+function legTitle(leg, theme, accent) {
+  const style = { fontSize: 25, fontWeight: 800, lineHeight: 1.1 };
+  const named = namedLines(leg.pick, leg.player_name);
+  if (!named) return t(up(spellOverUnder(leg.pick || '—')), { ...style, color: '#FFFFFF' });
+  return d({ flexWrap: 'wrap' },
+    t(up(named[0]), { ...style, color: '#FFFFFF', marginRight: 8 }),
+    t(up(spellOverUnder(named[1])), { ...style, color: propColor(theme, accent) }));
+}
+
 function singleBody(bet, live, theme, accent, { king, whale }) {
   let pick = bet.pick || '—';
   let market = null;
@@ -365,7 +385,9 @@ function singleBody(bet, live, theme, accent, { king, whale }) {
     }
   }
   pick = up(spellOverUnder(pick));
-  const size = pick.length <= 15 ? 66 : pick.length <= 24 ? 52 : pick.length <= 40 ? 42 : 34;
+  const titles = namedLines(pick, bet.player_name && up(bet.player_name)) || [pick];
+  const longest = Math.max(...titles.map(s => s.length));
+  const size = longest <= 15 ? 66 : longest <= 24 ? 52 : longest <= 40 ? 42 : 34;
   const matchup = matchupOf(bet);
   const tags = tagsOf(bet);
   if (bet.is_retro) tags.push('RETRO');
@@ -375,10 +397,11 @@ function singleBody(bet, live, theme, accent, { king, whale }) {
     king && !whale && d({ position: 'absolute', right: 18, top: 26, opacity: 0.13 }, crown(150, '#FFD75A')),
     whale && d({ position: 'absolute', right: 14, top: 8, opacity: 0.16 }, img(emojiDataUri('🐋'), 150)),
     tagRow(tags, theme),
-    t(pick, { fontStyle: 'italic', fontWeight: 800, fontSize: size, color: theme.title, lineHeight: 1.05 }),
+    // On a player prop the name keeps the title color and the prop takes the accent, to split them up
+    titles.map((text, i) => t(text, { fontStyle: 'italic', fontWeight: 800, fontSize: size, lineHeight: 1.05,
+      color: titles.length > 1 && i === 1 ? propColor(theme, accent) : theme.title })),
     market && line(market, { fontSize: 20, color: theme.muted, marginTop: 6 }),
-    matchup && line(matchup, { fontSize: 22, color: theme.frame ? '#FFFFFF' : readable(accent), marginTop: 8 }),
-    bet.player_name && line(bet.player_name, { fontSize: 19, color: theme.odds }),
+    matchup && line(matchup, { fontSize: 22, color: titles.length > 1 ? theme.odds : theme.frame ? '#FFFFFF' : readable(accent), marginTop: 8 }),
     bet.event_start_time && line(bet.event_start_time, { fontSize: 16, fontWeight: 500, color: theme.muted }),
     (bet.status || 'open') === 'open' && trackingBadge(trackingStatus(bet)),
     trackers(live, theme, accent));
@@ -406,14 +429,14 @@ function parlayBody(bet, legLive, theme, accent) {
       const color = liveNow ? STATUS.live.bg : legColor[leg.status] || theme.idle;
       const word = liveNow ? 'LIVE' : legWord[leg.status];
       const matchup = !sameGame || !leg.team_a ? matchupOf(leg) : null;
-      const sub = [SPORT_NAMES[leg.sport] || leg.sport, ...tagsOf(leg), matchup, leg.player_name].filter(Boolean).join(' · ');
+      const sub = [SPORT_NAMES[leg.sport] || leg.sport, ...tagsOf(leg), matchup].filter(Boolean).join(' · ');
 
       return d({ padding: '9px 20px', borderBottom: `1px solid ${theme.line}` },
         d({ width: 6, borderRadius: 2, marginRight: 14, background: color }),
         col({ flex: 1 },
           d({ justifyContent: 'space-between', alignItems: 'flex-start' },
             col({ flex: 1 },
-              t(up(spellOverUnder(leg.pick || '—')), { fontSize: 25, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1 }),
+              legTitle(leg, theme, accent),
               sub && t(up(sub), { fontSize: 14, fontWeight: 500, letterSpacing: 1, color: theme.muted }),
               leg.event_start_time && t(up(leg.event_start_time), { fontSize: 14, fontWeight: 500, letterSpacing: 1, color: theme.muted }),
               (bet.status || 'open') === 'open' && (leg.status || 'open') === 'open' && trackingBadge(trackingStatus(leg))),

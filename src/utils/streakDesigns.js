@@ -223,6 +223,7 @@ const CRACK_NUCLEAR = [
 // Members holding the Parlay Hunter role post big long-odds parlays. Every parlay of theirs gets this slip;
 // their single bets use the normal card, and they never get a streak slip.
 const { isHunter } = require('../services/parlayHunters');
+const { HUNTER_DESIGNS } = require('./hunterDesigns');
 
 const POWER_PARLAY = design('power-parlay', {
   colors: ['#060F33', '#0A1A4F', '#0E2268', '#9FB2E8', '#FF3B4E'],
@@ -259,7 +260,9 @@ function shuffled(items, text) {
  */
 function pickStreakDesign(bet, owner) {
   if (isHunter(bet.discord_id)) {
-    return bet.bet_type === 'parlay' && bet.parlay_legs?.length > 0 ? { design: POWER_PARLAY, count: 0 } : null;
+    if (bet.bet_type !== 'parlay' || !bet.parlay_legs?.length) return null;
+    // One of the ten long-odds designs at random, fixed by the slip so it never changes
+    return { design: shuffled(HUNTER_DESIGNS, `${bet.slip_number || bet.id || ''}`)[0], count: 0 };
   }
 
   const wins = bet.win_streak || 0;
@@ -280,4 +283,4 @@ function pickStreakDesign(bet, owner) {
   return { design: order[(count - threshold) % order.length], count };
 }
 
-module.exports = { pickStreakDesign, POWER_PARLAY, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };
+module.exports = { pickStreakDesign, POWER_PARLAY, HUNTER_DESIGNS, POOLS, CLOWN_AT, HEATER_AT, NUCLEAR_AT };
