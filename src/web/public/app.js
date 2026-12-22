@@ -352,7 +352,7 @@ function setupEventListeners() {
     // Fetch roles and channels in parallel for speed
     const [rolesData, channelsData] = await Promise.all([
       fetch(`/api/guilds/${guildId}/roles`).then(r => r.json()).catch(() => ({ isAdmin: false, canWhale: false, roles: [] })),
-      fetch(`/api/guilds/${guildId}/channels`).then(r => r.json()).catch(() => []),
+      fetch(`/api/guilds/${guildId}/channels?forBets=1`).then(r => r.json()).catch(() => []),
     ]);
 
     guildPerms = rolesData;
@@ -4649,7 +4649,7 @@ async function fetchBetForEdit(betId) {
     channelSel.disabled = true;
     channelSel.innerHTML = '<option value="" disabled selected>Loading channels...</option>';
     try {
-      const chans = await fetch(`/api/guilds/${bet.guildId}/channels?sendable=1`).then(r => r.json());
+      const chans = await fetch(`/api/guilds/${bet.guildId}/channels?sendable=1&forBets=1`).then(r => r.json());
       const grouped = {};
       chans.forEach(c => { (grouped[c.category || 'General'] ||= []).push(c); });
       channelSel.innerHTML = '';

@@ -298,7 +298,7 @@
     const g = guildId();
     if (!g) return;
     const [chans, roles, boards] = await Promise.all([
-      get(`/api/guilds/${g}/channels?sendable=1`).catch(() => []),
+      get(`/api/guilds/${g}/channels?sendable=1&forBets=1`).catch(() => []),
       get(`/api/guilds/${g}/roles`).catch(() => ({})),
       get('/api/lines').catch(() => []),
     ]);

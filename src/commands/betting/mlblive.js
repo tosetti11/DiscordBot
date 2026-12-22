@@ -14,6 +14,7 @@ const { generateBetCardImage } = require('../../utils/betCardImage');
 const db = require('../../database/queries');
 const { notifyFollowers } = require('../../utils/notifications');
 const { resolveGameId } = require('../../services/espn');
+const betPostRules = require('../../config/betPostRules');
 
 // In-memory store for MLB live bet sessions
 const mlbLiveSessions = new Map();
@@ -53,6 +54,10 @@ const command = new SlashCommandBuilder()
   .setDescription('Enter an MLB Live At-Bat, Inning, or Pitch-by-Pitch bet');
 
 async function execute(interaction) {
+  // Some channels only take bets from certain people
+  if (!betPostRules.canPostBet(interaction.channelId, interaction.user.id, betPostRules.isAdminMember(interaction.member))) {
+    return interaction.reply({ content: betPostRules.lockedMessage(interaction.channelId), ephemeral: true });
+  }
   mlbLiveSessions.set(interaction.user.id, {});
 
   const row = new ActionRowBuilder().addComponents(

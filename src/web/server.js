@@ -51,6 +51,7 @@ const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view 
 // Open bets mirror channels
 const KING_DISCORD_ID = '1246525685749649441';
 const slipChannels = require('../config/slipChannels');
+const betPostRules = require('../config/betPostRules');
 // A bet's chat post never goes into an open-slips board (those hold open cards only)
 const DEFAULT_CHAT_CHANNEL = '1465192261628330283';
 
@@ -393,6 +394,14 @@ function createWebServer() {
         .filter(c => c.isTextBased() && !c.isThread() && !c.isVoiceBased() && !boards.includes(c.id))
         .map(c => ({ id: c.id, name: c.name, category: c.parent?.name || null }))
         .sort((a, b) => a.name.localeCompare(b.name));
+
+      // ?forBets=1 (bet pickers): leave out the channels this person may not post bets in
+      if (req.query.forBets === '1') {
+        const admin = await isAdminInGuild(req.params.guildId, req.user.discordId);
+        for (let i = channels.length - 1; i >= 0; i--) {
+          if (!betPostRules.canPostBet(channels[i].id, req.user.discordId, admin)) channels.splice(i, 1);
+        }
+      }
 
       // If ?sendable=1, only return channels where the bot can send messages
       if (req.query.sendable === '1') {
@@ -1871,6 +1880,7 @@ function createWebServer() {
           && !slipChannels.allSlipChannels().includes(target.id)
           && guild.members.me && target.permissionsFor(guild.members.me)?.has(['ViewChannel', 'SendMessages', 'AttachFiles']);
         if (!canPost) return res.status(400).json({ error: 'The bot cannot post in that channel' });
+        if (!betPostRules.canPostBet(newChannelId, req.user.discordId, admin)) return res.status(403).json({ error: betPostRules.lockedMessage(newChannelId) });
         fields.channel_id = newChannelId;
       }
       if (oddsAmerican !== undefined) fields.odds_american = parseInt(oddsAmerican);
@@ -3397,6 +3407,10 @@ Rules:
 
       if (!guildId || !channelId || !betType || !sport) {
         return res.status(400).json({ error: 'Missing required fields' });
+      }
+      // Some channels only take bets from certain people
+      if (!betPostRules.canPostBet(channelId, req.user.discordId, await isAdminInGuild(guildId, req.user.discordId))) {
+        return res.status(403).json({ error: betPostRules.lockedMessage(channelId) });
       }
 
       // ─── Server-side input validation ───

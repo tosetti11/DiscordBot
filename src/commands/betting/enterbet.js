@@ -274,6 +274,7 @@ const { generateBetCardImage } = require('../../utils/betCardImage');
 const db = require('../../database/queries');
 const espn = require('../../services/espn');
 const { matchBet } = require('../../services/gameMatch');
+const betPostRules = require('../../config/betPostRules');
 
 // In-memory store for bet-building sessions (cleared on completion)
 const betSessions = new Map();
@@ -288,6 +289,10 @@ const command = new SlashCommandBuilder()
   );
 
 async function execute(interaction) {
+  // Some channels only take bets from certain people
+  if (!betPostRules.canPostBet(interaction.channelId, interaction.user.id, betPostRules.isAdminMember(interaction.member))) {
+    return interaction.reply({ content: betPostRules.lockedMessage(interaction.channelId), ephemeral: true });
+  }
   // Check if admin is entering a bet for someone else
   const forUser = interaction.options.getUser('for');
   let targetUser = null;
