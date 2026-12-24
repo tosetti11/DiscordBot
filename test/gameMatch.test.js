@@ -61,3 +61,18 @@ test('start times: Eastern time, and January seen in December is next year', () 
   assert.equal(parseStart('2026-12-19T17:00Z', now).toISOString(), '2026-12-19T17:00:00.000Z');
   assert.equal(parseStart('1020', now), null);
 });
+
+// BNU-082: a scanned slip saved the time it was entered (4:08 PM) instead of kickoff
+test('a linked game puts ESPN\'s kickoff on the bet when the slip time is wrong', async () => {
+  const r = await go('Tennessee Volunteers', 'Iowa', '11:15 AM');
+  assert.deepEqual([r.gameId, r.fix], ['bowl', { event_start_time: 'Sat Dec 19 12:00 PM ET' }]);
+});
+test('kickoff time: no change when the slip already has it, and golf and ESPN\'s midnight placeholder are left alone', () => {
+  const { withKickoff } = require('../src/services/gameMatch');
+  const g = (iso) => ({ gameId: 'x', game: { startTime: iso }, fix: {}, note: null });
+  assert.deepEqual(withKickoff(g('2026-12-19T17:00Z'), 'nfl', 'Sat Dec 19 12:00 PM ET').fix, {});
+  assert.deepEqual(withKickoff(g('2026-12-19T17:00Z'), 'golf', 'Sat Dec 19 9:00 AM ET').fix, {});
+  assert.deepEqual(withKickoff(g('2026-12-20T05:00Z'), 'nfl', 'Sat Dec 19 4:08 PM ET').fix, {});
+  assert.deepEqual(withKickoff(g('2026-12-24T02:00Z'), 'ncaa_football', 'Wed Dec 23 4:08 PM ET').fix, { event_start_time: 'Wed Dec 23 9:00 PM ET' });
+  assert.deepEqual(withKickoff(g('2026-12-24T02:00Z'), 'ncaa_football', null).fix, { event_start_time: 'Wed Dec 23 9:00 PM ET' });
+});

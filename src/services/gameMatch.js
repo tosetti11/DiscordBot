@@ -92,6 +92,35 @@ function looseTeam(name, team) {
  *   fix holds the columns to correct on the bet; note says so in plain words.
  */
 async function matchBet(sport, teamA, teamB, eventStartTime, deps = espn) {
+  return withKickoff(await findMatch(sport, teamA, teamB, eventStartTime, deps), sport, eventStartTime);
+}
+
+// "Wed Dec 23 9:00 PM ET", the same form the app saves
+function etText(date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).formatToParts(date).map(x => [x.type, x.value]));
+  return `${p.weekday} ${p.month} ${p.day} ${p.hour}:${p.minute} ${p.dayPeriod} ET`;
+}
+
+/**
+ * Once a bet is linked to an ESPN game, its card shows ESPN's start time rather than a time read off the slip
+ * (a scanned slip can pick up the phone's clock: BNU-082). Golf is left alone, and so is ESPN's midnight
+ * placeholder for a game whose time isn't set yet.
+ */
+function withKickoff(found, sport, eventStartTime) {
+  const iso = found?.game?.startTime;
+  if (!iso || String(sport || '').startsWith('golf')) return found;
+  const start = new Date(iso);
+  if (Number.isNaN(start.getTime())) return found;
+  const text = etText(start);
+  if (text.endsWith(' 12:00 AM ET')) return found;
+  const had = espn.parseStart(eventStartTime);
+  if (had && Math.abs(had.getTime() - start.getTime()) < 60_000) return found;
+  return { ...found, fix: { ...(found.fix || {}), event_start_time: text } };
+}
+
+async function findMatch(sport, teamA, teamB, eventStartTime, deps) {
   if (COLLEGE.includes(ALIAS[sport] || sport)) return matchCollege(ALIAS[sport] || sport, teamA, teamB, eventStartTime, deps);
   const found = await deps.resolveGameId(sport, teamA, teamB, eventStartTime);
   const plain = found && { ...found, fix: {}, note: null };
@@ -127,4 +156,4 @@ async function matchBet(sport, teamA, teamB, eventStartTime, deps = espn) {
   return plain && !one.length && off(found.game) <= 90 * MIN ? plain : null;
 }
 
-module.exports = { matchBet };
+module.exports = { matchBet, withKickoff };

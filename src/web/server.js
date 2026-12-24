@@ -21,7 +21,7 @@ const { buildBetEmbed } = require('../utils/embeds');
 const { generateBetCardImage } = require('../utils/betCardImage');
 const { generateScoreboardImage } = require('../utils/scoreboardImage');
 const espn = require('../services/espn');
-const { matchBet } = require('../services/gameMatch');
+const { matchBet, withKickoff } = require('../services/gameMatch');
 const { getLivePropStat } = require('../services/propStat');
 const { setBook } = require('../services/slipNotes');
 const { PREDICTION_PROMPT, applyPredictionTicket } = require('../services/predictionTicket');
@@ -4260,7 +4260,7 @@ Rules:
   async function findBetGame(pickedId, sport, teamA, teamB, eventStartTime) {
     if (pickedId && /^\d{4,15}$/.test(String(pickedId))) {
       const game = await espn.findGameById(sport, String(pickedId), etDay(eventStartTime));
-      if (game && (espn.matchTeamToGame(teamA, [game]) || espn.matchTeamToGame(teamB, [game]))) return { gameId: game.id, game, fix: {}, note: null };
+      if (game && (espn.matchTeamToGame(teamA, [game]) || espn.matchTeamToGame(teamB, [game]))) return withKickoff({ gameId: game.id, game, fix: {}, note: null }, sport, eventStartTime);
     }
     return matchBet(sport, teamA, teamB, eventStartTime);
   }
