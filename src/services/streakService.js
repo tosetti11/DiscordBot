@@ -253,6 +253,8 @@ async function postDailyKingsRecord(client) {
 
 let lastDailyPostDate = null;
 let lastTailPostDate = null;
+// ET dates (YYYY-MM-DD) when the noon "Tail the King" poster stays off, because a hand-made post replaces it
+const SKIP_TAIL_POST_DATES = ['2026-12-24'];
 
 /**
  * Get current hour/minute in America/New_York using reliable Intl API.
@@ -291,6 +293,10 @@ function startDailyRecordScheduler(client) {
     }
     if (hour === 12 && minute === 0 && lastTailPostDate !== dateKey) {
       lastTailPostDate = dateKey;
+      if (SKIP_TAIL_POST_DATES.includes(dateKey)) {
+        console.log(`[TailKing] Skipped on ${dateKey}: a hand-made noon post goes up instead`);
+        return;
+      }
       postTailTheKing(client);
     }
   }, 60_000);
