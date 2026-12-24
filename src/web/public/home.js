@@ -170,8 +170,10 @@
     return `<div class="hm-mini ${edge(kinds.includes('lost') ? 'lost' : kinds.includes('won') ? 'won' : '')}"><div class="hm-top">${clock(g)}</div>${row(g.away, 'away')}${row(g.home, 'home')}${teamLegs(b, on)}</div>`;
   }
 
-  function prop(b, i, alone) {
+  function prop(b, i, alone, g) {
     const p = dataFor(b, i)?.propTracker, [k, t] = standOf(b, i);
+    // The game clock goes with the stats, since a game with only props on it gets no scoreboard in the ticket
+    const time = g ? clock(g) : '';
     const counted = p && !p.note, goal = counted ? target(p) : null, now = counted ? fix(p.current) : '–';
     const part = goal ? Math.min(1, Math.max(0, p.current / goal)) : k === 'won' ? 1 : 0;
     const raw = p?.note ? p.note.charAt(0) + p.note.slice(1).toLowerCase() : p?.statLine ? p.statLine.replace(/\s*\|\s*/g, ' · ') : /\(/.test(p?.rawDisplay || '') ? 'No stats yet' : '';
@@ -180,11 +182,11 @@
     const desc = e(i.propDescription || i.pick || ''), state = `<b class="hm-${k}">${e(t)}</b>`;
     if (alone) {
       return `<div class="hm-prop"><div class="hm-prop-top"><span><b class="hm-name">${e(i.playerName)}</b><small>${desc}</small></span><span class="hm-count"><b>${now}</b>${goal ? ` / ${goal}` : ''}</span></div>
-        <div class="hm-bar"><i class="${edge(k)}" style="width:${Math.round(part * 100)}%"></i></div><div class="hm-prop-top"><small>${stats}</small>${state}</div></div>`;
+        <div class="hm-bar"><i class="${edge(k)}" style="width:${Math.round(part * 100)}%"></i></div><div class="hm-prop-top"><small class="hm-prop-time">${time}${time && stats ? ' · ' : ''}${stats}</small>${state}</div></div>`;
     }
     const C = 2 * Math.PI * 34;
     return `<div class="hm-ring ${edge(k)}"><span class="hm-dial"><svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/>${part ? `<circle class="fill" cx="40" cy="40" r="34" stroke-dasharray="${(C * part).toFixed(1)} 300" transform="rotate(-90 40 40)"/>` : ''}</svg><span><b>${now}</b>${goal ? `<small>of ${goal}</small>` : ''}</span></span>
-      <b class="hm-name">${e(i.playerName)}</b><small>${desc}</small>${stats ? `<small class="hm-stats">${stats}</small>` : ''}${state}</div>`;
+      <b class="hm-name">${e(i.playerName)}</b><small>${desc}</small>${time ? `<small class="hm-prop-time">${time}</small>` : ''}${stats ? `<small class="hm-stats">${stats}</small>` : ''}${state}</div>`;
   }
 
   function golfRow([i, m]) {
@@ -209,12 +211,15 @@
   function mainTicket(b) {
     const { list, loose, golf } = games(b);
     const props = items(b).filter(i => i.playerName && i.espnGameId);
-    const one = list.length === 1;
+    // Scoreboards in the ticket are only for games with a team bet on them. Games with only player props stay in the score strip up top.
+    const boards = list.filter(x => x.on.some(i => !i.playerName));
+    const gameOf = (i) => list.find(x => x.on.includes(i))?.g;
+    const one = boards.length === 1;
     return `<article class="hm-card"><div><div class="lk-band"><span>${CROWN}${e(title(b))}</span><small>${e(summary(b))}</small></div><div class="hm-body">
       ${isParlay(b) ? pips(b) : ''}
-      ${one ? bigBoard(list[0].g, items(b).find(i => i.espnGameId).sport) : list.length ? `<div class="hm-grid">${list.map(x => smallBoard(b, x)).join('')}</div>` : ''}
-      ${golf.map(golfRow).join('')}${teamLegs(b, one ? [...list[0].on, ...loose] : loose)}
-      ${props.length === 1 ? prop(b, props[0], true) : props.length ? `<div class="hm-rings" style="--n:${Math.min(3, props.length)}">${props.map(i => prop(b, i)).join('')}</div>` : ''}
+      ${one ? bigBoard(boards[0].g, boards[0].on[0].sport) : boards.length ? `<div class="hm-grid">${boards.map(x => smallBoard(b, x)).join('')}</div>` : ''}
+      ${golf.map(golfRow).join('')}${teamLegs(b, one ? [...boards[0].on, ...loose] : loose)}
+      ${props.length === 1 ? prop(b, props[0], true, gameOf(props[0])) : props.length ? `<div class="hm-rings" style="--n:${Math.min(3, props.length)}">${props.map(i => prop(b, i, false, gameOf(i))).join('')}</div>` : ''}
       <div class="hm-money">${[['Odds', num(b.oddsAmerican)], ['Wager', `${b.units}u`], settled(b) ? [result(b)[1], result(b)[2]] : ['To win', units(payout(b))]].map(([a, v]) => `<span>${a} <b class="${settled(b) && b.status === 'loss' && a === 'Lost' ? 'hm-lost' : ''}">${e(v)}</b></span>`).join('')}</div>
       <div class="hm-foot">${e([b.slipNumber && `Ticket ${b.slipNumber}`, b.tailing ? `Tailing ${b.displayName}` : b.displayName].filter(Boolean).join(' · '))}</div></div></div></article>`;
   }

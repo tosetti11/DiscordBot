@@ -68,6 +68,9 @@ body.lkon .hm-tick { flex:1 0 118px; max-width:200px; padding:1.5px; border-radi
 .hm b.hm-name { font:italic 800 18px/1.05 'Barlow Condensed',sans-serif; text-transform:uppercase; color:#F7F0DC; }
 .hm-ring small, .hm-prop small { font-size:13px; line-height:1.35; color:#B9AD8A; }
 .hm-ring small.hm-stats { font-size:12px; color:#F7F0DC; }
+.hm-prop-time { display:inline; }
+.hm-prop-time .hm-live, .hm-prop-time .hm-final, .hm-prop-time .hm-when { font-size:inherit; }
+.hm-ring small.hm-prop-time { font-size:12px; }
 .hm-ring > b:last-child { margin-top:auto; font-size:13px; }
 .hm-prop { display:flex; flex-direction:column; gap:7px; }
 .hm-prop-top { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; font-size:14px; }
