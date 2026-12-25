@@ -224,6 +224,7 @@ const CRACK_NUCLEAR = [
 // their single bets use the normal card, and they never get a streak slip.
 const { isHunter } = require('../services/parlayHunters');
 const { HUNTER_DESIGNS } = require('./hunterDesigns');
+const MUSH = require('./mushDesigns');
 
 const POWER_PARLAY = design('power-parlay', {
   colors: ['#060F33', '#0A1A4F', '#0E2268', '#9FB2E8', '#FF3B4E'],
@@ -259,6 +260,17 @@ function shuffled(items, text) {
  * @returns {Object|null} { design, count } or null when the bettor isn't on a streak
  */
 function pickStreakDesign(bet, owner) {
+  // SGT. MUSH always gets his own slips: long shots over +400, else regular or streak. Never the clown.
+  if (String(bet.discord_id) === MUSH.MUSH_DISCORD_ID) {
+    const wins = bet.win_streak || 0;
+    if (bet.bet_type === 'parlay' && bet.parlay_legs?.length && Number(bet.odds_american) > MUSH.LONGSHOT_ABOVE) {
+      return { design: shuffled(MUSH.MUSH_LONGSHOTS, `${bet.slip_number || bet.id || ''}`)[0], count: 0 };
+    }
+    if (wins >= NUCLEAR_AT) return { design: MUSH.MUSH_NUCLEAR, count: wins };
+    if (wins >= HEATER_AT) return { design: MUSH.MUSH_HEATER, count: wins };
+    return { design: MUSH.MUSH_REGULAR, count: 0 };
+  }
+
   if (isHunter(bet.discord_id)) {
     if (bet.bet_type !== 'parlay' || !bet.parlay_legs?.length) return null;
     // One of the ten long-odds designs at random, fixed by the slip so it never changes

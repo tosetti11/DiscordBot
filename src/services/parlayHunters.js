@@ -2,7 +2,7 @@
 // Cards are drawn in several places, so the holders are kept in memory and refreshed from Discord.
 const ROLE_NAME = '🎰 Parlay Hunter';
 // Used until the role has been read once (and by local scripts that have no Discord client)
-const FALLBACK = ['165675781715001344', '92710111822225408'];
+const FALLBACK = ['92710111822225408'];
 
 let holders = new Set(FALLBACK);
 
