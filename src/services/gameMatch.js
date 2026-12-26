@@ -156,4 +156,66 @@ async function findMatch(sport, teamA, teamB, eventStartTime, deps) {
   return plain && !one.length && off(found.game) <= 90 * MIN ? plain : null;
 }
 
-module.exports = { matchBet, withKickoff };
+const NO_TEAMS = /^(golf|tennis)|^(ufc|mma)$/; // there the player is the side, so there's no team to look up
+const HOUR = 60 * MIN;
+const ymdET = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
+
+/**
+ * A player leg saved without its game (the slip scan can miss the matchup line: THE-172's Blake Corum leg).
+ * Two ways to find it, and only a sure one links:
+ *  1. Another leg of the same parlay is linked to a game, and the player is on one of its two rosters.
+ *  2. ESPN's player search gives his team, and that team has exactly one game on the bet's day.
+ * Teams the slip did give must be in the game. Two possible games, or none: null, so the owner is told
+ * and the 15-minute retry tries again.
+ * @param {{sport, playerName, teamA?, teamB?, eventStartTime?, placedAt?, siblingGames?: {sport, gameId}[]}} leg
+ * @returns {Promise<{gameId, game, fix: {team_a, team_b, event_start_time?}, note}|null>}
+ */
+async function matchPlayer(leg, deps = espn) {
+  const own = ALIAS[leg.sport] || leg.sport;
+  const name = String(leg.playerName || '').trim();
+  if (!own || !name || NO_TEAMS.test(own)) return null;
+  const given = [leg.teamA, leg.teamB].filter(t => clean(t));
+  const start = espn.parseStart(leg.eventStartTime);
+  const onRoster = async (team) => {
+    const roster = await deps.getTeamRoster(own, team.id);
+    return !!roster?.some(n => espn.playerNameMatches(name, n));
+  };
+  const linked = ({ g, side }, how) => {
+    if (!given.every(t => loosely(t, g))) return null; // the slip named a team that isn't in this game
+    const other = side === 'home' ? 'away' : 'home';
+    return withKickoff({
+      gameId: String(g.id), game: g,
+      fix: given.length === 2 ? {} : { team_a: g[side].name, team_b: g[other].name }, // teams the slip gave are kept
+      note: `Linked ${name} to ${g.away.name} at ${g.home.name}: ${how}. Check it against your slip.`,
+    }, own, leg.eventStartTime);
+  };
+
+  // 1. The parlay's other legs
+  const ids = [...new Set((leg.siblingGames || []).filter(s => s?.gameId && (ALIAS[s.sport] || s.sport) === own).map(s => String(s.gameId)))];
+  const fromParlay = [];
+  for (const id of ids) {
+    const g = await deps.findGameById(own, id, start ? ymdET(start) : undefined);
+    if (!g) continue;
+    for (const side of ['home', 'away']) if (await onRoster(g[side])) fromParlay.push({ g, side });
+  }
+  if (fromParlay.length === 1) return linked(fromParlay[0], `he's on the ${fromParlay[0].g[fromParlay[0].side].name}, and another leg of this parlay is on that game`);
+  if (fromParlay.length > 1) return null; // same name on both teams, or in two games: don't guess
+
+  // 2. His team's game on the bet's day
+  const teams = await deps.searchPlayerTeams(own, name);
+  if (!teams?.length) return null;
+  const placed = leg.placedAt ? new Date(leg.placedAt) : new Date();
+  // No start time on the slip: any game from shortly before the bet was placed to a day and a half after it
+  const from = start ? null : placed.getTime() - 5 * HOUR, to = start ? null : placed.getTime() + 36 * HOUR;
+  const days = start ? [ymdET(start)] : [...new Set([from, placed.getTime(), placed.getTime() + 24 * HOUR, to].map(t => ymdET(new Date(t))))];
+  const lists = await Promise.all(days.map(d => deps.getTodaysGames(own, d)));
+  if (lists.some(l => !l || l.failed)) return null; // a schedule didn't load, so don't guess
+  const games = [...new Map(lists.flat().map(g => [String(g.id), g])).values()]
+    .filter(g => start || (new Date(g.startTime).getTime() >= from && new Date(g.startTime).getTime() <= to));
+  const fits = teams.flatMap(t => games.flatMap(g => ['home', 'away'].filter(s => String(g[s]?.id) === String(t.id)).map(side => ({ g, side }))));
+  if (fits.length !== 1) return null;
+  if (!(await onRoster(fits[0].g[fits[0].side]))) return null;
+  return linked(fits[0], `ESPN lists him on the ${fits[0].g[fits[0].side].name}, and that's their only game that day`);
+}
+
+module.exports = { matchBet, matchPlayer, withKickoff };

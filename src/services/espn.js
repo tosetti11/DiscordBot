@@ -2452,6 +2452,51 @@ async function findGameById(sport, gameId, preferredDateStr) {
   return null;
 }
 
+const ROSTER_TTL = 6 * 60 * 60_000;
+/**
+ * A team's current roster, as player names. NFL, NHL and MLB group players by unit; NBA is one list.
+ * @returns {Promise<string[]|null>} null when ESPN didn't answer, so nothing is linked on a guess
+ */
+async function getTeamRoster(sport, teamId) {
+  const espnPath = ESPN_PATHS[sport];
+  if (!espnPath || !teamId) return null;
+  const key = `roster:${sport}:${teamId}`;
+  const hit = getCached(key, ROSTER_TTL);
+  if (hit) return hit;
+  try {
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${espnPath}/teams/${teamId}/roster`);
+    if (!res.ok) return null;
+    const list = (await res.json()).athletes || [];
+    const names = list.flatMap(a => (Array.isArray(a.items) ? a.items : [a])).map(a => a.fullName || a.displayName).filter(Boolean);
+    if (!names.length) return null;
+    setCache(key, names);
+    return names;
+  } catch { return null; }
+}
+
+/**
+ * The teams of every player in this sport's league whose name matches. Two players can share a name
+ * (the NFL has two Josh Allens), so all of them come back and the caller decides.
+ * @returns {Promise<{id: string, name: string}[]|null>} null when ESPN didn't answer
+ */
+async function searchPlayerTeams(sport, playerName) {
+  const league = (ESPN_PATHS[sport] || '').split('/')[1];
+  if (!league || !playerName) return null;
+  const key = `psearch:${sport}:${playerKey(playerName)}`;
+  const hit = getCached(key, ROSTER_TTL);
+  if (hit) return hit;
+  try {
+    const res = await fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(playerName)}&type=player&limit=25`);
+    if (!res.ok) return null;
+    const items = (await res.json()).items || [];
+    const teams = items.filter(i => i.league === league && playerNameMatches(playerName, i.displayName))
+      .flatMap(i => (i.teamRelationships || []).filter(t => t.type === 'team' && t.core?.id).map(t => ({ id: String(t.core.id), name: t.core.displayName || t.displayName })));
+    const unique = [...new Map(teams.map(t => [t.id, t])).values()];
+    setCache(key, unique);
+    return unique;
+  } catch { return null; }
+}
+
 /**
  * Get all individual fights from the UFC card on a given date.
  * Returns each fight as a game-like object where score is 1 for the winner and 0 for the loser,
@@ -2844,6 +2889,8 @@ async function getGolf2BallLive({ playerA, playerA2, playerB, playerB2, playerC,
 
 module.exports = {
   ESPN_PATHS,
+  getTeamRoster,
+  searchPlayerTeams,
   ESPN_SUPPORTED,
   needsManualGrade,
   readSpecialProp,

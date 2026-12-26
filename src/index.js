@@ -1187,7 +1187,7 @@ client.once(Events.ClientReady, (c) => {
   // Re-attempts ESPN game ID resolution for bets that failed at creation time.
   // This handles advance bets placed before a game appears on ESPN's scoreboard.
   // Redraw the posted card so its tracking badge updates as soon as a game is matched
-  const { matchBet } = require('./services/gameMatch');
+  const { matchBet, matchPlayer } = require('./services/gameMatch');
   const redrawCard = (betId) => refreshBetCard({ client, db, render: generateBetCardImage }, betId)
     .catch((e) => console.error(`[ESPNRetry] Card redraw failed for bet ${betId}:`, e.message));
 
@@ -1196,7 +1196,7 @@ client.once(Events.ClientReady, (c) => {
       // ── Single bets with no ESPN game ID ──
       const { data: untrackedSingles } = await supa
         .from('bets')
-        .select('id, slip_number, sport, bet_category, team_a, team_b, event_start_time, created_at, discord_id, pick')
+        .select('id, slip_number, sport, bet_category, team_a, team_b, event_start_time, created_at, discord_id, pick, player_name')
         .eq('status', 'open')
         .is('espn_game_id', null)
         .neq('bet_category', 'futures');
@@ -1204,7 +1204,10 @@ client.once(Events.ClientReady, (c) => {
       for (const bet of (untrackedSingles || [])) {
         if (!espn.ESPN_SUPPORTED.has(bet.sport)) continue;
         try {
-          const resolved = await matchBet(bet.sport, bet.team_a, bet.team_b, bet.event_start_time);
+          // A player bet saved without its game: found from the player's team (see matchPlayer)
+          const resolved = await matchBet(bet.sport, bet.team_a, bet.team_b, bet.event_start_time)
+            || (bet.player_name && await matchPlayer({ sport: bet.sport, playerName: bet.player_name, teamA: bet.team_a, teamB: bet.team_b, eventStartTime: bet.event_start_time, placedAt: bet.created_at }));
+          if (resolved?.note) console.log(`[ESPNRetry] ${bet.slip_number}: ${resolved.note}`);
           if (resolved) {
             await supa.from('bets').update({ ...resolved.fix, espn_game_id: resolved.gameId }).eq('id', bet.id);
             await redrawCard(bet.id);
@@ -1218,7 +1221,7 @@ client.once(Events.ClientReady, (c) => {
       // ── Open parlay legs with no ESPN game ID ──
       const { data: untrackedRows } = await supa
         .from('parlay_legs')
-        .select('id, bet_id, sport, bet_category, team_a, team_b, event_start_time, bets!inner(status, closed_at)')
+        .select('id, bet_id, sport, bet_category, team_a, team_b, event_start_time, player_name, bets!inner(status, closed_at, created_at)')
         .eq('status', 'open')
         .is('espn_game_id', null)
         .neq('bet_category', 'futures');
@@ -1228,7 +1231,13 @@ client.once(Events.ClientReady, (c) => {
       for (const leg of (untrackedLegs || [])) {
         if (!espn.ESPN_SUPPORTED.has(leg.sport)) continue;
         try {
-          const resolved = await matchBet(leg.sport, leg.team_a, leg.team_b, leg.event_start_time);
+          let resolved = await matchBet(leg.sport, leg.team_a, leg.team_b, leg.event_start_time);
+          if (!resolved && leg.player_name) {
+            // A player leg saved without its game: the parlay's other legs, then the player's own team (see matchPlayer)
+            const { data: siblings } = await supa.from('parlay_legs').select('sport, espn_game_id').eq('bet_id', leg.bet_id).neq('id', leg.id).not('espn_game_id', 'is', null);
+            resolved = await matchPlayer({ sport: leg.sport, playerName: leg.player_name, teamA: leg.team_a, teamB: leg.team_b, eventStartTime: leg.event_start_time, placedAt: leg.bets?.created_at, siblingGames: (siblings || []).map(s => ({ sport: s.sport, gameId: s.espn_game_id })) });
+            if (resolved) console.log(`[ESPNRetry] Parlay leg ${leg.id}: ${resolved.note}`);
+          }
           if (resolved) {
             await supa.from('parlay_legs').update({ ...resolved.fix, espn_game_id: resolved.gameId }).eq('id', leg.id);
             parlaysToRedraw.add(leg.bet_id);

@@ -273,7 +273,7 @@ function appendShareLink(content, shareLink) {
 const { generateBetCardImage } = require('../../utils/betCardImage');
 const db = require('../../database/queries');
 const espn = require('../../services/espn');
-const { matchBet } = require('../../services/gameMatch');
+const { matchBet, matchPlayer } = require('../../services/gameMatch');
 const betPostRules = require('../../config/betPostRules');
 
 // In-memory store for bet-building sessions (cleared on completion)
@@ -1690,6 +1690,19 @@ async function saveParlayBet(interaction, session) {
       legRecords.push(record);
     }
 
+    // A player leg the team names couldn't place: the parlay's other legs' games, then the player's own team
+    if (!session.isRetro) {
+      for (const record of legRecords.filter(r => !r.espn_game_id && r.player_name && r.sport && r.bet_category !== 'futures')) {
+        try {
+          const siblingGames = legRecords.filter(r => r !== record && r.espn_game_id).map(r => ({ sport: r.sport, gameId: r.espn_game_id }));
+          const resolved = await matchPlayer({ sport: record.sport, playerName: record.player_name, teamA: record.team_a, teamB: record.team_b, eventStartTime: record.event_start_time, siblingGames });
+          if (resolved) Object.assign(record, resolved.fix, { espn_game_id: resolved.gameId });
+        } catch (e) {
+          console.error('[ESPN] Parlay player leg resolve error:', e.message);
+        }
+      }
+    }
+
     await db.createParlayLegs(legRecords);
 
     // Fetch the full bet with legs
@@ -1794,7 +1807,7 @@ async function saveSingleBet(interaction, legData, units, betNote, shareLink) {
         const resolved = await matchBet(
           legData.sport, legData.team_a, legData.team_b,
           betData.event_start_time
-        );
+        ) || (legData.player_name && await matchPlayer({ sport: legData.sport, playerName: legData.player_name, teamA: legData.team_a, teamB: legData.team_b, eventStartTime: betData.event_start_time }));
         if (resolved) Object.assign(betData, resolved.fix, { espn_game_id: resolved.gameId });
       } catch (e) {
         console.error('[ESPN] Game ID resolve error:', e.message);
