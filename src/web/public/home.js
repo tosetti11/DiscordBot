@@ -210,7 +210,8 @@
 
   function mainTicket(b) {
     const { list, loose, golf } = games(b);
-    const props = items(b).filter(i => i.playerName && i.espnGameId);
+    // A prop the bot couldn't link to a game still shows, just without live stats
+    const props = items(b).filter(i => i.playerName);
     // Scoreboards in the ticket are only for games with a team bet on them. Games with only player props stay in the score strip up top.
     const boards = list.filter(x => x.on.some(i => !i.playerName));
     const gameOf = (i) => list.find(x => x.on.includes(i))?.g;
