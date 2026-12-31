@@ -205,7 +205,7 @@ function render({ title, games = [], watch, moneylineOnly = false, updatedAt = n
   ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
   ctx.fillText(title.toUpperCase(), 130, 112); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   const stamp = updatedAt.toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric', minute: '2-digit' });
-  txt(ctx, `${subtitle}  ·  UPDATED ${stamp} ET  ·  AWAY ON TOP, HOME BELOW`, 132, 152, 22, CREAM, 'left', 'BarlowM', 4);
+  txt(ctx, `${subtitle}  ·  DELAYED ODDS, UPDATED ${stamp} ET  ·  AWAY ON TOP, HOME BELOW`, 132, 152, 22, CREAM, 'left', 'BarlowM', 4);
   ctx.fillStyle = 'rgba(230,185,60,0.35)'; ctx.fillRect(40, HEAD - 6, W - 80, 2);
 
   let y = HEAD;
@@ -237,9 +237,9 @@ function render({ title, games = [], watch, moneylineOnly = false, updatedAt = n
     y += ROW;
   }
 
-  // footer: the credit SharpAPI's terms require, plus the plain-language note
+  // footer: the credit SharpAPI's terms require (the free plan also needs members to see the odds are delayed), plus the plain-language note
   ctx.fillStyle = 'rgba(230,185,60,0.35)'; ctx.fillRect(40, y + 14, W - 80, 2);
-  txt(ctx, 'DATA PROVIDED BY SHARPAPI  ·  SHARPAPI.IO', 40, y + 52, 24, CREAM, 'left', 'BarlowB', 3);
+  txt(ctx, 'DATA PROVIDED BY SHARPAPI  ·  SHARPAPI.IO  ·  ODDS ARE DELAYED', 40, y + 52, 24, CREAM, 'left', 'BarlowB', 3);
   txt(ctx, 'ARROWS = DRAFTKINGS MOVE SINCE FIRST TRACKED  ·  BRIGHT GOLD = BETTER PRICE  ·  ORANGE = BIG MOVE  ·  INFORMATIONAL ONLY  ·  21+  ·  BET RESPONSIBLY', 40, y + 86, 17, DIM, 'left', 'BarlowM', 1);
 
   // gold frame

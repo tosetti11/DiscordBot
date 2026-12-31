@@ -16,9 +16,9 @@ const BOARDS = [
 
 // The boards live in the existing LINES category, just below BET DESK
 const CATEGORY_ID = '1581977900620583083';
-// The credit SharpAPI's terms require wherever their data is shown
-const CREDIT_LINE = 'Data provided by [SharpAPI](https://sharpapi.io)';
-const TOPIC = (title) => `${title} from DraftKings, refreshed every 15 minutes. Data provided by SharpAPI (sharpapi.io). Informational only, 21+.`;
+// The credit SharpAPI's terms require wherever their data is shown. The free plan also needs members to see the odds are delayed.
+const CREDIT_LINE = 'Data provided by [SharpAPI](https://sharpapi.io). Odds are delayed and refresh every 15 minutes.';
+const TOPIC = (title) => `${title} from DraftKings and FanDuel. Odds are delayed and refresh every 15 minutes. Data provided by SharpAPI (sharpapi.io). Informational only, 21+.`;
 
 function read() {
   try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { channels: {}, messages: {} }; }

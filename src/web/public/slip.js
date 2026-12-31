@@ -165,7 +165,7 @@
     const parlay = s.type === 'parlay';
     return `<div class="qs-seg">${seg(markets, s.market, 'market')}</div>${body}
       <div class="qs-values">${value('odds', parlay ? 'Leg odds' : 'Odds', s.odds, '-110')}${hasLine ? value('line', 'Line', s.line, '-3.5') : ''}${parlay ? '' : value('units', 'Units', s.units, '1', 'decimal')}</div>
-      ${l && s.side ? '<div class="qs-sub">DraftKings numbers. Data provided by <a href="https://sharpapi.io" target="_blank" rel="noopener">SharpAPI</a>.</div>' : ''}`;
+      ${l && s.side ? '<div class="qs-sub">DraftKings numbers, delayed: check your book before you bet. Data provided by <a href="https://sharpapi.io" target="_blank" rel="noopener">SharpAPI</a>.</div>' : ''}`;
   }
 
   function channelOptions() {

@@ -137,10 +137,10 @@
     const watch = (board?.watch || []).map(w => `<div><div class="gk-pick" style="font-size:22px">${e(w.pick)}</div><div class="gk-sub">${e(w.why)} · ${e(w.book)} · ${e(w.matchup)}</div></div>`).join('');
     root.innerHTML = `<div class="gk-h">Lines</div>
       <div class="gk-seg">${boards.map((b, i) => `<button type="button" data-board="${i}" class="${b === board ? 'on' : ''}">${names[b.key] || e(b.title)}</button>`).join('')}</div>
-      ${board?.moneylineOnly ? '' : '<div class="gk-sub">DraftKings on top, FanDuel (FD) underneath. Arrows show how DraftKings has moved.</div>'}
+      <div class="gk-sub">${board?.moneylineOnly ? '' : 'DraftKings on top, FanDuel (FD) underneath. Arrows show how DraftKings has moved. '}Odds are delayed and refresh every 15 minutes${board?.updatedAt ? ` (updated ${e(new Date(board.updatedAt).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }))} ET)` : ''}.</div>
       <div class="gk-box"><div class="gk-h" style="font-size:18px">Move Watch</div>${watch || '<span class="gk-sub">No big moves yet.</span>'}<span class="gk-sub">A lean from line movement, not advice or a guarantee.</span></div>
       ${games || '<div class="gk-box gk-sub">No games posted yet.</div>'}
-      <div class="gk-sub">Data provided by <a href="https://sharpapi.io" target="_blank" rel="noopener">SharpAPI</a>. Informational only, 21+.</div>`;
+      <div class="gk-sub">Data provided by <a href="https://sharpapi.io" target="_blank" rel="noopener">SharpAPI</a>. Odds are delayed. Informational only, 21+.</div>`;
     root.querySelectorAll('[data-board]').forEach(b => { b.onclick = () => { lineBoard = Number(b.dataset.board); drawLines(); }; });
   }
 
