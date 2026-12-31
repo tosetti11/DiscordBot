@@ -4429,6 +4429,59 @@ Rules:
     }
   });
 
+  // ─── Royal Robot on Home ───
+  // The daily AI parlay drawn like a ticket (services/royalHome.js). Every member can see it, like the Discord card.
+  const royalHome = require('../services/royalHome');
+
+  app.get('/api/guilds/:guildId/royal-robot', authMiddleware, async (req, res) => {
+    try {
+      const { guildId } = req.params;
+      if (!req.user.guilds.find(g => g.id === guildId)) return res.status(403).json({ error: 'Not in this guild' });
+      const { data, error } = await supabase.from('ai_picks')
+        .select('id, status, pick, odds_american, pick_date, created_at, prop_description, tail_count, fade_count')
+        .eq('guild_id', guildId).eq('pick_type', 'robo_royal').not('message_id', 'is', null)
+        .order('pick_date', { ascending: false }).order('created_at', { ascending: false });
+      if (error) throw error;
+      const ids = (data || []).slice(0, 20).map(p => p.id);
+      const { data: tails } = ids.length
+        ? await supabase.from('ai_pick_tails').select('pick_id, action, units').eq('discord_id', req.user.discordId).in('pick_id', ids)
+        : { data: [] };
+      res.json(royalHome.summary(data || [], tails || []));
+    } catch (err) {
+      console.error('[API] Royal Robot error:', err.message);
+      res.status(500).json({ error: 'Failed to load the Royal Robot' });
+    }
+  });
+
+  // Live scores for a Royal Robot pick, in the live tracker's shape
+  app.get('/api/guilds/:guildId/royal-robot/:pickId/live', authMiddleware, async (req, res) => {
+    try {
+      const { guildId, pickId } = req.params;
+      if (!req.user.guilds.find(g => g.id === guildId)) return res.status(403).json({ error: 'Not in this guild' });
+      if (!/^[0-9a-f-]{36}$/i.test(pickId)) return res.status(404).json({ error: 'Pick not found' });
+      const { data: p, error } = await supabase.from('ai_picks').select('id, prop_description')
+        .eq('id', pickId).eq('guild_id', guildId).eq('pick_type', 'robo_royal').maybeSingle();
+      if (error) throw error;
+      if (!p) return res.status(404).json({ error: 'Pick not found' });
+      const legs = {};
+      for (const [i, l] of royalHome.legsOf(p).entries()) {
+        if (!l.gameId || !l.sport) continue;
+        const game = await espn.findGameById(royalHome.espnSport(l.sport), String(l.gameId), l.date || etDay(l.start));
+        if (!game) continue;
+        legs[`${p.id}:${i}`] = {
+          gameId: game.id, state: game.state, period: game.period, clock: game.clock, detail: game.detail,
+          home: trackerTeam(game.home), away: trackerTeam(game.away), startTime: game.startTime || null,
+          note: game._raw?.competitions?.[0]?.situation?.downDistanceText || null,
+          linescores: game.linescores || { home: [], away: [] },
+        };
+      }
+      res.json({ legs });
+    } catch (err) {
+      console.error('[API] Royal Robot live error:', err.message);
+      res.status(500).json({ error: 'Failed to fetch live data' });
+    }
+  });
+
   // ─── Bracket Challenge Routes ───
   require('./bracketRoutes')(app, { jwt, JWT_SECRET, discordClient, path });
 

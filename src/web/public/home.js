@@ -9,6 +9,8 @@
   const LIVE_MS = 30000, IDLE_MS = 300000, MAX_TRACKED = 40, RECENT_DAYS = 7, RECENT_MAX = 8, BOX_MAX = 4;
 
   let root, guildId, bets = [], kings = [], tails = [], full = {}, recent = [], live = {}, checked = {}, scope = null, picked = null, period = 'month', run = 0, timer = null, loaded = false;
+  // The Royal Robot tab: the daily AI parlay, drawn like a ticket
+  let robot = { picks: [], record: null, month: null, loaded: false };
 
   // ── What a bet is ──
   const isParlay = (b) => b.betType === 'parlay';
@@ -30,6 +32,7 @@
     return l?.matchPlay ? { matchPlay: l.matchPlay } : l?.bet;
   };
   const title = (b) => {
+    if (b.robot) return b.title;
     if (isParlay(b)) return `${items(b).length}-leg parlay`;
     return b.playerName ? `${b.playerName} ${b.propDescription || ''}`.trim() : b.pick || b.propDescription || 'Bet';
   };
@@ -222,7 +225,7 @@
       ${golf.map(golfRow).join('')}${teamLegs(b, one ? [...boards[0].on, ...loose] : loose)}
       ${props.length === 1 ? prop(b, props[0], true, gameOf(props[0])) : props.length ? `<div class="hm-rings" style="--n:${Math.min(3, props.length)}">${props.map(i => prop(b, i, false, gameOf(i))).join('')}</div>` : ''}
       <div class="hm-money">${[['Odds', num(b.oddsAmerican)], ['Wager', `${b.units}u`], settled(b) ? [result(b)[1], result(b)[2]] : ['To win', units(payout(b))]].map(([a, v]) => `<span>${a} <b class="${settled(b) && b.status === 'loss' && a === 'Lost' ? 'hm-lost' : ''}">${e(v)}</b></span>`).join('')}</div>
-      <div class="hm-foot">${e([b.slipNumber && `Ticket ${b.slipNumber}`, b.tailing ? `Tailing ${b.displayName}` : b.displayName].filter(Boolean).join(' · '))}</div></div></div></article>`;
+      <div class="hm-foot">${e(b.robot ? b.foot : [b.slipNumber && `Ticket ${b.slipNumber}`, b.tailing ? `Tailing ${b.displayName}` : b.displayName].filter(Boolean).join(' · '))}</div></div></div></article>`;
   }
 
   const firstStart = (b) => games(b).list.map(x => x.g.startTime).filter(Boolean).sort()[0];
@@ -257,11 +260,12 @@
   // The King's tickets have their own section on Whole server, so they aren't repeated below it.
   // Members without that tab get the section on their own page. On the King's own page they are just his.
   const serverTab = () => bets.some(b => b.discordId !== currentUser.discordId);
-  const kingShown = () => (scope === 'mine' && (serverTab() || kings[0]?.discordId === currentUser.discordId) ? [] : kings);
+  const kingShown = () => (scope === 'robot' || (scope === 'mine' && (serverTab() || kings[0]?.discordId === currentUser.discordId)) ? [] : kings);
   const tailShown = () => (scope === 'mine' ? tails : []);
   /** A gold box of tickets, the first few until it is opened up */
   const box = (name, title, list, count, named) => (list.length ? `<div class="hm-card"><div><div class="lk-band"><span>${CROWN}${title}</span><small>${count} open</small></div><div class="hm-body hm-box">${(full[name] ? list : list.slice(0, BOX_MAX)).map(b => ticketRow(b, named)).join('')}${list.length > BOX_MAX ? `<button type="button" class="lk-link" data-full="${name}">${full[name] ? 'Show fewer' : 'Show all'}</button>` : ''}</div></div></div>` : '');
-  const shown = () => bets.filter(b => (scope === 'all' || b.discordId === currentUser.discordId) && !kingShown().some(k => k.id === b.id));
+  const shown = () => (scope === 'robot' ? robot.picks.filter(b => !settled(b)) : bets.filter(b => (scope === 'all' || b.discordId === currentUser.discordId) && !kingShown().some(k => k.id === b.id)));
+  const pastShown = () => (scope === 'mine' ? recent : scope === 'robot' ? robot.picks.filter(settled) : []);
   function rank(b) {
     const { list, golf } = games(b);
     const dead = items(b).some(i => standOf(b, i)[0] === 'lost');
@@ -278,10 +282,11 @@
 
   function render() {
     const mine = shown(), tracked = mine.filter(trackable).sort(order), untracked = mine.length - tracked.length;
-    const past = scope === 'mine' ? recent : [], royal = [...kingShown()].sort(order), tailing = [...tailShown()].sort(order);
+    const past = pastShown(), royal = [...kingShown()].sort(order), tailing = [...tailShown()].sort(order);
     const first = tracked[0] || (scope === 'all' ? royal : tailing).find(trackable);
     const main = [...tracked, ...tailing, ...royal, ...past].find(b => String(b.id) === picked) || first || past.find(trackable) || past[0];
-    put('scope', serverTab() ? `<div class="gk-seg">${[['mine', 'My tickets'], ['all', 'Whole server']].map(([v, l]) => `<button type="button" data-scope="${v}" aria-pressed="${scope === v}" class="${scope === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '');
+    const tabs = [['mine', 'My tickets'], serverTab() && ['all', 'Whole server'], ['robot', 'Royal Robot']].filter(Boolean);
+    put('scope', `<div class="gk-seg">${tabs.map(([v, l]) => `<button type="button" data-scope="${v}" aria-pressed="${scope === v}" class="${scope === v ? 'on' : ''}">${l}</button>`).join('')}</div>`);
 
     put('king', box('king', `The King's bets`, royal, royal.length, false));
 
@@ -295,15 +300,18 @@
     root.querySelector('[data-hm="strip"]').hidden = !board.length;
 
     const featured = !!main && !settled(main) && rank(main) % 4 === 2;
-    const heading = !main ? '' : settled(main) ? (picked ? 'Past ticket' : 'Latest result') : main.tailing && main === first ? 'Top tail' : main !== first ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
-    if (main) put('main', `<div class="gk-row"><h2 class="hm-h">${heading}</h2><span class="lk-sub">${settled(main) ? (tracked.length ? '' : 'Nothing open right now') : `Pays ${units(payout(main))}`}</span></div>${mainTicket(main)}`);
+    const heading = !main ? '' : scope === 'robot' ? (settled(main) ? (picked ? 'Past pick' : 'Latest result') : main === first ? "Today's pick" : 'Open pick') : settled(main) ? (picked ? 'Past ticket' : 'Latest result') : main.tailing && main === first ? 'Top tail' : main !== first ? 'Watching' : featured ? 'Biggest sweat' : rank(main) % 4 === 1 ? 'Next ticket' : 'Just finished';
+    if (main) put('main', `<div class="gk-row"><h2 class="hm-h">${heading}</h2><span class="lk-sub">${settled(main) ? (tracked.length ? '' : scope === 'robot' ? 'No pick open right now' : 'Nothing open right now') : `Pays ${units(payout(main))}`}</span></div>${mainTicket(main)}`);
+    else if (scope === 'robot') put('main', robot.loaded ? '<div class="gk-box"><span class="gk-sub">No Royal Robot picks yet.</span></div>' : '<span class="gk-sub">Loading…</span>');
     else put('main', loaded ? `<div class="gk-box"><span class="gk-sub">${untracked ? 'No games to watch right now.' : 'No open tickets. Tap Place Bet to add one.'}</span></div>` : '<span class="gk-sub">Loading…</span>');
     const rest = tracked.filter(b => b !== main);
-    put('rest', rest.length || untracked ? `<div class="gk-row"><h2 class="hm-h">${scope === 'mine' ? 'My other tickets' : 'Other tickets'}</h2>${rest.length ? '<span class="lk-sub">To win</span>' : ''}</div>${rest.map(b => ticketRow(b)).join('')}
+    put('rest', rest.length || untracked ? `<div class="gk-row"><h2 class="hm-h">${scope === 'mine' ? 'My other tickets' : scope === 'robot' ? 'Other open picks' : 'Other tickets'}</h2>${rest.length ? '<span class="lk-sub">To win</span>' : ''}</div>${rest.map(b => ticketRow(b)).join('')}
       ${untracked ? `<div class="hm-row is-flat"><span class="hm-row-text"><b>${untracked} without a game to follow</b><small>Futures and bets with no game attached</small></span></div>` : ''}` : '');
     put('tails', box('tails', `Tickets I'm tailing`, tailing.filter(b => b !== main), tailing.length, true));
     const older = past.filter(b => b !== main);
-    put('past', older.length ? `<div class="gk-row"><h2 class="hm-h">My recent results</h2><button type="button" class="lk-link" data-go="bets">See all</button></div>${older.map(b => ticketRow(b)).join('')}` : '');
+    put('past', older.length ? `<div class="gk-row"><h2 class="hm-h">${scope === 'robot' ? 'Recent results' : 'My recent results'}</h2>${scope === 'robot' ? '' : '<button type="button" class="lk-link" data-go="bets">See all</button>'}</div>${older.map(b => ticketRow(b)).join('')}` : '');
+    put('recordHead', scope === 'robot' ? '<h2 class="hm-h">Royal Robot record</h2>' : `<h2 class="hm-h">My record</h2><div class="gk-seg">${PERIODS.map(([v, l]) => `<button type="button" data-period="${v}" aria-pressed="${period === v}" class="${period === v ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    if (scope === 'robot') put('record', robotRecord());
     const next = board.find(x => x.g.state === 'pre' && x.g.startTime);
     put('next', next && featured ? `<div class="hm-next"><span class="hm-logos">${logo(next.g.away, 34)}${logo(next.g.home, 34)}</span><span class="hm-row-text"><b>Next up: ${e(next.g.away.shortName || next.g.away.abbreviation)} at ${e(next.g.home.shortName || next.g.home.abbreviation)}</b><small>${e(when(next.g))}, ${e(title(next.b))}</small></span></div>` : '');
   }
@@ -318,10 +326,10 @@
   const keyOf = (b) => `${b.id}:${settled(b)}`;
 
   async function refresh(mine) {
-    const due = [...shown(), ...tailShown(), ...kingShown(), ...(scope === 'mine' ? recent : [])].filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[keyOf(b)] || (!settled(b) && !done(b.id) && Date.now() - checked[keyOf(b)] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
+    const due = [...shown(), ...tailShown(), ...kingShown(), ...pastShown()].filter(trackable).slice(0, MAX_TRACKED).filter(b => !checked[keyOf(b)] || (!settled(b) && !done(b.id) && Date.now() - checked[keyOf(b)] >= (busy(b.id) ? LIVE_MS : IDLE_MS) - 1000));
     const work = async () => {
       for (let b = due.shift(); b && mine === run; b = due.shift()) {
-        try { live[b.id] = await get(`/api/live-tracker/${b.id}`); } catch { /* keep the last score we had */ }
+        try { live[b.id] = await get(b.robot ? `/api/guilds/${guildId}/royal-robot/${encodeURIComponent(b.id)}/live` : `/api/live-tracker/${b.id}`); } catch { /* keep the last score we had */ }
         checked[keyOf(b)] = Date.now();
       }
     };
@@ -347,7 +355,28 @@
     if (!scope) scope = !recent.length && !tails.length && bets.some(trackable) && !bets.some(b => b.discordId === currentUser.discordId && trackable(b)) ? 'all' : 'mine';
   }
 
+  async function loadRobot(mine) {
+    const r = await get(`/api/guilds/${guildId}/royal-robot`);
+    if (mine === run) robot = { ...r, loaded: true };
+  }
+
+  /** The Royal Robot's record: 1 unit a pick */
+  function robotRecord() {
+    const r = robot.record, m = robot.month;
+    if (!r) return robot.loaded ? '<span class="gk-sub">No record yet.</span>' : '<span class="gk-sub">Loading…</span>';
+    const signed = (n) => `${n > 0 ? '+' : ''}${Number(n).toFixed(1)}u`;
+    const wl = (x) => `${x.wins}-${x.losses}${x.pushes ? `-${x.pushes}` : ''}`;
+    const since = r.since ? new Date(`${r.since}T17:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+    return [
+      ['UNITS', signed(r.units), r.units >= 0 ? 'gk-up' : 'gk-down'],
+      ['RECORD', wl(r), ''],
+      ['STREAK', r.streak ? `${r.streak > 0 ? 'W' : 'L'}${Math.abs(r.streak)}` : '–', r.streak < 0 ? 'gk-down' : 'gk-up'],
+    ].map(([a, b, c]) => `<div class="gk-stat"><small>${a}</small><b class="${c}">${e(b)}</b></div>`).join('')
+      + `<span class="gk-sub" style="grid-column:1/-1">${e([since && `Since ${since}`, m && `This month ${wl(m)}, ${signed(m.units)}`, '1 unit a pick'].filter(Boolean).join(' · '))}</span>`;
+  }
+
   async function loadRecord() {
+    if (scope === 'robot') return put('record', robotRecord());
     const want = period;
     root.querySelectorAll('[data-period]').forEach(b => { const on = b.dataset.period === want; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     let html;
@@ -368,7 +397,7 @@
     if (!visible()) return;
     const mine = run;
     // Every half minute, and as soon as the app is reopened: new and closed bets, then scores
-    await loadBets(mine).catch(() => {});
+    await Promise.all([loadBets(mine).catch(() => {}), scope === 'robot' ? loadRobot(mine).catch(() => {}) : null]);
     await refresh(mine);
   }
 
@@ -386,13 +415,19 @@
     root.innerHTML = `<div data-hm="scope"></div><div data-hm="strip" class="hm-strip" role="group" aria-label="Scores" hidden></div>
       <div data-hm="king"></div>
       <div class="hm-cols"><section data-hm="main"></section><div class="hm-side"><section data-hm="rest"></section><section data-hm="tails"></section><section data-hm="past"></section><div data-hm="next"></div>${banner || ''}</div>
-      <section class="hm-record"><h2 class="hm-h">My record</h2><div class="gk-seg">${PERIODS.map(([v, l]) => `<button type="button" data-period="${v}">${l}</button>`).join('')}</div><div class="gk-stats" data-hm="record"><span class="gk-sub">Loading…</span></div></section></div>`;
+      <section class="hm-record"><div data-hm="recordHead"></div><div class="gk-stats" data-hm="record"><span class="gk-sub">Loading…</span></div></section></div>`;
     root.onclick = (ev) => {
       const b = ev.target.closest('button');
       if (!b) return;
       if (b.dataset.go) window.switchPage(b.dataset.go);
       if (b.dataset.period) { period = b.dataset.period; loadRecord(); }
-      if (b.dataset.scope) { scope = b.dataset.scope; picked = null; render(); refresh(run); }
+      if (b.dataset.scope) {
+        const was = scope, mine = run;
+        scope = b.dataset.scope; picked = null; render();
+        if (was === 'robot' && scope !== 'robot') loadRecord();
+        if (scope === 'robot') loadRobot(mine).catch(() => { robot.loaded = true; }).then(() => { if (mine === run) { render(); refresh(mine); } });
+        else refresh(run);
+      }
       if (b.dataset.full) { full[b.dataset.full] = !full[b.dataset.full]; render(); }
       if (b.dataset.pick) watch(b.dataset.pick);
     };
