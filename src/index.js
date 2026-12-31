@@ -1364,6 +1364,7 @@ client.once(Events.ClientReady, (c) => {
   require('./services/propWatch').start(client);
   require('./services/parlayHunters').start(client);
   require('./services/lineBoards').start(client);
+  require('./services/lineLab').start();
 
   // ─── Web Server ───
   setDiscordClient(client);

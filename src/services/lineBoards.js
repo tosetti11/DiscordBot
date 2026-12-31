@@ -6,6 +6,7 @@ const { track } = require('./lineMovement');
 const { topMoves, record } = require('./lineSignals');
 const { render } = require('../utils/lineBoardImage');
 const { rankedOnly } = require('./collegeRanks');
+const lab = require('./lineLab');
 
 const EVERY_MS = 15 * 60_000;
 let running = false;
@@ -35,6 +36,7 @@ const getLatest = () => boards.BOARDS.map(b => ({ key: b.key, title: b.title, mo
 
 async function refreshBoard(client, board) {
   let games = await fetchGames(board.league, { moneylineOnly: !!board.moneylineOnly });
+  lab.archive(board.league, games); // private copy for the owner's Lines Lab (every game, before the board trims the list)
   if (board.rankedOnly) games = await rankedOnly(games); // college: only games with an AP Top 25 team
   track(games);
   const watch = topMoves(games, board.league);

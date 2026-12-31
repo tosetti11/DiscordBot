@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Lines Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0903;--card:#171207;--card2:#1F1809;--line:#3A2E10;--gold:#E9C35A;--gold2:#FFF0B0;--text:#F7F0DC;--sub:#C9BD98;--muted:#9C9275;--good:#0aac23;--bad:#dc3c3d;--grad:linear-gradient(135deg,#8A6514 0%,#D9A92E 22%,#FFF0B0 45%,#E5B83B 62%,#A87A18 100%)}
+*{box-sizing:border-box}
+html{scrollbar-color:#3A2E10 #0C0903}
+body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.45 Barlow,sans-serif}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#0C0903}::-webkit-scrollbar-thumb{background:#3A2E10;border-radius:6px}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin:0}
+h1{font-size:34px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:24px;color:var(--gold);margin:30px 0 10px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top svg{flex:none}
+.pill{font:700 12px Barlow;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.sub{color:var(--sub)}.muted{color:var(--muted)}.small{font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.tile b{display:block;font:800 30px/1 'Barlow Condensed';color:var(--gold)}
+.tile span{display:block;margin-top:4px;font:700 12px Barlow;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:12px 14px;margin-top:14px;color:var(--sub)}
+.note b{color:var(--text)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card.control{opacity:.85;border-style:dashed}
+.card h3{font-size:21px;color:var(--text);line-height:1.1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap}
+.row h3{flex:1 1 220px}
+.badge{flex:none;display:inline-flex;align-items:center;gap:5px;font:800 12px Barlow;letter-spacing:1px;text-transform:uppercase;border-radius:99px;padding:3px 10px;border:1px solid}
+.badge.edge{color:var(--good);border-color:var(--good)}.badge.watch{color:var(--gold);border-color:var(--gold)}
+.badge.losing{color:var(--bad);border-color:var(--bad)}.badge.none,.badge.early{color:var(--muted);border-color:var(--line)}
+.rec{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 4px}
+.rec div b{display:block;font:800 24px/1 'Barlow Condensed'}
+.rec div span{font:700 11px Barlow;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.up{color:var(--good)}.down{color:var(--bad)}
+.chart{position:relative;margin-top:8px}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:#0C0903;border:1px solid var(--gold);border-radius:6px;padding:4px 8px;font:700 12px Barlow;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+.empty{color:var(--muted);font-size:13px;padding:10px 0}
+details{margin-top:8px}summary{cursor:pointer;color:var(--sub);font:700 13px Barlow}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:700 11px Barlow;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #241C0B}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.today{display:grid;gap:8px}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pick b{font:800 20px 'Barlow Condensed';color:var(--gold)}
+.res{font:800 12px Barlow;letter-spacing:1px;text-transform:uppercase}
+.res.win{color:var(--good)}.res.loss{color:var(--bad)}.res.push{color:var(--muted)}
+.foot{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+.foot a{color:var(--sub)}
+.btn{display:inline-block;margin-top:14px;background:var(--grad);color:#1B1200;font:800 16px Barlow;padding:10px 18px;border-radius:8px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <svg width="34" height="27" viewBox="0 0 64 50" fill="#E9C35A" aria-hidden="true"><path d="M4 12l15 13L32 4l13 21 15-13-6 30H10z M10 44h44v6H10z"/></svg>
+    <h1>Lines Lab</h1>
+    <span class="pill">Private &middot; only you</span>
+  </div>
+  <div id="app"><p class="muted">Loading the lab…</p></div>
+  <div class="foot">Data provided by <a href="https://sharpapi.io" rel="noopener">SharpAPI</a>. DraftKings and FanDuel odds, delayed. For your own analysis only: closing lines and line history on this page are not for sharing. Not betting advice. 21+.</div>
+</div>
+<script src="/lab.js?v=1"></script>
+</body>
+</html>

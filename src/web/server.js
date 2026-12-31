@@ -327,6 +327,12 @@ function createWebServer() {
   // Lines page: the same DraftKings + FanDuel pull the Discord boards use
   app.get('/api/lines', authMiddleware, (req, res) => res.json(require('../services/lineBoards').getLatest()));
 
+  // Lines Lab: the owner's private analysis page. Closing lines and line history stay here (SharpAPI terms 5.3).
+  app.get('/api/lab', authMiddleware, ownerMiddleware, (req, res) => {
+    try { res.json(require('../services/lineLab').report()); } catch (e) { console.error('[Lab] Report failed:', e.message); res.status(500).json({ error: 'The lab is unavailable right now' }); }
+  });
+  app.get('/lab', (req, res) => res.sendFile(path.join(__dirname, 'public', 'lab.html')));
+
   app.get('/api/me', authMiddleware, async (req, res) => {
     const user = { ...req.user };
     // Refresh avatar from Discord bot cache if available
