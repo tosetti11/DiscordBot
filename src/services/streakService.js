@@ -254,7 +254,9 @@ async function postDailyKingsRecord(client) {
 let lastDailyPostDate = null;
 let lastTailPostDate = null;
 // ET dates (YYYY-MM-DD) when the noon "Tail the King" poster stays off, because a hand-made post replaces it
-const SKIP_TAIL_POST_DATES = ['2026-12-24'];
+const SKIP_TAIL_POST_DATES = ['2026-12-24', '2026-12-31'];
+// ET dates when the 8 AM record card stays off, because a hand-made post goes up in its place
+const SKIP_DAILY_POST_DATES = ['2026-12-31'];
 
 /**
  * Get current hour/minute in America/New_York using reliable Intl API.
@@ -287,6 +289,10 @@ function startDailyRecordScheduler(client) {
     // Fire at 8:00 AM ET, once per day
     if (hour === 8 && minute === 0 && lastDailyPostDate !== dateKey) {
       lastDailyPostDate = dateKey;
+      if (SKIP_DAILY_POST_DATES.includes(dateKey)) {
+        console.log(`[DailyRecord] Skipped on ${dateKey}: a hand-made 8 AM post goes up instead`);
+        return;
+      }
       postDailyKingsRecord(client).catch(err =>
         console.error('[DailyRecord] Scheduler error:', err.message)
       );
