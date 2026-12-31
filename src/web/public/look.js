@@ -122,11 +122,11 @@
     sync();
   }
 
-  // ── The Court: Month / Season / All time ──
+  // ── The Court: Month / Year / All time ──
   function setUpCourt() {
     const bar = document.createElement('div');
     bar.className = 'gk-seg'; bar.id = 'lk-period';
-    bar.innerHTML = [['month', 'Month'], ['year', 'Season'], ['', 'All time']].map(([v, l]) => `<button type="button" data-period="${v}" class="${v === 'month' ? 'on' : ''}">${l}</button>`).join('');
+    bar.innerHTML = [['month', 'Month'], ['year', 'Year'], ['', 'All time']].map(([v, l]) => `<button type="button" data-period="${v}" class="${v === 'month' ? 'on' : ''}">${l}</button>`).join('');
     window.lbPeriod = 'month';
     bar.onclick = (ev) => {
       const b = ev.target.closest('button');
@@ -144,7 +144,7 @@
       wrap.querySelectorAll('.lb-pod, .lb-entry').forEach(row => row.classList.toggle('lk-me', row.querySelector('.lb-entry-name')?.textContent === me));
       // "+31.6u this month" under the leader, when the board is by units
       const top = wrap.querySelector('.lb-pod-1 .lb-entry-primary');
-      if (top && document.getElementById('lb-category').value === 'netUnits') top.dataset.after = { month: ' this month', year: ' this season', '': ' all time' }[window.lbPeriod];
+      if (top && document.getElementById('lb-category').value === 'netUnits') top.dataset.after = { month: ' this month', year: ' this year', '': ' all time' }[window.lbPeriod];
     }).observe(wrap, { childList: true });
   }
 
