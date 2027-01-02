@@ -12,6 +12,7 @@ const GAMES = path.join(DIR, 'games'); // one file per game day (Eastern), keyed
 const FINALS = path.join(DIR, 'finals.json');
 const LEANS = path.join(DIR, 'leans.json'); // every Move Watch pick, kept for good (the boards' own log keeps 2,000)
 const META = path.join(DIR, 'meta.json');
+const INJURIES = path.join(DIR, 'injuries.json'); // NBA injury list changes, by ESPN game id (free ESPN data, not SharpAPI)
 const SIGNALS = path.join(DIR, '..', 'line-signals.json');
 const SNAPSHOTS = path.join(DIR, '..', 'line-snapshots.json');
 
@@ -168,6 +169,94 @@ async function updateFinals() {
   }
 }
 
+// ── NBA injury news ──
+const NBA_API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const ROLE = { pointsPerGame: 'top scorer', assistsPerGame: 'top passer', reboundsPerGame: 'top rebounder' };
+const teamOf = (t) => ({ id: String(t.id), name: t.name, location: t.location, abbreviation: t.abbreviation, shortName: t.shortName });
+const getJson = async (url) => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`ESPN ${res.status}`);
+  return res.json();
+};
+/** Each team's season leaders in points, assists and rebounds: their key players. Players who are out stay listed. */
+function addLeaders(g, summary) {
+  for (const t of summary?.leaders || []) {
+    const side = String(t.team?.id) === g.home.id ? 'home' : String(t.team?.id) === g.away.id ? 'away' : null;
+    if (!side) continue;
+    for (const c of t.leaders || []) {
+      const a = c.leaders?.[0]?.athlete;
+      if (ROLE[c.name] && a?.displayName && !g.key[M.norm(a.displayName)]) g.key[M.norm(a.displayName)] = ROLE[c.name];
+    }
+  }
+}
+
+/**
+ * Writes one check of the injury list into the log: a player's status is saved only when it changes, and null means
+ * he came off the list. A team's list is about its next game, so a game only takes a team's list while it is that
+ * team's next game (a back-to-back's second game waits until the first has started).
+ */
+function recordInjuries(store, games, lists, now) {
+  const next = new Map();
+  for (const g of [...games].sort((a, b) => ms(a.startTime) - ms(b.startTime))) {
+    for (const t of [g.home, g.away]) if (!next.has(String(t.id))) next.set(String(t.id), g.id);
+  }
+  for (const e of games) {
+    const g = store[e.id] || (store[e.id] = { start: e.startTime, home: teamOf(e.home), away: teamOf(e.away), since: {}, key: {}, players: {} });
+    g.start = e.startTime;
+    for (const side of ['home', 'away']) {
+      const teamId = String(e[side].id);
+      if (next.get(teamId) !== e.id || !lists.has(teamId)) continue;
+      if (g.since[side] == null) g.since[side] = now;
+      const listed = new Map();
+      for (const i of lists.get(teamId)) if (i.athlete?.displayName) listed.set(M.norm(i.athlete.displayName), i);
+      for (const [k, p] of Object.entries(g.players)) if (p.side === side && !listed.has(k) && p.hist.at(-1)[1] !== null) p.hist.push([now, null]);
+      for (const [k, i] of listed) {
+        const p = g.players[k] || (g.players[k] = { name: i.athlete.displayName, side, hist: [] });
+        if (!p.hist.length || p.hist.at(-1)[1] !== i.status) p.hist.push([now, i.status || null]);
+      }
+    }
+  }
+  return store;
+}
+
+let injuriesRunning = false;
+/** Every 15 minutes: ESPN's NBA injury list for games in the next 30 hours. Two requests, plus each game's page once. */
+async function updateInjuries() {
+  if (injuriesRunning) return;
+  injuriesRunning = true;
+  try {
+    const now = Date.now();
+    const days = [...new Set([etDay(now), etDay(now + 24 * HOUR)])].map(d => d.replace(/-/g, ''));
+    const games = (await Promise.all(days.map(d => espn.getTodaysGames('nba', d)))).flat()
+      .filter(g => g.state === 'pre' && ms(g.startTime) > now && ms(g.startTime) - now < 30 * HOUR);
+    if (!games.length) return;
+    const lists = new Map(((await getJson(`${NBA_API}/injuries`)).injuries || []).map(t => [String(t.id), t.injuries || []]));
+    const store = recordInjuries(readJson(INJURIES, {}), games, lists, now);
+    for (const e of games) {
+      const g = store[e.id];
+      if (g.leadersAt) continue;
+      try { addLeaders(g, await getJson(`${NBA_API}/summary?event=${e.id}`)); g.leadersAt = now; } catch { /* tried again next time */ }
+    }
+    writeJson(INJURIES, store);
+  } finally {
+    injuriesRunning = false;
+  }
+}
+
+/** Puts each NBA game's injury news on its record, turned to the book's home and away. */
+function attachNews(recs) {
+  const log = readJson(INJURIES, {});
+  const games = Object.entries(log).map(([id, g]) => ({ id, startTime: g.start, home: g.home, away: g.away }));
+  if (!games.length) return;
+  for (const r of recs) {
+    if (r.league !== 'nba' || r.guessed) continue;
+    const e = findEspn(r, games);
+    const side = e && M.espnSide(r.home, e);
+    if (!side) continue;
+    r.news = M.injuryNews(log[e.id]).map(n => ({ ...n, side: side === 'home' ? n.side : M.other(n.side) }));
+  }
+}
+
 // ── The page's report ──
 const odds = (n) => (n == null ? '' : n > 0 ? `+${n}` : `${n}`);
 const signed = (n) => (n == null ? '' : n > 0 ? `+${n}` : n === 0 ? 'PK' : `${n}`);
@@ -195,17 +284,19 @@ function report() {
     if (r.guessed && f?.status === 'final') Object.assign(r, { away: f.away.name, home: f.home.name, guessed: false });
   }
   const list = Object.values(recs);
+  try { attachNews(list); } catch (e) { console.error('[Lab] Injury news failed:', e.message); }
   const started = list.filter(r => r.snaps?.length && ms(r.start) <= now);
   const upcoming = list.filter(r => r.snaps?.length && ms(r.start) > now && !r.guessed); // a guessed game waits for the board to name its teams
   const grade = (p) => { const res = M.grade(p, finals[p.gameId]); return { res, units: res ? M.units(res, p.price) : 0 }; };
+  const clvOf = (rows) => { const c = rows.filter(r => r.clv != null); return { n: c.length, avg: c.length ? Math.round((c.reduce((s, r) => s + r.clv, 0) / c.length) * 100) / 100 : null, beat: c.length ? Math.round((c.filter(r => r.clv > 0).length / c.length) * 100) : null }; };
 
   const ideas = M.IDEAS.map(idea => {
-    const rows = started.flatMap(r => M.ideaPicks(idea, r, r.snaps.length - 1).map(p => ({ ...p, ...grade(p), tracked: p.t >= since, final: finalText(finals[r.id]) })));
+    const rows = started.flatMap(r => M.ideaPicks(idea, r, r.snaps.length - 1).map(p => ({ ...p, ...grade(p), clv: idea.early ? M.clv(p, r) : null, tracked: p.t >= since, final: finalText(finals[r.id]) })));
     const tracked = rows.filter(r => r.tracked);
     const s = M.stats(tracked);
     return {
-      id: idea.id, name: idea.name, about: idea.about, found: !!idea.found, control: !!idea.control,
-      tracked: s, before: M.stats(rows.filter(r => !r.tracked)), verdict: M.verdict(s), curve: M.curve(tracked),
+      id: idea.id, name: idea.name, about: idea.about, found: !!idea.found, control: !!idea.control, early: !!idea.early,
+      clv: idea.early ? clvOf(tracked) : null, tracked: s, before: M.stats(rows.filter(r => !r.tracked)), verdict: M.verdict(s), curve: M.curve(tracked),
       waiting: rows.filter(r => !r.res).length,
       recent: rows.filter(r => r.res).sort((a, b) => ms(b.start) - ms(a.start)).slice(0, 6).map(r => ({ start: r.start, matchup: r.matchup, pick: pickText(r), res: r.res, units: Math.round(r.units * 100) / 100, final: r.final })),
     };
@@ -221,7 +312,6 @@ function report() {
   }
   const mw = leans.map(l => ({ ...l, ...grade(l), clv: recs[l.gameId] ? M.clv(l, recs[l.gameId]) : null }));
   const g = mw.filter(r => r.res);
-  const clvOf = (rows) => { const c = rows.filter(r => r.clv != null); return { n: c.length, avg: c.length ? Math.round((c.reduce((s, r) => s + r.clv, 0) / c.length) * 100) / 100 : null, beat: c.length ? Math.round((c.filter(r => r.clv > 0).length / c.length) * 100) : null }; };
   const all = M.stats(g);
   const moveWatch = {
     all, verdict: M.verdict(all), before: M.stats(g.filter(r => r.t < since)), tracked: M.stats(g.filter(r => r.t >= since)),
@@ -259,9 +349,12 @@ function start() {
     console.error('[Lab] Setup failed:', e.message); // the lab must never stop the bot from starting
   }
   const run = () => updateFinals().catch(e => console.error('[Lab] Final scores failed:', e.message));
+  const injuries = () => updateInjuries().catch(e => console.error('[Lab] Injury check failed:', e.message));
   setTimeout(run, 2 * 60_000);
+  setTimeout(injuries, 60_000);
   timer = setInterval(run, 30 * 60_000);
-  console.log('   🧪 Lines Lab started (private archive, finals every 30 min)');
+  setInterval(injuries, 15 * 60_000);
+  console.log('   🧪 Lines Lab started (private archive, finals every 30 min, NBA injuries every 15 min)');
 }
 
-module.exports = { start, archive, updateFinals, report, findEspn, flippedFor };
+module.exports = { start, archive, updateFinals, updateInjuries, recordInjuries, addLeaders, report, findEspn, flippedFor };

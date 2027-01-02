@@ -74,11 +74,17 @@ const make = (rec, market, key, at, why) => {
   return { gameId: rec.id, league: rec.league, start: rec.start, t: rec.snaps[at].t, market, key, side: sideName(rec, key), line: b.line, price: b.price, book: b.book, why, matchup: `${rec.away} @ ${rec.home}` };
 };
 const TEAM_LEAGUES = ['nfl', 'nba', 'ncaab', 'nhl'];
+const HOUR = 3600_000;
+const startMs = (rec) => new Date(rec.start).getTime();
+const sameWay = (a, b, need) => a != null && b != null && Math.abs(a) >= need && Math.abs(b) >= need && Math.sign(a) === Math.sign(b);
+const EARLY_HOURS = 3; // an early move has to show up at least this long before tip
+const ACT_AFTER = 15 * 60_000; // an injury pick takes the line 15 minutes after the news, the time it takes to act on it
 
 /**
  * Edge ideas. Each one looks at a game at one snapshot (the close, for grading; the latest, for "today")
  * and returns the picks it would make. `found` marks ideas that came out of digging through past data,
- * so their record from before tracking began proves nothing.
+ * so their record from before tracking began proves nothing. `early` ideas bet at an earlier snapshot
+ * of their own, at the price shown then, so how that price did against the close matters most.
  */
 const IDEAS = [
   {
@@ -127,12 +133,46 @@ const IDEAS = [
     picks(rec, at) {
       if (!TEAM_LEAGUES.includes(rec.league)) return [];
       const m = lead(rec, at), t = min(rec.league), out = [];
-      const same = (a, b, need) => a != null && b != null && Math.abs(a) >= need && Math.abs(b) >= need && Math.sign(a) === Math.sign(b);
-      if (same(m.dk.spread, m.fd.spread, t.spread)) out.push(make(rec, 'spread', m.dk.spread < 0 ? 'home' : 'away', at, `Spread moved ${Math.abs(m.dk.spread)} at both books`));
-      if (same(m.dk.total, m.fd.total, t.total)) out.push(make(rec, 'total', m.dk.total > 0 ? 'over' : 'under', at, `Total moved ${Math.abs(m.dk.total)} at both books`));
+      if (sameWay(m.dk.spread, m.fd.spread, t.spread)) out.push(make(rec, 'spread', m.dk.spread < 0 ? 'home' : 'away', at, `Spread moved ${Math.abs(m.dk.spread)} at both books`));
+      if (sameWay(m.dk.total, m.fd.total, t.total)) out.push(make(rec, 'total', m.dk.total > 0 ? 'over' : 'under', at, `Total moved ${Math.abs(m.dk.total)} at both books`));
       const rd = riser(m.dk, t.ml), rf = riser(m.fd, t.ml);
       if (rd && rf && rd.side === rf.side) out.push(make(rec, 'ml', rd.side, at, `Win chance up ${rd.pts} points at both books`));
       return out;
+    },
+  },
+  {
+    id: 'nba-early-move', found: false, early: true, name: 'NBA early movers',
+    about: 'DraftKings and FanDuel both moved an NBA spread 1+ point the same way, 3+ hours before tip. Bet it right then, at that price, not at the close.',
+    picks(rec, at) {
+      if (rec.league !== 'nba') return [];
+      const cut = startMs(rec) - EARLY_HOURS * HOUR;
+      for (let j = 1; j <= at && rec.snaps[j].t <= cut; j++) {
+        const m = lead(rec, j);
+        if (!sameWay(m.dk.spread, m.fd.spread, 1)) continue;
+        const hrs = Math.floor((startMs(rec) - rec.snaps[j].t) / HOUR);
+        return [make(rec, 'spread', m.dk.spread < 0 ? 'home' : 'away', j, `Both books moved ${Math.abs(m.dk.spread)}, ${hrs} hours before tip`)];
+      }
+      return [];
+    },
+  },
+  {
+    id: 'nba-injury-news', found: false, early: true, name: 'NBA injury news',
+    about: "A team's top scorer, passer or rebounder is ruled out after the line opened, and the spread hasn't moved 1 point for it yet. Bet the other team 15 minutes after the news, at that price.",
+    picks(rec, at) {
+      if (rec.league !== 'nba' || !rec.news?.length) return [];
+      for (const n of [...rec.news].sort((a, b) => a.t - b.t)) {
+        const act = n.t + ACT_AFTER;
+        if (n.t <= rec.snaps[0].t || act >= startMs(rec)) continue; // news before the open is already in the line
+        let j = 0;
+        while (j < at && rec.snaps[j + 1].t <= act) j++; // the line still on offer when we act
+        const bet = other(n.side);
+        const moved = lead(rec, j).spread ?? 0; // home line, open to then
+        const toward = bet === 'home' ? -moved : moved; // points it already moved for the team we'd bet
+        if (toward >= 1) continue; // the books beat us to it
+        const p = make(rec, 'spread', bet, j, `${n.player} (${n.role}) ruled out, line had moved ${Math.max(0, toward)}`);
+        if (p) return [{ ...p, t: Math.max(p.t, act) }];
+      }
+      return [];
     },
   },
 ];
@@ -150,6 +190,27 @@ function spreadTotalMoves(rec, at, fade) {
   return out;
 }
 const ideaPicks = (idea, rec, at) => idea.picks(rec, at).filter(Boolean);
+
+// ── Injury news ──
+/**
+ * Key players newly ruled out, from the lab's injury log for one ESPN game: [{ t, side, player, role }], with side in
+ * ESPN's home/away. Newly means we saw the player listed as something else, or not listed at all, first: a player who
+ * was already out when we started watching his team is in the opening line.
+ */
+function injuryNews(g) {
+  const out = [];
+  for (const [k, p] of Object.entries(g?.players || {})) {
+    const role = g.key?.[k];
+    const since = g.since?.[p.side];
+    if (!role || since == null) continue;
+    p.hist.forEach(([t, status], i) => {
+      if (status !== 'Out') return;
+      const isNew = i ? p.hist[i - 1][1] !== 'Out' : t > since;
+      if (isNew) out.push({ t, side: p.side, player: p.name, role: `${g[p.side]?.abbreviation || 'team'}'s ${role}` });
+    });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 
 // ── Grading ──
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -226,4 +287,4 @@ function curve(rows) {
   return rows.filter(r => r.res).sort((a, b) => new Date(a.start) - new Date(b.start)).map(r => [new Date(r.start).getTime(), Math.round((run += r.units) * 100) / 100]);
 }
 
-module.exports = { pack, sameSnap, prob, move, riser, best, IDEAS, ideaPicks, espnSide, grade, units, clv, stats, verdict, curve, MIN, norm };
+module.exports = { pack, sameSnap, prob, move, riser, best, IDEAS, ideaPicks, injuryNews, other, espnSide, grade, units, clv, stats, verdict, curve, MIN, norm };

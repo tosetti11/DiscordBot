@@ -76,6 +76,7 @@
       <div class="row"><h3>${e(i.name)}</h3>${i.control ? '<span class="badge none">Comparison</span>' : badge(i.verdict)}</div>
       <div class="sub small" style="margin-top:6px">${e(i.about)}</div>
       ${statBlock(i.tracked, 'Since tracking began')}
+      ${i.early ? `<div class="small" style="margin-top:4px">Price vs the closing line: ${clvLine(i.clv, 'points')}</div>` : ''}
       ${chart(i.curve)}
       ${i.before.n ? `<div class="muted small" style="margin-top:6px">Before tracking: ${rec(i.before)}, ${u(i.before.units)}${i.found ? '. This idea came from that data, so it proves nothing.' : ''}</div>` : ''}
       ${i.waiting ? `<div class="muted small">${i.waiting} waiting on a final score.</div>` : ''}
@@ -95,13 +96,13 @@
         <div class="tile"><b>${c.leans}</b><span>Move Watch picks</span></div>
         <div class="tile"><b>${e(day(d.since))}</b><span>Tracking since</span></div>
       </div>
-      <div class="note"><b>How to read this.</b> Each idea gets graded at the closing line, 1 unit a pick. Only results <b>since tracking began</b> count, because ideas found by digging through old data always look good. An edge is called only when a record that good would come from luck about 1 time in 40, and not before 40 picks. A pick that beats the closing line is the earliest sign of a real edge, long before the wins show it.</div>
+      <div class="note"><b>How to read this.</b> Each idea gets graded at the closing line, 1 unit a pick, except the two early NBA ideas: they lock in the price the moment they fire, and show how that price did against the close. Only results <b>since tracking began</b> count, because ideas found by digging through old data always look good. An edge is called only when a record that good would come from luck about 1 time in 40, and not before 40 picks. A pick that beats the closing line is the earliest sign of a real edge, long before the wins show it.</div>
 
       <h2>Edge ideas</h2>
       <div class="ideas">${ideas}</div>
 
       <h2>What the lab likes next</h2>
-      <div class="sub small" style="margin-bottom:8px">Games still to start that fit an idea at the latest line, soonest first. Lines can still move: the lab grades each one at its closing line.</div>
+      <div class="sub small" style="margin-bottom:8px">Games still to start that fit an idea at the latest line, soonest first. Lines can still move: most ideas are graded at the closing line, and the early NBA ideas at the price shown when they fired.</div>
       <div class="today">${today}</div>
 
       <h2>Move Watch: the boards' picks</h2>

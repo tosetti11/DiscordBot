@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const L = require('../src/services/lineLabMath');
-const { findEspn, flippedFor } = require('../src/services/lineLab');
+const { findEspn, flippedFor, recordInjuries, addLeaders } = require('../src/services/lineLab');
 
 // [home spread, home price, away price, total, over, under, home ML, away ML]
 const line = (o = {}) => [o.s ?? null, o.sh ?? -110, o.sa ?? -110, o.t ?? null, o.o ?? -110, o.u ?? -110, o.mh ?? null, o.ma ?? null];
@@ -112,4 +112,89 @@ test('finding the ESPN game: both teams, within 4 hours, either way round', () =
   assert.equal(findEspn(g, [espnGame('Detroit Red Wings', 'Carolina Hurricanes', '2026-12-31T19:00Z')])?.id, '1');
   assert.equal(findEspn(g, [espnGame('Detroit Red Wings', 'Carolina Hurricanes', '2027-01-02T19:00Z')]), undefined);
   assert.equal(findEspn(g, [espnGame('Detroit Red Wings', 'Boston Bruins', '2026-12-31T19:00Z')]), undefined);
+});
+
+// ── Early NBA ideas: they bet at a snapshot of their own, so times matter ──
+const H = 3600_000;
+const START = Date.UTC(2027, 0, 3, 0, 0);
+const timed = (snaps, extra = {}) => ({ id: 'nba_a_b_2027-01-02_b1', league: 'nba', away: 'Away Team', home: 'Home Team', start: new Date(START).toISOString(), snaps, ...extra });
+
+test('early movers: both books 1+ point, 3+ hours out, bet at that moment\'s price, not the close', () => {
+  const r = timed([
+    { t: START - 20 * H, dk: line({ s: -3 }), fd: line({ s: -3 }) },
+    { t: START - 9 * H, dk: line({ s: -4, sh: -112 }), fd: line({ s: -4, sh: -108 }) },
+    { t: START - 1 * H, dk: line({ s: -6 }), fd: line({ s: -6 }) },
+  ]);
+  const [p] = pick('nba-early-move', r);
+  assert.deepEqual([p.key, p.line, p.price, p.book, p.t], ['home', -4, -108, 'FanDuel', START - 9 * H]);
+  assert.equal(L.clv(p, r), 2); // got -4, closed -6
+});
+
+test('early movers: one book alone, or a move inside 3 hours, is not a pick', () => {
+  const open = { t: START - 20 * H, dk: line({ s: -3 }), fd: line({ s: -3 }) };
+  assert.equal(pick('nba-early-move', timed([open, { t: START - 9 * H, dk: line({ s: -4 }), fd: line({ s: -3 }) }])).length, 0);
+  assert.equal(pick('nba-early-move', timed([open, { t: START - 2 * H, dk: line({ s: -4 }), fd: line({ s: -4 }) }])).length, 0);
+  assert.equal(pick('nba-early-move', { ...timed([open, { t: START - 9 * H, dk: line({ s: -4 }), fd: line({ s: -4 }) }]), league: 'ncaab' }).length, 0);
+});
+
+test('injury news: a key player newly out counts; one already out when we started watching does not', () => {
+  const g = {
+    home: { abbreviation: 'DAL' }, away: { abbreviation: 'ATL' }, since: { home: 100, away: 100 },
+    key: { cooperflagg: 'top scorer', kyrieirving: 'top passer', jalenjohnson: 'top rebounder' },
+    players: {
+      cooperflagg: { name: 'Cooper Flagg', side: 'home', hist: [[100, 'Day-To-Day'], [200, 'Out']] },
+      kyrieirving: { name: 'Kyrie Irving', side: 'home', hist: [[100, 'Out']] }, // out before we looked: in the opening line
+      jalenjohnson: { name: 'Jalen Johnson', side: 'away', hist: [[300, 'Out']] }, // came onto the list after we started
+      benchguy: { name: 'Bench Guy', side: 'away', hist: [[100, 'Day-To-Day'], [150, 'Out']] }, // not a key player
+    },
+  };
+  const news = L.injuryNews(g);
+  assert.deepEqual(news.map(n => [n.player, n.t, n.side]), [['Cooper Flagg', 200, 'home'], ['Jalen Johnson', 300, 'away']]);
+  assert.equal(news[0].role, "DAL's top scorer");
+});
+
+test('injury news pick: the other team 15 minutes after the news, unless the line already moved 1 for it', () => {
+  const news = START - 5 * H;
+  const snaps = [
+    { t: START - 20 * H, dk: line({ s: -5 }), fd: line({ s: -5 }) },
+    { t: news + 10 * 60_000, dk: line({ s: -4.5 }), fd: line({ s: -4.5 }) }, // half a point by the time we act
+    { t: news + 60 * 60_000, dk: line({ s: -1 }), fd: line({ s: -1 }) }, // the close
+  ];
+  const r = timed(snaps, { news: [{ t: news, side: 'home', player: 'Cooper Flagg', role: "DAL's top scorer" }] });
+  const [p] = pick('nba-injury-news', r);
+  assert.deepEqual([p.key, p.line, p.t], ['away', 4.5, news + 15 * 60_000]);
+  assert.equal(L.clv(p, r), 3.5); // got +4.5, closed +1
+  const moved = { ...r, snaps: [snaps[0], { ...snaps[1], dk: line({ s: -3.5 }), fd: line({ s: -3.5 }) }, snaps[2]] };
+  assert.equal(pick('nba-injury-news', moved).length, 0); // the books beat us to it
+  assert.equal(pick('nba-injury-news', { ...r, news: [{ ...r.news[0], t: START - 21 * H }] }).length, 0); // news before the open
+});
+
+test('injury log: saves changes only, marks a player who comes off the list, and a back-to-back waits its turn', () => {
+  const team = (id, name) => ({ id, name, location: name.split(' ')[0], abbreviation: name.slice(0, 3).toUpperCase(), shortName: name.split(' ')[1] });
+  const dal = team('6', 'Dallas Mavericks'), atl = team('1', 'Atlanta Hawks'), bos = team('2', 'Boston Celtics');
+  const tonight = { id: 'g1', startTime: '2027-01-03T00:30Z', home: atl, away: dal };
+  const tomorrow = { id: 'g2', startTime: '2027-01-04T00:30Z', home: bos, away: dal };
+  const lists = (dallas) => new Map([['6', dallas.map(([n, s]) => ({ status: s, athlete: { displayName: n } }))], ['1', []], ['2', []]]);
+  const store = {};
+  recordInjuries(store, [tomorrow, tonight], lists([['Cooper Flagg', 'Day-To-Day']]), 100);
+  recordInjuries(store, [tomorrow, tonight], lists([['Cooper Flagg', 'Day-To-Day']]), 200);
+  recordInjuries(store, [tomorrow, tonight], lists([['Cooper Flagg', 'Out']]), 300);
+  recordInjuries(store, [tomorrow, tonight], lists([]), 350);
+  assert.deepEqual(store.g1.players.cooperflagg.hist, [[100, 'Day-To-Day'], [300, 'Out'], [350, null]]);
+  assert.equal(store.g2.since.away, undefined); // Dallas plays tonight first
+  assert.equal(store.g2.since.home, 100);
+  recordInjuries(store, [tomorrow], lists([['Cooper Flagg', 'Out']]), 400); // tonight's game has started
+  assert.equal(store.g2.since.away, 400);
+  assert.deepEqual(store.g2.players.cooperflagg.hist, [[400, 'Out']]); // already out when tomorrow's game took the list
+  assert.equal(L.injuryNews({ ...store.g2, key: { cooperflagg: 'top scorer' } }).length, 0);
+});
+
+test('key players: each team\'s season leader in points, assists and rebounds, first role kept', () => {
+  const g = { home: { id: '1' }, away: { id: '6' }, key: {} };
+  const lead = (name, who) => ({ name, leaders: [{ athlete: { displayName: who } }] });
+  addLeaders(g, { leaders: [
+    { team: { id: '6' }, leaders: [lead('pointsPerGame', 'Cooper Flagg'), lead('assistsPerGame', 'Cooper Flagg'), lead('rating', 'Cooper Flagg')] },
+    { team: { id: '1' }, leaders: [lead('pointsPerGame', 'Nickeil Alexander-Walker'), lead('reboundsPerGame', 'Jalen Johnson')] },
+  ] });
+  assert.deepEqual(g.key, { cooperflagg: 'top scorer', nickeilalexanderwalker: 'top scorer', jalenjohnson: 'top rebounder' });
 });
