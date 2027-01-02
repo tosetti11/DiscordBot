@@ -992,6 +992,20 @@ textarea {
 }
 .co-bet-net.positive { color: #57f287; }
 .co-bet-net.negative { color: #FF6B74; }
+.cashout-unit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.cashout-unit-row input {
+  width: 80px !important;
+  margin: 0;
+  padding: 4px 8px;
+}
 .cashout-preview {
   margin-top: 6px;
   font-size: 0.82rem;

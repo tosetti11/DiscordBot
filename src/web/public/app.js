@@ -1806,21 +1806,28 @@ function resetForm() {
 
 function triggerSlipScan() {
   if (!getUnitSize()) {
-    showToast('Set a unit size to ensure bets populate correctly.', 5000);
-    document.getElementById('unit-size-input').focus();
+    showToast('Set your unit size first (the 1u = $ box), so a scanned slip turns dollars into units.', 6000);
+    // The quick slip and the full form each have a box; only one is on screen
+    const box = ['qs-unit', 'unit-size-input'].map(id => document.getElementById(id)).find(el => el && el.offsetParent);
+    if (box) box.focus();
     return;
   }
   document.getElementById('slip-file-input').click();
 }
 
-// Unit size persistence
+// Unit size persistence: one saved value, shown in every 1u = $ box (full form, quick slip, cash out)
+const UNIT_BOXES = ['unit-size-input', 'qs-unit', 'cashout-unit-size'];
+function setUnitSize(val) {
+  const n = parseFloat(val);
+  if (n > 0) localStorage.setItem('gk_unit_size', String(n));
+  else localStorage.removeItem('gk_unit_size');
+  UNIT_BOXES.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el !== document.activeElement) el.value = n > 0 ? String(n) : '';
+  });
+}
 function saveUnitSize() {
-  const val = document.getElementById('unit-size-input').value;
-  if (val && parseFloat(val) > 0) {
-    localStorage.setItem('gk_unit_size', val);
-  } else {
-    localStorage.removeItem('gk_unit_size');
-  }
+  setUnitSize(document.getElementById('unit-size-input').value);
 }
 
 function getUnitSize() {
@@ -4299,6 +4306,7 @@ function selectCloseOutcome(outcome) {
   if (outcome === 'cashout') {
     cashWrap.classList.remove('hidden');
     document.getElementById('cashout-amount').value = '';
+    document.getElementById('cashout-unit-size').value = getUnitSize() || '';
     document.getElementById('cashout-unit-preview').style.display = 'none';
     document.getElementById('cashout-amount').focus();
   } else {
@@ -4360,7 +4368,8 @@ async function confirmCloseBet() {
     }
     const unitSize = getUnitSize();
     if (!unitSize || unitSize <= 0) {
-      showToast('Set your unit size first (top of bet slip page)');
+      showToast('Set your unit size first (the 1u = $ box)');
+      document.getElementById('cashout-unit-size').focus();
       return;
     }
     cashOutAmount = parseFloat((dollarAmount / unitSize).toFixed(2));

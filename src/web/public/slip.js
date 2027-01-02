@@ -185,6 +185,7 @@
     const moreOn = MORE.find(m => m[0] === s.sport);
     const ready = pick();
     root.innerHTML = `
+      <label class="qs-unit" for="qs-unit">Your unit<span>1u = $</span><input id="qs-unit" value="${e(localStorage.getItem('gk_unit_size') || '')}" placeholder="25" inputmode="decimal" size="4" autocomplete="off"><small>Turns the dollars on a scanned slip into units</small></label>
       <button type="button" class="qs-scan" data-act="scan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E9C35A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Snap or upload your slip</button>
       <div class="qs-seg">${seg([['single', 'Single'], ['parlay', 'Parlay']], s.type, 'type')}</div>
       ${parlay && s.legs.length ? `<div class="qs-box"><div class="qs-h">${s.legs.length} leg${s.legs.length > 1 ? 's' : ''}</div>${s.legs.map((l, i) => `<div class="qs-leg"><span>${e(l.label)}</span><button type="button" data-drop="${i}" aria-label="Remove leg">✕</button></div>`).join('')}
@@ -266,6 +267,7 @@
   }
 
   function onInput(ev) {
+    if (ev.target.id === 'qs-unit') return setUnitSize(ev.target.value);
     const field = ev.target.dataset.field;
     if (!field) return;
     s[field] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;

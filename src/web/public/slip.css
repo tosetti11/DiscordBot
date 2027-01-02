@@ -33,3 +33,10 @@ body.next .qs .qs-link, body.next #qs-back { background:transparent; border:0; c
 .qs details > * + * { margin-top:8px; }
 .qs-check { display:flex; align-items:center; gap:8px; }
 .qs-done { text-align:center; }
+.qs-unit { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin:0; font:800 12px Barlow,sans-serif; letter-spacing:2px; text-transform:uppercase; color:#E9C35A; }
+.qs-unit span { font:700 16px Barlow,sans-serif; letter-spacing:0; text-transform:none; color:#F7F0DC; }
+/* The same gold box with light circling the edge as the app's other boxes (shell.css) */
+body.next .qs .qs-unit input { width:84px; min-width:0; margin:0; padding:4px 10px; font-size:18px; font-weight:700; color:#F7F0DC; border:2px solid transparent; border-radius:8px; box-shadow:none;
+  background:linear-gradient(#171207,#171207) padding-box, conic-gradient(from var(--gk-a), #6B4E10, #C9981F 60deg, #FFF8D0 90deg, #C9981F 120deg, #6B4E10 180deg, #C9981F 240deg, #FFF8D0 270deg, #C9981F 300deg, #6B4E10) border-box;
+  animation:gk-orbit 4s linear infinite; }
+.qs-unit small { flex-basis:100%; font:600 12px Barlow,sans-serif; letter-spacing:0; text-transform:none; color:#B9AD8A; }
