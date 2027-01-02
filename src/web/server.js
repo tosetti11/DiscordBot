@@ -52,6 +52,7 @@ const SITE_OWNER_ID = '1338301556973633577'; // Only this Discord user can view 
 const KING_DISCORD_ID = '1246525685749649441';
 const slipChannels = require('../config/slipChannels');
 const betPostRules = require('../config/betPostRules');
+const { visibleOpenBets } = require('./openBets');
 // A bet's chat post never goes into an open-slips board (those hold open cards only)
 const DEFAULT_CHAT_CHANNEL = '1465192261628330283';
 
@@ -100,6 +101,16 @@ async function isAdminInGuild(guildId, discordId) {
   } catch (e) {
     return false;
   }
+}
+
+/** Whether one member can read a channel, from the bot's cache. Sees nothing if the member can't be found. */
+async function channelReader(guildId, discordId) {
+  const guild = discordClient?.guilds.cache.get(guildId);
+  const member = guild ? await fetchMember(guild, discordId).catch(() => null) : null;
+  return (id) => {
+    const ch = member && id ? guild.channels.cache.get(id) : null;
+    return !!ch && !!ch.permissionsFor(member)?.has('ViewChannel');
+  };
 }
 
 function createWebServer() {
@@ -1431,10 +1442,15 @@ function createWebServer() {
 
       // If viewAll=true, admin can see all bets in guild; if userId set, see that user
       let targetId = req.user.discordId;
+      let everyonesOpen = false;
       if (viewAll === 'true' || userId) {
         const admin = await isAdminInGuild(guildId, req.user.discordId);
         if (admin) {
           targetId = userId || null; // null = all users
+        } else if (viewAll === 'true' && !userId && status === 'open') {
+          // Every member gets the whole server's open tickets; closed bets and one member's history stay admin-only
+          targetId = null;
+          everyonesOpen = true;
         }
       }
       // The King's open tickets are on everyone's Home
@@ -1450,7 +1466,7 @@ function createWebServer() {
         return res.json([formatBetForApi(bet)]);
       }
 
-      const bets = await db.getAllBetsInGuild(guildId, {
+      let bets = await db.getAllBetsInGuild(guildId, {
         status: status === 'all' ? undefined : status,
         discordId: targetId,
         sport,
@@ -1459,6 +1475,7 @@ function createWebServer() {
         maxUnits: maxUnits ? parseFloat(maxUnits) : undefined,
         limit: parseInt(limit),
       });
+      if (everyonesOpen) bets = visibleOpenBets(bets, req.user.discordId, await channelReader(guildId, req.user.discordId));
 
       // Resolve display names
       const guild = discordClient?.guilds.cache.get(guildId);
