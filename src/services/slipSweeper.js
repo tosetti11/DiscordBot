@@ -11,7 +11,7 @@ const GRACE_MS = 3 * 60_000;      // a card posted seconds ago may not be saved 
 const MAX_DELETES_PER_RUN = 60;
 const PAGES = 3;
 
-/** View, read history and press buttons only. No messages, threads or replies. */
+/** View, read history, react and press buttons only. No messages, threads, replies or commands. Admins get past these (slipGuard.js handles them). */
 async function lockChannels(client) {
   const guild = await client.guilds.fetch(process.env.DISCORD_GUILD_ID);
   for (const id of slips.allSlipChannels()) {
@@ -27,6 +27,9 @@ async function lockChannels(client) {
         SendMessagesInThreads: false,
         CreatePublicThreads: false,
         CreatePrivateThreads: false,
+        UseApplicationCommands: false,
+        SendVoiceMessages: false,
+        SendPolls: false,
       });
     } catch (e) {
       console.error(`[Slips] Could not lock ${id}:`, e.message);

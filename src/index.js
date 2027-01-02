@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, Collection, Events, PermissionsBitField } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Events, PermissionsBitField, MessageFlags } = require('discord.js');
 
 // Import commands
 const enterbet = require('./commands/betting/enterbet');
@@ -1359,6 +1359,7 @@ client.once(Events.ClientReady, (c) => {
 
   // ─── Open-slips boards: lock them, delete closed cards, keep futures on their own board ───
   require('./services/slipSweeper').start(client);
+  require('./services/slipGuard').start(client);
   require('./services/inviteSplashService').start(client);
   require('./services/stuckSlipWatch').start(client);
   require('./services/propWatch').start(client);
@@ -1384,6 +1385,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (interaction.isChatInputCommand()) {
       const cmd = client.commands.get(interaction.commandName);
       if (!cmd) return;
+      const guard = require('./services/slipGuard');
+      if (guard.inSlips(interaction.channel)) return interaction.reply({ content: guard.NO_COMMANDS, flags: MessageFlags.Ephemeral });
 
       console.log(`[CMD] /${interaction.commandName} by ${interaction.user.username} in #${interaction.channel?.name}`);
       await cmd.execute(interaction);
