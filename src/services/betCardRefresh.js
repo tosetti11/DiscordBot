@@ -18,10 +18,9 @@ async function refreshBetCard({ client, db, render }, betId, { closedToo = false
 
   const image = await render(bet, displayName, user?.displayAvatarURL() || '');
 
-  const targets = [
-    [bet.channel_id, bet.message_id],
-    [bet.mirror_channel_id, bet.mirror_message_id],
-  ];
+  // The open-slips copy only lives while the bet is open: once it closes, the close flow or the slip sweeper deletes it
+  const targets = [[bet.channel_id, bet.message_id]];
+  if (bet.status === 'open') targets.push([bet.mirror_channel_id, bet.mirror_message_id]);
   let updated = 0;
   for (const [channelId, messageId] of targets) {
     if (!channelId || !messageId) continue;
