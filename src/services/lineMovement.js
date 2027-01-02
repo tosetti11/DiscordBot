@@ -43,16 +43,24 @@ function diff(open, now) {
 /**
  * Adds `move` to every game and saves the new snapshot.
  * @param {Array} games from sharpApi.fetchGames
- * @param {{persist?: boolean}} [opts] persist:false leaves the file alone (previews)
+ * @param {{persist?: boolean, store?: object}} [opts] persist:false leaves the file alone (previews); store is for tests
  */
-function track(games, { persist = true } = {}) {
-  const store = load();
+function track(games, { persist = true, store = load() } = {}) {
   const now = Date.now();
 
   for (const g of games) {
     const cur = snapshot(g);
-    const rec = store[g.id] || (store[g.id] = { open: cur, firstSeen: now, start: g.start, trail: [] });
+    const rec = store[g.id] || (store[g.id] = { open: cur, firstSeen: now, start: g.start, trail: [], realMl: true });
     rec.start = g.start;
+    // Until 2027-01-02 hockey moneylines were 3-way regulation prices (see sharpApi.js): an opener from then is dropped, never compared
+    if (g.league === 'nhl' && !rec.realMl) {
+      for (const o of [rec.open, rec.open.fd]) if (o) { o.mlHome = null; o.mlAway = null; }
+      rec.realMl = true;
+    }
+    // A moneyline we didn't have at first counts from when it first shows up
+    for (const [o, c] of [[rec.open, cur], [rec.open.fd, cur.fd]]) {
+      if (o && c) for (const k of ['mlHome', 'mlAway']) if (o[k] == null && c[k] != null) o[k] = c[k];
+    }
     const last = rec.trail[rec.trail.length - 1];
     if (!last || JSON.stringify(last.s) !== JSON.stringify(cur)) rec.trail.push({ t: now, s: cur });
     if (rec.trail.length > TRAIL_MAX) rec.trail.splice(0, rec.trail.length - TRAIL_MAX);

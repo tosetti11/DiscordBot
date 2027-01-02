@@ -108,7 +108,7 @@
       <h2>Move Watch: the boards' picks</h2>
       <div class="card">
         <div class="row"><h3>Every pick shown on the boards</h3>${badge(mw.verdict)}</div>
-        <div class="sub small" style="margin-top:6px">Graded at the price each pick showed. Since Dec 14.</div>
+        <div class="sub small" style="margin-top:6px">Graded at the price each pick showed. Since Dec 14${d.nhlRealMlFrom ? `; hockey moneylines since ${e(day(d.nhlRealMlFrom))}, because until then the feed gave regulation-time prices` : ''}.</div>
         ${statBlock(mw.all, 'All picks')}
         ${chart(mw.curve)}
         <div class="small" style="margin-top:8px"><div>Moneylines vs the close: ${clvLine(mw.clv.ml, 'win-chance points')}</div><div>Spreads and totals vs the close: ${clvLine(mw.clv.lines, 'points')}</div></div>

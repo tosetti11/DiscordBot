@@ -57,7 +57,11 @@ async function fetchGames(league, { moneylineOnly = false } = {}) {
     moneylineOnly ? [] : mainLines(league, SPREAD_MARKET[league] || 'point_spread'),
     moneylineOnly ? [] : mainLines(league, TOTAL_MARKET[league] || 'total_points'),
   ]);
+  return buildGames(league, ml, spread, total);
+}
 
+/** The feed's rows for one league, put together into games. Kept apart from the requests so it can be tested. */
+function buildGames(league, ml, spread, total, now = Date.now()) {
   const games = new Map();
   const blank = () => ({ ml: {}, spread: {}, total: {} });
   const game = (r) => {
@@ -69,7 +73,13 @@ async function fetchGames(league, { moneylineOnly = false } = {}) {
   // DraftKings fills the main fields, FanDuel fills g.fd; any other book on the account is ignored
   const slot = (g, r) => (r.sportsbook === PRIMARY ? g : r.sportsbook === SECOND ? g.fd : null);
 
-  for (const r of ml) { const g = game(r), t = slot(g, r); if (t) t.ml[r.team_side || r.selection_type] = r.odds_american; }
+  for (const r of ml) {
+    // Hockey's moneyline request also sends the 3-way regulation-time line (a draw, and plus money on both teams).
+    // Until 2027-01-02 that one won here by coming last; only the real moneyline, which counts overtime, is kept.
+    if (r.market_type && r.market_type !== 'moneyline') continue;
+    const g = game(r), t = slot(g, r), side = r.team_side || r.selection_type;
+    if (t && side !== 'draw') t.ml[side] = r.odds_american;
+  }
   for (const r of spread) {
     const g = game(r), t = slot(g, r);
     if (!t) continue;
@@ -83,7 +93,6 @@ async function fetchGames(league, { moneylineOnly = false } = {}) {
     if (/over/i.test(r.selection)) t.total.overOdds = r.odds_american; else t.total.underOdds = r.odds_american;
   }
 
-  const now = Date.now();
   return mergeSplitEvents([...games.values()])
     .filter(g => !g.live && new Date(g.start).getTime() > now && (g.ml.home != null || g.ml.away != null || g.fd.ml.home != null || g.fd.ml.away != null))
     .sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -115,4 +124,4 @@ function mergeSplitEvents(list) {
   return list.filter(g => !gone.has(g));
 }
 
-module.exports = { fetchGames, CREDIT, CREDIT_URL };
+module.exports = { fetchGames, buildGames, CREDIT, CREDIT_URL };

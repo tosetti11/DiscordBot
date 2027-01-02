@@ -21,6 +21,15 @@ const MAX_SNAPS = 400;
 const SPORT = { nfl: 'nfl', nba: 'nba', nhl: 'nhl', ncaab: 'ncaa_mbb' }; // fights aren't graded yet
 const CREDIT = 'Data provided by SharpAPI';
 
+// Until 2027-01-02 the feed's hockey moneylines were 3-way regulation prices (see sharpApi.js). They are dropped, not
+// graded: a hockey game saved before the fix keeps its puck lines and totals, and has no moneyline until a real one comes in.
+function dropRegulationMl(rec) {
+  if (rec.league !== 'nhl' || rec.realMl) return rec;
+  for (const s of rec.snaps || []) for (const b of [s.dk, s.fd]) if (b) { b[6] = null; b[7] = null; }
+  rec.realMl = true;
+  return rec;
+}
+const oldHockeyMl = (l, from) => l.league === 'nhl' && l.market === 'ml' && !(l.t >= from); // a Move Watch pick made at a regulation price
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 function writeJson(f, v) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -41,7 +50,8 @@ function archive(league, games) {
       const day = etDay(g.start);
       if (!touched.has(day)) touched.set(day, readJson(dayFile(day), {}));
       const store = touched.get(day);
-      const rec = store[g.id] || (store[g.id] = { id: g.id, league, away: g.away, home: g.home, start: g.start, snaps: [] });
+      const rec = store[g.id] || (store[g.id] = { id: g.id, league, away: g.away, home: g.home, start: g.start, snaps: [], realMl: true });
+      dropRegulationMl(rec);
       Object.assign(rec, { away: g.away, home: g.home, start: g.start });
       delete rec.guessed; // the book's own names replace the ones read from the id
       const snap = { t: now, dk: M.pack(g), fd: M.pack(g.fd) };
@@ -277,8 +287,10 @@ function report() {
   const meta = readJson(META, {});
   const since = meta.labStart ? ms(meta.labStart) : now;
   const recs = loadAll();
+  Object.values(recs).forEach(dropRegulationMl);
   const finals = readJson(FINALS, {});
-  const leans = syncLeans();
+  const realMlFrom = meta.nhlRealMlFrom ? ms(meta.nhlRealMlFrom) : Infinity;
+  const leans = syncLeans().filter(l => !oldHockeyMl(l, realMlFrom));
   for (const r of Object.values(recs)) {
     const f = finals[r.id];
     if (r.guessed && f?.status === 'final') Object.assign(r, { away: f.away.name, home: f.home.name, guessed: false });
@@ -328,7 +340,7 @@ function report() {
   for (const r of list) leagues[LEAGUE[r.league] || r.league] = (leagues[LEAGUE[r.league] || r.league] || 0) + 1;
   const firstSnap = Math.min(...list.map(r => r.snaps?.[0]?.t || Infinity));
   const data = {
-    updatedAt: new Date(now).toISOString(), since: new Date(since).toISOString(), credit: CREDIT,
+    updatedAt: new Date(now).toISOString(), since: new Date(since).toISOString(), credit: CREDIT, nhlRealMlFrom: meta.nhlRealMlFrom || null,
     coverage: { games: list.length, graded: Object.values(finals).filter(f => f.status === 'final').length, leagues, from: Number.isFinite(firstSnap) ? new Date(firstSnap).toISOString() : null, leans: leans.length },
     ideas, moveWatch, today,
     recentMoveWatch: g.sort((a, b) => ms(b.start) - ms(a.start)).slice(0, 15).map(r => ({ start: r.start, league: LEAGUE[r.league] || r.league, pick: r.pick, res: r.res, units: Math.round(r.units * 100) / 100, final: finalText(finals[r.gameId]), matchup: recs[r.gameId] ? `${recs[r.gameId].away} @ ${recs[r.gameId].home}` : finals[r.gameId]?.name || '' })),
@@ -343,6 +355,7 @@ function start() {
   try {
     const meta = readJson(META, {});
     if (!meta.labStart) meta.labStart = new Date().toISOString();
+    if (!meta.nhlRealMlFrom) meta.nhlRealMlFrom = new Date().toISOString(); // the restart that brought in real hockey moneylines
     if (!meta.seeded) { seed(); meta.seeded = true; }
     writeJson(META, meta);
   } catch (e) {
@@ -357,4 +370,4 @@ function start() {
   console.log('   🧪 Lines Lab started (private archive, finals every 30 min, NBA injuries every 15 min)');
 }
 
-module.exports = { start, archive, updateFinals, updateInjuries, recordInjuries, addLeaders, report, findEspn, flippedFor };
+module.exports = { start, archive, updateFinals, updateInjuries, recordInjuries, addLeaders, report, findEspn, flippedFor, dropRegulationMl, oldHockeyMl };
